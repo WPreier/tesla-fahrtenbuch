@@ -6,9 +6,9 @@ Stand der Werte: 18.12.2026.
 
 ## Ausgangslage
 
-5 Fahrzeuge im Eigentum von Wolfgang Preier, gefahren von ihm und von Mitarbeitern; jeder darf jedes Fahrzeug jederzeit fahren. Steuerlich heißt das:
+5 Fahrzeuge im Betriebsvermögen des Einzelunternehmens Wolfgang Preier, gefahren von ihm und von Mitarbeitern; jeder darf jedes Fahrzeug jederzeit fahren. Steuerlich heißt das:
 
-- Der Privatanteil des Unternehmers (Wolfgang Preier) und die Privatnutzung durch Mitarbeiter sind **getrennt** nachzuweisen; das Fahrtenbuch führt deshalb jede Fahrt mit Fahrer ([09](09-anmeldung-zugriffsschutz.md#fahrer-check-in)).
+- Für den Inhaber gibt es keinen Sachbezug, sondern einen **Privatanteil** (Einzelunternehmen, O-29). Der Privatanteil des Unternehmers (Wolfgang Preier) und die Privatnutzung durch Mitarbeiter sind **getrennt** nachzuweisen; das Fahrtenbuch führt deshalb jede Fahrt mit Fahrer ([09](09-anmeldung-zugriffsschutz.md#fahrer-check-in)).
 - Ab 2027 entsteht bei privater Nutzung durch Mitarbeiter ein Sachbezug. Wie er bei einem Fahrzeugpool mit wechselnden Fahrern berechnet und aufgeteilt wird, klärt KMB (O-16); der Dienst liefert je Fahrer und Monat Privat-km, genutzte Fahrzeuge, Anschaffungskosten der Fahrzeuge und Tage mit Privatnutzung.
 - Fahrten zwischen Wohnung und Arbeitsstätte von Mitarbeitern werden als eigene Kategorie geführt.
 

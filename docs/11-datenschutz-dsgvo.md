@@ -8,7 +8,7 @@ Dieses Kapitel ist keine Rechtsberatung; Entwürfe für die nötigen Dokumente l
 
 | Betriebsart | Verantwortlicher | Auftragsverarbeiter | Eigenständig Verantwortliche |
 |---|---|---|---|
-| **A Eigenbetrieb (jetzt):** 5 eigene Fahrzeuge, Mitarbeiter fahren | Wolfgang Preier als Arbeitgeber und Fahrzeughalter | Malama als Hosting-Standort, sofern eigene Gesellschaft (AVV nach Art. 28, auch bei gleicher Person als Geschäftsführer) | Tesla (eigene Fahrzeugdaten), Clockify (eigene Zeitdaten) |
+| **A Eigenbetrieb (jetzt):** 5 eigene Fahrzeuge, Mitarbeiter fahren | Wolfgang Preier (Einzelunternehmen) als Arbeitgeber und Fahrzeughalter | Malama IT GmbH als Hosting-Standort (AVV nach Art. 28; Wolfgang Preier zeichnet auf beiden Seiten) | Tesla (eigene Fahrzeugdaten), Clockify (eigene Zeitdaten) |
 | C gehosteter Dienst | jeder Kunde für seine Fahrzeuge | Betreiber des Dienstes (AVV, Unterauftragsverarbeiter offenlegen) | wie oben |
 
 ## Datenarten und Rechtsgrundlagen
@@ -34,7 +34,8 @@ Die Erfassung von Standort und Fahrten von Beschäftigten ist eine Kontrollmaßn
 - **Grundsätze:** keine Leistungs- oder Verhaltensbewertung (Geschwindigkeit, Fahrstil), keine Ortung außerhalb der Arbeitszeit, Privatfahrten nur als km, Einsicht in alle eigenen Daten und in das Zugriffsprotokoll.
 - **Gemeinsam genutzte Fahrzeuge:** Weil jeder jedes Fahrzeug fahren darf, trennt der Dienst strikt nach Person, nicht nach Fahrzeug. Wer ein Fahrzeug übernimmt, sieht nicht, wohin der Vorfahrer gefahren ist; sichtbar sind nur Ladestand, Kilometerstand und Zustand. Der Fahrzeug-Verlauf als Ganzes ist nur der Verwaltung zugänglich, und jeder Zugriff darauf wird protokolliert.
 - **Fahrer-Check-in** ist eine Verarbeitung zur Zuordnung von Fahrten; ihr Zweck ist auf Fahrtenbuch, Sachbezug und Schadenszuordnung begrenzt ([09](09-anmeldung-zugriffsschutz.md#fahrer-check-in)).
-- **Betriebsrat:** ob einer besteht, ist offen (O-26); davon hängt ab, ob Betriebsvereinbarung oder Einzelzustimmung.
+- **Betriebsrat:** besteht keiner (O-26 erledigt). Alle Fahrer haben schriftlich nach § 10 AVRAG zugestimmt; die Zustimmungen werden mit Datum und Fassung der Fahrerinformation abgelegt, eine neue Fassung braucht eine neue Zustimmung.
+- **Privatfahrten** werden wie dienstliche Fahrten aufgezeichnet, weil der Sachbezug ab 2027 von den Privat-km abhängt. Für Mitarbeiter sichtbar sind ihre eigenen Fahrten vollständig; in Auswertungen für die Verwaltung erscheinen Privatfahrten nur als km je Fahrer und Monat, Orte nur bei begründeter Einsicht mit Protokoll.
 
 ## Datenschutz-Folgenabschätzung
 
@@ -79,7 +80,7 @@ Eine systematische Erfassung von Standortdaten Beschäftigter erfordert nach uns
 
 - **Verzeichnis der Verarbeitungstätigkeiten (Art. 30):** Eintrag in [vorlagen/verarbeitungsverzeichnis.md](../vorlagen/verarbeitungsverzeichnis.md).
 - **Datenpanne (Art. 33, 34):** Meldung an die Datenschutzbehörde binnen 72 Stunden; Ablauf in [21](21-betrieb.md#notfall).
-- **Auftragsverarbeitung:** AVV mit Malama, wenn Malama eine eigene Gesellschaft ist (auch bei gleicher Person auf beiden Seiten), ggf. mit dem Mail-Anbieter; im Hosting-Fall Muster-AVV für Kunden.
+- **Auftragsverarbeitung:** AVV zwischen Wolfgang Preier (Einzelunternehmen) und Malama IT GmbH (zeichnet Wolfgang Preier als Geschäftsführer), ggf. mit dem Mail-Anbieter; im Hosting-Fall Muster-AVV für Kunden.
 - **Drittländer:** Der Dienst selbst überträgt nichts in Drittländer. Tesla und Clockify sind eigene Anbieter; für Clockify Datenregion EU wählen und Vertrag, Unterauftragsverarbeiter und Übermittlungsgrundlage prüfen (O-17).
 - **Cookies (§ 165 TKG 2021):** nur technisch notwendige Cookies, daher kein Einwilligungsbanner.
 - **Tesla-Bedingungen:** Drittanbieter-Apps dürfen nur die Datenkategorien anfordern, die sie brauchen; Nutzer sehen und widerrufen den Zugriff in der Tesla-App.

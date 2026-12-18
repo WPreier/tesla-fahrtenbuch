@@ -2,6 +2,12 @@
 
 Alle Änderungen am Plan. Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen nach [Semantic Versioning](https://semver.org/lang/de/) mit der Bedeutung aus [Kapitel 00](docs/00-uebersicht.md#versionierung).
 
+## [0.2.1] – 2026-12-18
+
+- O-07, O-26 und O-29 erledigt: Malama IT GmbH ist eigene Gesellschaft (AVV), kein Betriebsrat (Einzelzustimmungen nach § 10 AVRAG liegen vor), Einzelunternehmen mit allen Fahrzeugen im Betriebsvermögen (Privatanteil des Inhabers, Sachbezug der Mitarbeiter).
+- Privatfahrten werden aufgezeichnet (Sachbezug ab 2027); Sichtbarkeit in Kapitel 11 geregelt.
+- Kapitel 4: Auftrag an sedat für die Telemetrie-Durchleitung (O-25, Weg A).
+
 ## [0.2.0] – 2026-12-18
 
 Vorgaben vom 18.12.2026 eingearbeitet.

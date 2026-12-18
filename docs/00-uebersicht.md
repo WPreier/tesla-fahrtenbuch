@@ -17,10 +17,11 @@
 
 | Punkt | Stand (18.12.2026) |
 |---|---|
-| Fahrzeuge | 5 Tesla, alle im Eigentum von Wolfgang Preier |
+| Fahrzeuge | 5 Tesla, alle im Betriebsvermögen des Einzelunternehmens Wolfgang Preier |
 | Fahrer | Wolfgang Preier und Mitarbeiter; **jeder darf jedes Fahrzeug jederzeit fahren** |
 | Vertraulichkeit und Datenschutz | gelten vollständig, für alle Fahrer gleich |
-| Server | zwei Standorte: Malama und Büro, beide von Wolfgang Preier betrieben |
+| Server | zwei Standorte: Malama IT GmbH (GF Wolfgang Preier, AVV) und Büro |
+| Mitarbeiter | kein Betriebsrat; Zustimmung aller Fahrer nach § 10 AVRAG liegt vor; Privatfahrten werden aufgezeichnet (Sachbezug ab 2027) |
 
 Daraus folgt: Die **Zuordnung jeder Fahrt zu einer Person** ist eine Kernfunktion (Fahrer-Check-in, [09](09-anmeldung-zugriffsschutz.md#fahrer-check-in)), der Arbeitnehmerdatenschutz gilt von Anfang an ([11](11-datenschutz-dsgvo.md)), und der Sachbezug wird je Fahrer berechnet ([12](12-finanzamt-steuer.md)).
 

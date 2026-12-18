@@ -11,8 +11,8 @@
 | V-01 | Tesla-Entwicklerkonto, App beantragen (Zweck, Scopes, Domain, Datenschutzerklärung) | Wolfgang |
 | V-02 | Domain und Namen festlegen (O-01), öffentlicher Schlüssel unter `/.well-known/` | Wolfgang |
 | V-03 | Fragen an KMB (O-14 bis O-16) | Wolfgang, KMB |
-| V-04 | Mitarbeiter fahren: Betriebsvereinbarung bzw. Einzelzustimmung (O-26) und DSFA **vor** Inbetriebnahme | Wolfgang |
-| V-05 | Zwei Standorte vorbereiten: Malama und Büro, WireGuard dazwischen; AVV klären (O-07) | Wolfgang |
+| V-04 | Mitarbeiter fahren: Einzelzustimmungen liegen vor (kein Betriebsrat, O-26 erledigt); DSFA **vor** Inbetriebnahme fertigstellen | Wolfgang |
+| V-05 | Zwei Standorte vorbereiten: Malama und Büro, WireGuard dazwischen; AVV Wolfgang Preier (Einzelunternehmen) – Malama IT GmbH abschließen | Wolfgang |
 | V-06 | Heimladen messen: Wallbox/Zähler klären (O-11) | Wolfgang |
 | V-07 | Abrechnungslimit bei Tesla setzen | Wolfgang |
 | V-08 | Postfach für Belege anlegen | Wolfgang |

@@ -1,6 +1,6 @@
 # 23 Offene Punkte
 
-Stand 0.2.0. Erledigte Punkte bleiben mit Ergebnis stehen.
+Stand 0.2.1. Erledigte Punkte bleiben mit Ergebnis stehen.
 
 | Nr. | Frage | Vorschlag | Wer | Status |
 |---|---|---|---|---|
@@ -10,7 +10,7 @@ Stand 0.2.0. Erledigte Punkte bleiben mit Ergebnis stehen.
 | O-04 | Betriebsart | – | Wolfgang | **erledigt 0.2.0:** A und B jetzt, C offen; CRA trotzdem voll eingebaut |
 | O-05 | Tesla-Konto: eines für alle Fahrzeuge oder je Fahrer? | eines je Unternehmen | Wolfgang | offen |
 | O-06 | App-Schlüssel mit Rolle `charging_manager`/`vehicle_monitor` koppelbar? | am eigenen Fahrzeug testen | Umsetzung MW 3 | offen |
-| O-07 | Server: Büro oder Malama? Ist Malama eine eigene Gesellschaft (dann AVV)? | beide Standorte, Malama Hauptstandort | Wolfgang | **teilweise erledigt 0.2.0:** beide, betrieben von Wolfgang Preier; AVV-Frage offen |
+| O-07 | Server: Büro oder Malama? Ist Malama eine eigene Gesellschaft (dann AVV)? | beide Standorte, Malama Hauptstandort | Wolfgang | **erledigt 0.2.1:** Malama IT GmbH ist eine eigene Gesellschaft (GF Wolfgang Preier, voll zeichnungsberechtigt); AVV zwischen Wolfgang Preier (Einzelunternehmen) und Malama IT GmbH erstellt Wolfgang (V-05) |
 | O-08 | ersetzt durch O-25 | – | – | ersetzt |
 | O-09 | Telemetrie-Zertifikat: eigene CA oder Let's Encrypt? | eigene Offline-CA | Wolfgang | offen |
 | O-10 | Domain für Tesla-Registrierung | Unterdomain von ppc.at | Wolfgang | offen |
@@ -28,8 +28,8 @@ Stand 0.2.0. Erledigte Punkte bleiben mit Ergebnis stehen.
 | O-22 | Qualifizierter Zeitstempel: welcher Anbieter, Kosten? | eigener TSA-Vertrag, `fb-zeitstempel` | Wolfgang | offen |
 | O-23 | Eigener Rust-Empfänger für Telemetrie statt Teslas Go-Programm? | frühestens nach einem Jahr stabilen Protokolls | später | offen |
 | O-24 | Repository bleibt öffentlich? | ja, enthält keine Geheimnisse und keine internen Adressen | Wolfgang | offen |
-| O-25 | Telemetrie über sedat: TLS-Durchleitung nach SNI (Weg A) oder Client-Zertifikat plus WebSocket (Weg B) in sedat ergänzen? | Weg A in sedat; bis dahin Weg C | Wolfgang (sedat) | offen |
-| O-26 | Gibt es einen Betriebsrat? | bestimmt Betriebsvereinbarung oder Einzelzustimmung | Wolfgang | offen |
+| O-25 | Telemetrie über sedat: TLS-Durchleitung nach SNI (Weg A) oder Client-Zertifikat plus WebSocket (Weg B) in sedat ergänzen? | Weg A in sedat; bis dahin Weg C | Wolfgang (sedat) | offen; Auftrag an sedat formuliert (siehe [04](04-architektur.md#telemetrie-und-sedat)) |
+| O-26 | Gibt es einen Betriebsrat? | bestimmt Betriebsvereinbarung oder Einzelzustimmung | Wolfgang | **erledigt 0.2.1:** kein Betriebsrat; Zustimmung aller Fahrer nach § 10 AVRAG liegt vor, Privatfahrten werden mit aufgezeichnet |
 | O-27 | Fahrer-Check-in: NFC-Aufkleber in allen 5 Fahrzeugen? | ja, plus PIN auf der Fahrzeug-Seite | Wolfgang | offen |
 | O-28 | Fahrtenschreiber-Export: gibt es ein Auswerteprogramm, das Fremddaten im Anhang-IC-Aufbau einliest? | JSON/CSV/PDF zuerst | Umsetzung S4 | offen |
-| O-29 | Rechtsform: Einzelunternehmen (Privatanteil) oder Gesellschaft? | bestimmt Privatanteil vs. Sachbezug des Inhabers | Wolfgang, KMB | offen |
+| O-29 | Rechtsform: Einzelunternehmen (Privatanteil) oder Gesellschaft? | bestimmt Privatanteil vs. Sachbezug des Inhabers | Wolfgang, KMB | **erledigt 0.2.1:** Einzelunternehmen, alle 5 Fahrzeuge im Betriebsvermögen; Inhaber: Privatanteil, Mitarbeiter: Sachbezug |

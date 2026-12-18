@@ -10,7 +10,7 @@
 | Größe | 4 Kerne, 16 GB RAM, 200 GB SSD reichen für 10 Fahrzeuge über 7 Jahre (Rohsignale nur 90 Tage) |
 | Hardware-Schlüssel | TPM 2.0 für den Hauptschlüssel |
 | Zeit | chrony mit mehreren NTS-Quellen (wichtig für Siegel und Countdown) |
-| Standorte | Malama (Hauptstandort) und Büro (zweiter Standort); beide betreibt Wolfgang Preier. Ist Malama eine eigene Gesellschaft, braucht es formal trotzdem einen kurzen AVV zwischen PPC und Malama (O-07) |
+| Standorte | Malama (Hauptstandort) und Büro (zweiter Standort); beide betreibt Wolfgang Preier. Malama IT GmbH ist eine eigene Gesellschaft; AVV zwischen dem Einzelunternehmen und Malama IT GmbH (V-05) |
 | Eingang | sedat an beiden Standorten; Web-Client in seda; Telemetrie nach [04](04-architektur.md#telemetrie-und-sedat) |
 | Verwaltung | WireGuard mit Rosenpass, SSH nur über VPN, Schlüssel statt Passwort |
 

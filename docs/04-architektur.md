@@ -63,6 +63,16 @@ Die Fahrzeuge bauen eine WebSocket-Verbindung mit **Client-Zertifikat** auf; der
 | **B** Client-Zertifikat prüfen (Tesla-CA), Fahrzeug-Kennung als Kopfzeile weitergeben, WebSocket durchreichen | mTLS vom Client, WebSocket | dann eigener Empfänger in Rust statt fleet-telemetry (O-23) |
 | **C** Ausnahme: fleet-telemetry auf eigener IP oder eigenem Port ohne sedat | nichts | Übergang, bis A oder B in sedat fertig ist |
 
+**Auftrag an sedat (Weg A), Stand 0.2.1.** sedat 0.3.1 terminiert TLS in `src/tls/mod.rs` und behandelt `Upgrade` als Hop-by-Hop-Kopf (`src/proxy/forward.rs`), WebSocket geht also heute nicht durch. Gebraucht wird:
+
+1. Neue Konfiguration `[[passthrough]]` mit exaktem SNI-Namen und Upstream `127.0.0.1:<port>`; ClientHello vor rustls lesen, SNI auswerten, bei Treffer die rohe TCP-Verbindung samt gelesener Bytes an den Upstream weiterreichen.
+2. Kein ACME, keine Sicherheitsköpfe, keine HTTP-Regeln für diesen Namen; Ratenbegrenzung, Allow-/Denylist, IP-Sperren, Verbindungs- und Leerlaufgrenzen und Audit (Verbindung auf, zu, Bytes) gelten weiter.
+3. `require_pq_kex` kann für durchgeleitete Namen nicht gelten, weil sedat dort nicht terminiert; die Fahrzeuge sprechen voraussichtlich klassisches TLS mit fleet-telemetry. Die Prüfung muss das melden statt die Konfiguration abzulehnen.
+4. Ausgehendes PROXY-Protokoll je Eintrag abschaltbar (fleet-telemetry versteht es nicht).
+5. Fehlt SNI oder ist der ClientHello kaputt, gilt der bisherige Weg; kein Rückfall von Terminierung auf Durchleitung.
+
+Das Telemetrie-Zertifikat bleibt damit bei fleet-telemetry (eigene Offline-CA, O-09). Wechselt die Kette, muss die Fahrzeugkonfiguration (`ca`) neu an alle 5 Fahrzeuge gehen.
+
 ## Zwei Standorte
 
 | Standort | Rolle |
