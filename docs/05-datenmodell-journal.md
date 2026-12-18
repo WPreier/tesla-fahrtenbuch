@@ -1,0 +1,71 @@
+# 05 Datenmodell und Journal
+
+**Kurz:** Alles Steuerrelevante ist ein Ereignis im Journal (nur anhängen, Hash-Kette, Tagessiegel). Fahrten, Ladevorgänge und Fahrtenbuch sind Sichten, die jederzeit aus dem Journal neu berechnet und dagegen geprüft werden. Personenbezogene Inhalte im Journal sind je Jahr verschlüsselt, damit sie nach Ablauf der Aufbewahrung gelöscht werden können, ohne die Kette zu brechen.
+
+## Schemata
+
+| Schema | Tabelle | Inhalt | Ändern | Löschen |
+|---|---|---|---|---|
+| `journal` | `ereignis` | jedes fachliche Ereignis, `prev_hash`, `hash` | nie | nie (Inhalt per Schlüssellöschung, siehe unten) |
+| `journal` | `siegel` | Tagessiegel | nie | nie |
+| `journal` | `jahresschluessel` | verschlüsselte Datenschlüssel je Jahr und Mandant | nie | Schlüssel nach Frist vernichten |
+| `roh` | `signal` | Telemetrie-Nachricht im Original, Monatspartition | nie | ganze Partition nach 90 Tagen |
+| `fahrt` | `fahrt`, `reise` | Sicht aus dem Journal | Neuaufbau | mit dem Journal |
+| `fahrt` | `position` | GPS-Spur je Fahrt | nie | nach 90 Tagen |
+| `laden` | `ladevorgang`, `messpunkt` | Sicht bzw. Messwerte | Neuaufbau / nie | Messpunkte nach 2 Jahren |
+| `beleg` | `dokument`, `zuordnung` | PDF-Metadaten, SHA-256, WORM-Pfad | nie | mit Aufbewahrungsfrist |
+| `stamm` | `fahrzeug`, `fahrer`, `geozone`, `kunde`, `tarif`, `abo`, `mandant` | Stammdaten mit gültig von/bis | neue Fassung | nach Frist |
+| `zugang` | `benutzer`, `passkey`, `sitzung`, `geraet`, `rolle` | Anmeldung | ja | bei Austritt |
+| `protokoll` | `zugriff` | wer hat wann welche Fahrt, Position oder Lagebild gesehen | nie | nach 2 Jahren |
+| `export` | `lauf` | erzeugte Exporte mit Hash und Signatur | nie | nie |
+
+## Ereignisarten (Journal v1)
+
+| Ereignis | Auslöser | Wichtige Felder |
+|---|---|---|
+| `FAHRT_BEGONNEN` | `fb-ingest` | VIN, Zeit, Position, km-Stand, Ladestand, Quelle-Signal-IDs |
+| `FAHRT_BEENDET` | `fb-ingest` | Bezug, Zeit, Position, Adresse, Geozone, km-Stand, Energie |
+| `LUECKE_ERKANNT` | `fb-ingest` | km-Stand vorher/nachher, Zeitraum |
+| `ZWECK_GESETZT` | Fahrer, Regel | Fahrt, Kategorie, Zweck, Kunde, Quelle (manuell, Geozone, Clockify, Navigation) |
+| `REISE_GEBILDET` | Fahrer | Fahrten, Zweck |
+| `KORREKTUR` | Fahrer, Verwaltung | Bezug, alt, neu, Grund |
+| `LADEN_BEGONNEN` / `LADEN_BEENDET` | `fb-ingest` | Ort, Ladeart, kWh, Ladestand, Leistung |
+| `SUPERCHARGER_SITZUNG` | `fb-fleet` | Tesla-Sitzungs-ID, Ort, kWh, Gebühren |
+| `BELEG_ERFASST` | `fb-belege` | Art, Aussteller, Nummer, Betrag, USt, SHA-256 |
+| `BELEG_ZUGEORDNET` | Regel, Fahrer | Beleg, Ladevorgang bzw. Abo-Zeitraum |
+| `BEFEHL_ANGEFORDERT` / `BEFEHL_ERGEBNIS` | `fb-befehl` | Person, Befehl, Parameter, Stufe, Ergebnis |
+| `TELEMETRIE_KONFIGURIERT` | Verwaltung | Felder, Takt, Signatur |
+| `EXPORT_ERSTELLT` | `fb-export` | Art, Zeitraum, Hash, Signatur |
+| `STAMMDATEN_GEAENDERT` | Verwaltung | Tabelle, alt, neu |
+| `ZUGANG_GEAENDERT` | Verwaltung | Benutzer, Rolle, Passkey hinzugefügt/entfernt |
+
+## Hash-Vertrag
+
+Übernommen aus `ppc-journal` (PPCShop): kanonisches JSON nach RFC 8785, `hash = SHA-256(prev_hash ‖ kanon(kopf) ‖ SHA-256(nutzlast_chiffrat))`, Merkle-Baum nach RFC 9162 je Tag. Das unabhängige Prüfprogramm ist `ppc-verify`, erweitert um die Fahrtenbuch-Regeln (lückenloser km-Stand, keine Fahrt ohne Ende).
+
+## Schutz in der Datenbank
+
+Wie in ShopPlan Kap. 06 auf PostgreSQL getestet:
+
+- Rollen: `fb_ledger` (nur INSERT ins Journal), `fb_core` (lesen), `fb_verify` (lesen), `fb_migrate` (Eigentümer, ohne Login).
+- Trigger verhindern UPDATE, DELETE und TRUNCATE auch für Superuser.
+- Event-Trigger blockieren DDL und DROP im Schema `journal`, außer mit gesetztem Migrations-Schalter.
+- Bekannte Grenze: Ein Superuser kann das Schutz-Schema selbst entfernen. Das fällt über das nächste Siegel und das öffentliche Transparenz-Log auf.
+
+## Löschen trotz Unveränderlichkeit (ADR-007)
+
+Das Journal darf nie geändert werden, personenbezogene Daten müssen nach Ablauf der Aufbewahrung aber weg (Art. 5 Abs. 1 lit. e und Art. 17 DSGVO).
+
+1. Die Nutzlast jedes Ereignisses wird mit dem Datenschlüssel seines Jahres und Mandanten verschlüsselt (XChaCha20-Poly1305).
+2. Der Hash deckt das Chiffrat ab, nicht den Klartext. Die Kette bleibt also prüfbar, auch wenn der Klartext nicht mehr lesbar ist.
+3. Die Datenschlüssel liegen verschlüsselt unter einem Hauptschlüssel im TPM bzw. HSM.
+4. Nach Ende der Frist (7 Jahre ab Ende des Kalenderjahres, länger bei offenem Verfahren) wird der Jahresschlüssel vernichtet; das ist selbst ein Journal-Ereignis.
+5. Exporte im WORM-Speicher haben dieselbe Frist als Object-Lock-Dauer und laufen danach ab.
+
+## Siegel und Datenschutz
+
+Ein Siegel verrät über die Zahl der Ereignisse, ob ein Fahrzeug gefahren ist. Deshalb geht an das öffentliche Transparenz-Log von ppc-sealservice **nur ein Hash je Tag** (die Merkle-Wurzel), nie Zahlen oder Zeiten einzelner Ereignisse. Das vollständige Siegel bleibt intern und in der WORM-Ablage.
+
+## Belege
+
+Dateien liegen unter ihrem SHA-256 in der WORM-Ablage mit Object Lock im Compliance-Modus (`ppc-worm`), Frist 7 Jahre. Die Datenbank hält Metadaten und Hash. Vor der Ablage: PDF-Prüfung (Größe, Struktur, keine aktiven Inhalte, kein JavaScript), Virenscan mit ClamAV.

@@ -1,0 +1,26 @@
+digraph zustaende {
+  graph [rankdir=LR, fontname="Helvetica", fontsize=12, nodesep=0.5, ranksep=0.8, labelloc=t,
+         label="Fahrterkennung: Gang bestimmt Beginn und Ende, Lücken werden sichtbar"];
+  node  [shape=box, style="rounded,filled", fillcolor="#ffffff", fontname="Helvetica", fontsize=10, color="#666666"];
+  edge  [fontname="Helvetica", fontsize=9, color="#555555"];
+
+  steht   [label="steht (P)"];
+  faehrt  [label="fährt", fillcolor="#e6f0fa", color="#336699"];
+  still   [label="still\n(keine Daten)"];
+  laedt   [label="lädt"];
+  luecke  [label="Lückenfahrt\n(ergänzen)", fillcolor="#fff4e0", color="#cc8800"];
+  offen   [label="Fahrt offen\n(Zweck fehlt)"];
+  fertig  [label="Fahrt bestätigt"];
+
+  steht -> faehrt [label="Gang D/R/N"];
+  faehrt -> steht [label="Gang P\n→ FAHRT_BEENDET"];
+  faehrt -> still [label="keine Daten"];
+  still -> faehrt [label="Daten < 15 min"];
+  still -> steht [label="> 15 min, gleicher Ort"];
+  steht -> laedt [label="Starting/Charging"];
+  laedt -> steht [label="Complete/Stopped"];
+  steht -> luecke [label="km-Stand springt"];
+  steht -> offen [style=dashed];
+  offen -> fertig [label="Vorschlag bestätigt"];
+  luecke -> fertig [label="ergänzt"];
+}

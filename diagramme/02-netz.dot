@@ -1,0 +1,36 @@
+digraph netz {
+  graph [rankdir=LR, fontname="Helvetica", fontsize=12, nodesep=0.4, ranksep=0.7, labelloc=t,
+         label="Netzzonen: offen sind nur Web (443) und Telemetrie (mTLS)"];
+  node  [shape=box, style="rounded,filled", fillcolor="#ffffff", fontname="Helvetica", fontsize=10, color="#666666"];
+  edge  [fontname="Helvetica", fontsize=9, color="#555555"];
+
+  internet [label="Internet", shape=ellipse];
+  fahrzeuge [label="Tesla-Fahrzeuge", shape=ellipse];
+  admin [label="Verwaltung\n(Laptop)", shape=ellipse];
+
+  subgraph cluster_dmz {
+    label="öffentlich"; color="#cc8800"; style="rounded";
+    sedat [label="sedat :443\nTLS 1.3, X25519MLKEM768\nRatenbegrenzung"];
+    tel [label="fleet-telemetry :443 (eigene IP)\nmTLS, VIN-Positivliste"];
+  }
+  subgraph cluster_intern {
+    label="intern (Unix-Sockets, Loopback)"; color="#336699"; style="rounded";
+    dienste [label="fb-* Dienste"];
+    proxy [label="Command-Proxy"];
+    pg [label="PostgreSQL"];
+    s3 [label="WORM (S3 Object Lock)"];
+  }
+  subgraph cluster_vpn {
+    label="Verwaltung"; color="#448844"; style="rounded";
+    wg [label="WireGuard + Rosenpass\nSSH, Stufe-4-Verwaltung"];
+  }
+
+  internet -> sedat;
+  fahrzeuge -> tel [label="Client-Zertifikat"];
+  sedat -> dienste;
+  tel -> dienste [label="MQTT lokal"];
+  dienste -> pg;
+  dienste -> s3;
+  dienste -> proxy;
+  admin -> wg -> dienste;
+}

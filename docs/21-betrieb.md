@@ -1,0 +1,61 @@
+# 21 Betrieb
+
+**Kurz:** Ein Debian-13-Server (eigene Hardware im Büro oder VM bei Malama), Installation und Updates nach dem Muster von ppc-sealservice, Sicherung außer Haus, monatliche Wiederherstellungsprobe. Updates nach Release-Klassen wie in ShopPlan Kap. 36.
+
+## Server
+
+| Punkt | Festlegung |
+|---|---|
+| System | Debian 13, nur Grundsystem, automatische Sicherheitsupdates |
+| Größe | 4 Kerne, 16 GB RAM, 200 GB SSD reichen für 10 Fahrzeuge über 7 Jahre (Rohsignale nur 90 Tage) |
+| Hardware-Schlüssel | TPM 2.0 für den Hauptschlüssel |
+| Zeit | chrony mit mehreren NTS-Quellen (wichtig für Siegel und Countdown) |
+| Ort | EU; bei Malama mit AVV |
+| Eingang | sedat (Web) und fleet-telemetry (Telemetrie) |
+| Verwaltung | WireGuard mit Rosenpass, SSH nur über VPN, Schlüssel statt Passwort |
+
+## Installation
+
+Schritt-für-Schritt-Anleitung entsteht in der Umsetzung als `docs/installation.md` nach dem Muster von ppc-sealservice: Benutzer, Firewall, Zeit, PostgreSQL, sedat, Dienste mit systemd, Tesla-Einrichtung ([03](03-tesla-schnittstellen.md#einrichtung-einmalig)), Abnahme.
+
+Der Start eines Dienstes wird verweigert, wenn ein Geheimnis fehlt oder einen Beispielwert hat (sichere Grundeinstellung, [13](13-cra-produktrecht.md)).
+
+## Sicherung
+
+| Was | Wie | Wohin | Takt |
+|---|---|---|---|
+| PostgreSQL | pgBackRest mit WAL-Archiv, verschlüsselt | Malama-S3 und NAS im Büro | laufend, Vollsicherung wöchentlich |
+| WORM-Ablage | Replikation in zweiten Bucket mit Object Lock | zweiter Standort | täglich |
+| Konfiguration, öffentliche Schlüssel | Git (privates Repository, ohne Geheimnisse) | GitHub | bei Änderung |
+| Hauptschlüssel | zwei Sicherheitsschlüssel im Tresor | offline | bei Wechsel |
+
+Wiederherstellungsprobe monatlich auf einer leeren VM: Ziel unter 4 Stunden, Datenverlust höchstens 5 Minuten. Nach einem Software-Rückfall wird nie eine ältere Datenbanksicherung eingespielt (Regel aus ShopPlan Kap. 36).
+
+## Updates
+
+| Klasse | Beispiel | Takt | Pflichttests |
+|---|---|---|---|
+| K1 sicherheitskritisch | Lücke in Anmeldung, Go-Sicherheitsupdate für Tesla-Programme | sofort | Einheit, Sicherheit, Wiedergabe |
+| K2 betriebsverhindernd | Fahrten werden nicht erkannt | sofort | Einheit, Wiedergabe |
+| K3 Fehler | falsche Summe im Export | wöchentlich | Einheit, Export |
+| K4 Funktion | neue Integration | monatlich | alle Ebenen |
+
+Releases sind signiert; jede Version hat SBOM und Changelog. Rückfall auf die Vorversion ist jederzeit möglich, solange keine Formatversion erhöht wurde.
+
+## Schlüsselwechsel
+
+| Schlüssel | Anlass | Ablauf |
+|---|---|---|
+| Tesla-App-Schlüssel | Verdacht, Personalwechsel | neuen Schlüssel erzeugen, veröffentlichen, in jedem Fahrzeug neu koppeln, alten im Fahrzeug entfernen |
+| Tesla-Token | Verdacht | Zugriff in der Tesla-App widerrufen, neu verbinden |
+| Siegel-Schlüssel | jährlich | neuer Schlüssel, Übergangssiegel mit beiden, Veröffentlichung |
+| TLS | automatisch | ACME bzw. eigene CA mit neuer Telemetrie-Konfiguration |
+
+## Notfall
+
+1. **Not-Aus:** alle Befehle sperren, Sitzungen beenden (Verwaltung Stufe 4).
+2. **Eindämmen:** betroffenen Schlüssel oder Token widerrufen (siehe oben).
+3. **Bewerten:** sind Standortdaten oder Belege abgeflossen?
+4. **Melden:** Datenpanne an die Datenschutzbehörde binnen 72 Stunden (Art. 33 DSGVO); Betroffene informieren, wenn hohes Risiko (Art. 34); bei Betriebsart C zusätzlich CRA-Meldung über ENISA ([13](13-cra-produktrecht.md)).
+5. **Wiederherstellen:** aus Sicherung; Journal gegen Siegel und Transparenz-Log prüfen.
+6. **Nachbereiten:** Bericht, Maßnahmen, Changelog.

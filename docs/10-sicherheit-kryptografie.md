@@ -1,0 +1,80 @@
+# 10 Sicherheit und Kryptografie
+
+**Kurz:** Das wertvollste Gut sind Standortverläufe und die Möglichkeit, Fahrzeuge zu öffnen. Beides wird durch getrennte Dienste, kleine Schlüsselrollen im Fahrzeug, Passkeys und lückenlose Protokolle geschützt. Die Unverfälschbarkeit des Fahrtenbuchs sichern Hash-Kette, Tagessiegel mit klassischer und quantensicherer Signatur, qualifizierter Zeitstempel und WORM-Ablage. Ziel ist OWASP ASVS 5.0 Stufe 2.
+
+## Bedrohungsmodell (Auszug, STRIDE)
+
+| Nr. | Bedrohung | Folge | Maßnahmen |
+|---|---|---|---|
+| T1 | Tesla-Refresh-Token gestohlen | Standort, Befehle über fremde Wege | Token nur in `fb-fleet`, verschlüsselt mit Schlüssel aus TPM; Scopes minimal; Widerruf im Tesla-Konto; Alarm bei Nutzung von unbekannter IP (Tesla-Konto prüfen) |
+| T2 | App-Schlüssel (`prime256v1`) gestohlen | Befehle signieren | Schlüssel nur beim Proxy, eigener Systembenutzer, 0400, Datenträger verschlüsselt; Schlüsselrolle im Fahrzeug minimal; Notfall: Schlüssel im Fahrzeug entfernen, neu koppeln |
+| T3 | Gefälschte Telemetrie | falsche Fahrten | mTLS mit Tesla-Fahrzeugzertifikat, VIN-Positivliste, Plausibilitätsprüfung (km-Stand monoton, Geschwindigkeit plausibel) |
+| T4 | Insider ändert Fahrten im Nachhinein | Steuerbetrug, Verlust der Anerkennung | Journal nur anhängen, Trigger, Siegel, öffentliches Transparenz-Log, Korrekturprotokoll im Export |
+| T5 | Administrator mit Superuser-Rechten | Schutz-Schema entfernen | fällt beim nächsten Siegel auf; Siegel extern (WORM, Transparenz-Log, Zeitstempel) |
+| T6 | Abfluss der Standortverläufe | DSGVO-Verstoß, Gefährdung | GPS-Spur nur 90 Tage, Verschlüsselung der Nutzlast, Rollen, Zugriffsprotokoll, kein Fremddienst |
+| T7 | Missbrauch von Befehlen | Fahrzeug geöffnet | Rechtestufen, zweite Bestätigung, Not-Aus, Mitteilung an alle Fahrer |
+| T8 | Kontoübernahme | alles | Passkeys, keine SMS, keine reinen Passwörter, Ratenbegrenzung in sedat |
+| T9 | Lieferkette (Bibliothek, Image) | Hintertür | cargo-deny, OSV, SBOM, feste Versionen, eigene Builds, signierte Releases |
+| T10 | Ransomware, Datenverlust | Fahrtenbuch weg | WORM, verschlüsselte Sicherung außer Haus, Wiederherstellungsprobe |
+| T11 | Bösartiger Beleg (PDF) | Code-Ausführung | PDF-Prüfung, Virenscan, Verarbeitung in eigener Sandbox ohne Netz |
+| T12 | Webhook-Fälschung (Clockify) | falsche Zweck-Vorschläge | Token in konstanter Zeit prüfen, Rückfrage an Clockify-API, nur Vorschlag statt Buchung |
+
+Vollständiges Modell als eigenes Dokument in der Umsetzung (Muster: sedat `THREAT_MODEL.md`).
+
+## Transport
+
+| Verbindung | Verfahren |
+|---|---|
+| Browser, Apps → sedat | TLS 1.3, hybrider Schlüsseltausch `X25519MLKEM768` (rustls mit aws-lc-rs), HTTP/2, HSTS |
+| Fahrzeug → fleet-telemetry | TLS 1.2/1.3 nach Tesla-Vorgabe mit Client-Zertifikat; quantensicher ist auf Fahrzeugseite nicht möglich |
+| Dienste → Tesla, Clockify, IMAP | TLS 1.3 über `ppc-netz`, Zertifikatsprüfung, feste Zeitgrenzen |
+| Intern | Unix-Sockets mit Dateirechten; Netz intern nur über WireGuard |
+| Verwaltung | WireGuard mit Rosenpass (quantensicherer Zusatzschlüssel) |
+
+## Zertifikate
+
+| Zertifikat | Aussteller | Verfahren | Laufzeit |
+|---|---|---|---|
+| Web `fahrtenbuch.<domain>` | Let's Encrypt | ACME DNS-01 über sedat bzw. secure-acme-dns | 90 Tage, ECDSA P-256; Umstieg auf Merkle Tree Certificates, sobald Let's Encrypt sie 2027 produktiv anbietet |
+| Telemetrie `telemetrie.<domain>` | eigene Offline-CA (OpenSSL 3.5) **oder** Let's Encrypt | Tesla übernimmt die Kette in die Fahrzeugkonfiguration (`ca`) | 1 Jahr bei eigener CA; Wechsel vor Ablauf mit neuer Konfiguration |
+| Tesla-Domain-Schlüssel | eigener EC-Schlüssel `prime256v1` | öffentlich unter `/.well-known/appspecific/com.tesla.3p.public-key.pem` | bis zum Widerruf |
+
+Eigene CA für die Telemetrie vermeidet, dass der Name in Certificate-Transparency-Logs erscheint, und macht unabhängig von Laufzeitänderungen öffentlicher CAs. Entscheidung O-09.
+
+## Schlüsselverwaltung
+
+| Schlüssel | Zweck | Ort | Wechsel |
+|---|---|---|---|
+| Tesla-App-Schlüssel | Befehle und Telemetrie-Konfiguration signieren | Proxy-Benutzer, Datei 0400; Konfigurationsänderungen von einem Offline-Rechner | bei Verdacht; erfordert neue Kopplung |
+| Siegel Ed25519 + ML-DSA-65 | Tagessiegel, Exporte | `fb-signer` (`ppc-signer`), je Zweck eigener Schlüssel | jährlich, öffentliche Schlüssel veröffentlicht |
+| Journal-Datenschlüssel | Nutzlast je Jahr (XChaCha20-Poly1305) | in der Datenbank, verschlüsselt mit Hauptschlüssel | jährlich neu, Vernichtung nach Frist |
+| Hauptschlüssel | Datenschlüssel und Tokens schützen | TPM 2.0 versiegelt; Sicherungskopie auf zwei Sicherheitsschlüsseln im Tresor | bei Hardwarewechsel |
+| Sitzungsschlüssel | Cookies signieren | `fb-api`, im Speicher, aus Hauptschlüssel abgeleitet | monatlich |
+| Sicherungsschlüssel | pgBackRest, WORM-Kopie | Offline, zwei Personen | jährlich |
+
+## Signaturen und Zeitstempel
+
+- **Siegel:** täglich, Format v1 aus `ppc-siegel`, beide Signaturen (Ed25519 und ML-DSA-65 nach FIPS 204) müssen gültig sein.
+- **Zeitstempel:** qualifizierter Zeitstempel nach RFC 3161 bei einem eIDAS-Vertrauensdiensteanbieter (z. B. A-Trust) über `ppc-zeitstempel` bzw. ppc-sealservice.
+- **Transparenz:** nur die tägliche Merkle-Wurzel geht an das öffentliche Log von ppc-sealservice ([05](05-datenmodell-journal.md#siegel-und-datenschutz)).
+- **Exporte:** abgesetzte Signatur (Ed25519 + ML-DSA-65) und QR-Code; optional zusätzlich PAdES-Signatur mit qualifiziertem elektronischem Siegel, wenn KMB oder das Finanzamt das wünscht (O-15).
+
+## Lieferkette
+
+- `cargo deny` (Lizenzen, Quellen, Advisories), OSV-Scan, `cargo vet` für neue Abhängigkeiten.
+- SBOM (CycloneDX 1.6) und VEX je Release mit **SOVECA**; Anbindung an **CRADiPa**, falls der Dienst angeboten wird.
+- Reproduzierbare Builds (musl, feste Toolchain), SLSA-Herkunftsnachweis, signierte Releases.
+- Teslas Go-Programme werden aus fixierten Commits mit aktueller Go-Version selbst gebaut; bei jeder Go-Sicherheitsmeldung neu.
+- Keine Container-Images aus fremden Registries im Betrieb; Debian-Pakete mit automatischen Sicherheitsupdates.
+
+## Härtung
+
+- Je Dienst eigener Systembenutzer, systemd-Sandbox (`ProtectSystem=strict`, `NoNewPrivileges`, `PrivateTmp`, `MemoryDenyWriteExecute`, `SystemCallFilter=@system-service`, `RestrictAddressFamilies`), Landlock wo möglich.
+- nftables: offen nur 443 (Web) und der Telemetrie-Port; SSH nur über WireGuard.
+- Logs ohne Geheimnisse und ohne Koordinaten; Prüfung im CI mit Testmustern (ein Debug-Modus, der Schlüssel ausgibt, ist ein Build-Fehler).
+- Belegverarbeitung in eigenem Prozess ohne Netz, mit Speicher- und Zeitgrenze.
+
+## Prüfung
+
+- Eigene Angriffsproben nach ShopPlan Kap. 32, Fuzzing (Protobuf-Decoder, PDF-Prüfung, IMAP, CSV-Import) mit `cargo-fuzz`, DAST mit OWASP ZAP gegen die Testumgebung, ASVS-Checkliste.
+- Externe Sicherheitsprüfung führt Wolfgang Preier selbst durch.

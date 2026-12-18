@@ -1,0 +1,106 @@
+{
+  "_hinweis": "Muster. Vor Verwendung mit der Fleet-API-Dokumentation zu fleet_telemetry_config abgleichen. Wird über den Vehicle-Command-Proxy gesendet und signiert. exp = Ablauf der Konfiguration als Unix-Zeit (hier 1.1.2028), danach neu senden.",
+  "vins": [
+    "<VIN>"
+  ],
+  "config": {
+    "hostname": "telemetrie.<domain>",
+    "port": 443,
+    "ca": "-----BEGIN CERTIFICATE-----\n<vollständige Kette des Server-Zertifikats>\n-----END CERTIFICATE-----\n",
+    "delivery_policy": "latest",
+    "prefer_typed": true,
+    "exp": 1830297600,
+    "fields": {
+      "Gear": {
+        "interval_seconds": 1
+      },
+      "Odometer": {
+        "interval_seconds": 10
+      },
+      "Location": {
+        "interval_seconds": 10
+      },
+      "VehicleSpeed": {
+        "interval_seconds": 10
+      },
+      "Soc": {
+        "interval_seconds": 60
+      },
+      "EstBatteryRange": {
+        "interval_seconds": 60
+      },
+      "LifetimeEnergyUsed": {
+        "interval_seconds": 60
+      },
+      "DestinationName": {
+        "interval_seconds": 10
+      },
+      "DestinationLocation": {
+        "interval_seconds": 10
+      },
+      "DetailedChargeState": {
+        "interval_seconds": 1
+      },
+      "ACChargingEnergyIn": {
+        "interval_seconds": 30
+      },
+      "DCChargingEnergyIn": {
+        "interval_seconds": 30
+      },
+      "ACChargingPower": {
+        "interval_seconds": 30
+      },
+      "DCChargingPower": {
+        "interval_seconds": 30
+      },
+      "FastChargerPresent": {
+        "interval_seconds": 60
+      },
+      "FastChargerType": {
+        "interval_seconds": 60
+      },
+      "ChargingCableType": {
+        "interval_seconds": 60
+      },
+      "ChargeLimitSoc": {
+        "interval_seconds": 60
+      },
+      "ChargePortDoorOpen": {
+        "interval_seconds": 60
+      },
+      "Locked": {
+        "interval_seconds": 60
+      },
+      "SentryMode": {
+        "interval_seconds": 60
+      },
+      "OutsideTemp": {
+        "interval_seconds": 300
+      },
+      "LocatedAtHome": {
+        "interval_seconds": 60
+      },
+      "LocatedAtWork": {
+        "interval_seconds": 60
+      },
+      "SoftwareUpdateVersion": {
+        "interval_seconds": 3600
+      },
+      "Version": {
+        "interval_seconds": 3600
+      },
+      "TpmsPressureFl": {
+        "interval_seconds": 3600
+      },
+      "TpmsPressureFr": {
+        "interval_seconds": 3600
+      },
+      "TpmsPressureRl": {
+        "interval_seconds": 3600
+      },
+      "TpmsPressureRr": {
+        "interval_seconds": 3600
+      }
+    }
+  }
+}

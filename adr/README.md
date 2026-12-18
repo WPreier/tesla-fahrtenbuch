@@ -1,0 +1,90 @@
+# Architekturentscheidungen
+
+Jede Entscheidung mit Kontext, Entscheidung, Folgen. Status: **angenommen** (gilt für den Vorab-Plan), **vorgeschlagen** (wartet auf Bestätigung), **ersetzt**.
+
+| Nr. | Titel | Status |
+|---|---|---|
+| [ADR-001](#adr-001-eigenbau-statt-fork) | Eigenbau statt Fork von TeslaMate | angenommen |
+| [ADR-002](#adr-002-nur-offizielle-tesla-schnittstellen) | Nur offizielle Tesla-Schnittstellen | angenommen |
+| [ADR-003](#adr-003-rust-und-wiederverwendung) | Rust und Wiederverwendung der `ppc-*`-Bibliotheken | angenommen |
+| [ADR-004](#adr-004-teslas-go-programme-und-lokaler-bus) | Teslas Go-Programme zuerst, lokaler MQTT-Bus | vorgeschlagen |
+| [ADR-005](#adr-005-journal-als-einzige-wahrheit) | Journal als einzige Wahrheit, Sichten neu berechenbar | angenommen |
+| [ADR-006](#adr-006-adressen-und-karten-selbst) | Adressen und Karten ohne Fremddienst | vorgeschlagen |
+| [ADR-007](#adr-007-löschen-über-jahresschlüssel) | Löschen über Jahresschlüssel | vorgeschlagen |
+| [ADR-008](#adr-008-passkeys-zuerst) | Passkeys zuerst, TOTP als Rückfall | angenommen |
+| [ADR-009](#adr-009-befehle-nach-rechtestufen) | Befehle nach Rechtestufen, Journal vor Senden | angenommen |
+| [ADR-010](#adr-010-hybride-siegel-öffentlich-nur-tageswurzel) | Hybride Siegel, öffentlich nur Tageswurzel | angenommen |
+| [ADR-011](#adr-011-pwa-zuerst) | PWA zuerst, native Apps später | vorgeschlagen |
+| [ADR-012](#adr-012-apache-20-ohne-agpl-code) | Apache-2.0 ohne AGPL-Code | angenommen |
+
+## ADR-001 Eigenbau statt Fork
+
+**Kontext:** TeslaMate ist ausgereift, steht aber seit Februar 2026 unter AGPL, nutzt die Owner API, hat keine Anmeldung und kein Fahrtenbuch-Modell. Die Markenrichtlinie verlangt bei Weitergabe eine Umbenennung.
+**Entscheidung:** Neubau in Rust nach eigener Spezifikation; TeslaMate dient nur als fachliches Vorbild.
+**Folgen:** mehr Anfangsaufwand, dafür passende Datenhaltung, Sicherheit und Lizenz; Parallelbetrieb mit TeslaMate als Abnahme.
+
+## ADR-002 Nur offizielle Tesla-Schnittstellen
+
+**Kontext:** Die Owner API wird seit Juni 2026 abgeriegelt; Tesla behält sich vor, Entwickler bei Nutzung nicht unterstützter Schnittstellen zu sperren.
+**Entscheidung:** Fleet API, Fleet Telemetry und Vehicle-Command-Proxy.
+**Folgen:** Pay-per-use-Kosten (unter dem Rabatt bei wenigen Fahrzeugen), eigener öffentlicher Telemetrie-Server, virtueller Schlüssel im Fahrzeug.
+
+## ADR-003 Rust und Wiederverwendung
+
+**Kontext:** Vorgabe ohne Python und PHP; PPCShop enthält Journal, Siegel, Signierdienst, Zeitstempel, WORM und PDF/A.
+**Entscheidung:** Eigene Dienste in Rust 2024; `ppc-*`-Bibliotheken per Git-Abhängigkeit mit festem Tag.
+**Folgen:** gemeinsame Pflege; Änderungen an `ppc-*` gehen als Pull-Request an PPCShop.
+
+## ADR-004 Teslas Go-Programme und lokaler Bus
+
+**Kontext:** Der Telemetrie-Empfänger muss mit dem Protokoll Schritt halten; Tesla pflegt `fleet-telemetry` und `vehicle-command`.
+**Entscheidung:** Beide Programme aus fixierten Commits selbst bauen; Weitergabe der Telemetrie über einen lokalen MQTT-Broker (nur Loopback, Passwort je Teilnehmer).
+**Folgen:** zwei Go-Programme im Betrieb; Neubau bei jedem Go-Sicherheitsupdate. Alternative ZeroMQ über Unix-Socket bleibt möglich.
+
+## ADR-005 Journal als einzige Wahrheit
+
+**Kontext:** Das Finanzamt verlangt Nachvollziehbarkeit aller Änderungen.
+**Entscheidung:** Alle fachlichen Ereignisse ins nur anhängbare Journal; Fahrten, Ladevorgänge, Exporte sind Sichten.
+**Folgen:** Korrekturen sind neue Ereignisse; jede Sicht kann neu aufgebaut und geprüft werden.
+
+## ADR-006 Adressen und Karten selbst
+
+**Kontext:** TeslaMate schickt Koordinaten an OpenStreetMap; Nominatim und Photon brauchen Python bzw. Java.
+**Entscheidung:** `fb-geo` in Rust aus OSM-Auszügen (R-Baum), Karten als selbst erzeugte PMTiles über seda.
+**Folgen:** monatlicher Import; Adressqualität abhängig von OSM-Hausnummern; keine Koordinaten an Dritte.
+
+## ADR-007 Löschen über Jahresschlüssel
+
+**Kontext:** Unveränderliches Journal und Löschpflicht nach Ablauf der Aufbewahrung widersprechen sich.
+**Entscheidung:** Nutzlast je Jahr und Mandant verschlüsselt; Hash über das Chiffrat; Vernichtung des Jahresschlüssels löscht den Inhalt.
+**Folgen:** Kette bleibt prüfbar; Schlüsselverwaltung wird kritisch (TPM, Sicherung auf zwei Sicherheitsschlüsseln).
+
+## ADR-008 Passkeys zuerst
+
+**Kontext:** Standortdaten und Fahrzeugbefehle verlangen starke Anmeldung.
+**Entscheidung:** Passkeys (WebAuthn) als Standard, TOTP mit starkem Passwort als Rückfall, keine SMS; Fahrzeug-Browser über Kopplung.
+**Folgen:** zwei Passkeys je Person nötig; Wiederherstellung über Verwaltung.
+
+## ADR-009 Befehle nach Rechtestufen
+
+**Kontext:** TeslaMateApi erlaubt nach Freigabe auch Entriegeln und Keyless Driving.
+**Entscheidung:** Stufen erlaubt / zweite Bestätigung / gesperrt; jeder Befehl erst ins Journal, dann senden; Schlüsselrolle im Fahrzeug minimal.
+**Folgen:** etwas umständlicher für seltene Befehle, dafür kein Öffnen ohne frische Bestätigung.
+
+## ADR-010 Hybride Siegel, öffentlich nur Tageswurzel
+
+**Kontext:** Siegel müssen langfristig prüfbar sein; Ereigniszahlen verraten Bewegungen.
+**Entscheidung:** Ed25519 + ML-DSA-65 (beide gültig), qualifizierter Zeitstempel; an das öffentliche Transparenz-Log geht nur die Merkle-Wurzel des Tages.
+**Folgen:** öffentliche Prüfbarkeit ohne Rückschluss auf Fahrten.
+
+## ADR-011 PWA zuerst
+
+**Kontext:** ShopPlan hat native Apps auf später verschoben; die meisten Funktionen gehen im Browser.
+**Entscheidung:** PWA in Stufe 3; native Apps (SwiftUI, Jetpack Compose, Rust-Kern über UniFFI) in Stufe 5 für Widgets, Sprachbefehle, Live-Aktivitäten.
+**Folgen:** früher nutzbar; App-Stores erst bei echtem Mehrwert.
+
+## ADR-012 Apache-2.0 ohne AGPL-Code
+
+**Kontext:** Das Repository ist unter Apache-2.0 angelegt; TeslaMate ist AGPL.
+**Entscheidung:** Kein Code aus TeslaMate; Code aus TeslaMateApi (MIT) nur mit Hinweis; Tesla-Programme Apache-2.0.
+**Folgen:** freie Nutzung durch Dritte, auch kommerziell; Hinweise in NOTICE.

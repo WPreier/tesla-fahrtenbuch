@@ -1,0 +1,53 @@
+# 20 Tests und Qualität
+
+**Kurz:** Weil echte Fahrten teuer und langsam zu testen sind, bekommt das Projekt zuerst einen **Fleet-API- und Telemetrie-Simulator** nach dem Muster von ShopTest. Damit laufen Fahrten, Funklöcher, Ladevorgänge und Rechnungen als wiederholbare Szenarien mit Testuhr. Abgenommen wird mit vier Wochen Parallelbetrieb neben TeslaMate.
+
+## Testebenen
+
+| Ebene | Inhalt | Werkzeug |
+|---|---|---|
+| Einheit | Zustandsmaschine, Hash-Kette, Rechnungserkennung, Rechtestufen | `cargo test`, `proptest` |
+| Eigenschaften | „km-Stand nie rückwärts“, „jede Fahrt hat ein Ende“, „Journal-Neuaufbau ergibt dieselben Sichten“ | `proptest` |
+| Wiedergabe | echte Rohsignale einer Woche (anonymisiert) erneut einspielen, Ergebnis gegen Erwartung | eigener Player, Testuhr `ppc-uhr` |
+| Simulator | `tesla-sim`: Fleet API (OAuth, Ladehistorie, Rechnungen, Befehle mit Limits und Fehlern) und Telemetrie-Sender mit mTLS | Rust, Muster ShopTest |
+| Datenbank | Trigger, Rollen, Event-Trigger, Migration vor/zurück | testcontainers mit PostgreSQL |
+| Oberfläche | Hauptabläufe, Fahrzeug-Seite, Barrierefreiheit | Playwright, axe-core |
+| Sicherheit | Anmeldung, Rechte, Befehlsstufen, CSRF, Header | eigene Angriffsproben, OWASP ZAP |
+| Fuzzing | Protobuf-Decoder, PDF-Prüfung, CSV/BMD, IMAP, Clockify-Webhook | `cargo-fuzz` |
+| Export | Fahrtenbuch-PDF und CSV gegen Goldene Dateien, PDF/A-Prüfung mit veraPDF | Golden Tests |
+| Last | 10 Fahrzeuge × 1 Jahr Signale in 1 Stunde einspielen | `goose` |
+
+## Pflichtszenarien
+
+| Kennung | Szenario | Erwartung |
+|---|---|---|
+| T-FAHRT-01 | normale Fahrt D → P | eine Fahrt, km aus km-Stand |
+| T-FAHRT-02 | Funkloch 30 Minuten während der Fahrt | keine Lücke, Puffer wird nachgeliefert |
+| T-FAHRT-03 | Tiefgarage 3 Stunden | Lückenfahrt mit km vorher/nachher |
+| T-FAHRT-04 | Ampel in P für 40 s | zwei Fahrten, Vorschlag zum Zusammenführen |
+| T-FAHRT-05 | doppelte Nachrichten | keine doppelte Fahrt |
+| T-FAHRT-06 | gefälschte VIN | abgelehnt, Alarm |
+| T-LADEN-01 | Supercharger mit Rechnung | Ladevorgang, Sitzung, PDF zugeordnet |
+| T-LADEN-02 | Gratis-Sitzung | Vermerk, kein Fehler |
+| T-LADEN-03 | Heimladen mit Wallbox-Daten | kWh aus Netz, Bewertung mit BMF-Satz |
+| T-BELEG-01 | Mail mit PDF eines Fremdanbieters | Beleg erfasst, Prüfliste bei Unsicherheit |
+| T-BELEG-02 | PDF mit JavaScript | abgelehnt |
+| T-JOU-01 | UPDATE/DELETE im Journal als Superuser | scheitert |
+| T-JOU-02 | Siegel fehlt | Alarm, Prüfprogramm rot |
+| T-JOU-03 | Jahresschlüssel vernichtet | Kette prüfbar, Inhalt nicht lesbar |
+| T-BEF-01 | Entriegeln ohne frische Bestätigung | abgelehnt |
+| T-BEF-02 | sechster Ladebefehl am Tag | vom Dienst abgelehnt |
+| T-BEF-03 | Journal nicht erreichbar | Befehl wird nicht gesendet |
+| T-AUTO-01 | Fahrzeug-Seite während der Fahrt | keine Eingabe möglich |
+| T-LAGE-01 | Lagebild außerhalb der Arbeitszeit | keine Position |
+| T-DSGVO-01 | Datenauskunft | vollständig, nur eigene Daten |
+| T-EXP-01 | Monatsexport | PDF/A gültig, Signatur gültig, Summen stimmen |
+
+## Abnahme (Parallelbetrieb)
+
+- Jede von TeslaMate erkannte Fahrt existiert auch hier; Abweichung beim km-Stand höchstens 0,1 km.
+- Jede Supercharger-Sitzung hat ihre Rechnung.
+- km-Stand lückenlos vom Monatsanfang bis Monatsende.
+- Prüfprogramm grün; manuelles UPDATE im Journal scheitert.
+- Tesla-Kosten unter dem monatlichen Rabatt.
+- KMB bestätigt, dass Export und BMD-Paket verwendbar sind.

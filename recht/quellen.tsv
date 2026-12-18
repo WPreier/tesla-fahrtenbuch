@@ -1,0 +1,23 @@
+# Rechtsquellen für tesla-fahrtenbuch. Spalten: Kürzel<TAB>Typ<TAB>Kennung<TAB>Titel<TAB>Status
+# Typ: EU = EUR-Lex (Kennung = CELEX), AT = RIS Bundesrecht konsolidiert (Kennung = Gesetzesnummer)
+# Status: geprüft = Kennung gegen die Quelle geprüft, prüfen = Kennung vor Verwendung kontrollieren
+EU-DSGVO	EU	32016R0679	Datenschutz-Grundverordnung (EU) 2016/679	geprüft
+EU-CRA	EU	32024R2847	Cyberresilienz-Verordnung (EU) 2024/2847	geprüft
+EU-EIDAS	EU	32014R0910	eIDAS-Verordnung (EU) Nr. 910/2014	geprüft
+EU-EIDAS2	EU	32024R1183	Verordnung (EU) 2024/1183 europäische digitale Identität	prüfen
+EU-PRODUKTHAFTUNG	EU	32024L2853	Produkthaftungs-Richtlinie (EU) 2024/2853	geprüft
+EU-KI-VO	EU	32024R1689	KI-Verordnung (EU) 2024/1689	prüfen
+EU-EPRIVACY	EU	32002L0058	Datenschutzrichtlinie für elektronische Kommunikation 2002/58/EG	geprüft
+EU-NIS2	EU	32022L2555	Richtlinie (EU) 2022/2555 NIS-2	prüfen
+AT-BAO	AT	10003940	Bundesabgabenordnung (§§ 124–132)	prüfen
+AT-ESTG	AT	10004570	Einkommensteuergesetz 1988	prüfen
+AT-USTG	AT	10004873	Umsatzsteuergesetz 1994 (§§ 11, 12)	prüfen
+AT-DSG	AT	10001597	Datenschutzgesetz	prüfen
+AT-ARBVG	AT	10008329	Arbeitsverfassungsgesetz (§§ 96, 96a)	prüfen
+AT-AVRAG	AT	10008872	Arbeitsvertragsrechts-Anpassungsgesetz (§ 10)	prüfen
+AT-TKG	AT	20011678	Telekommunikationsgesetz 2021 (§ 165)	prüfen
+AT-ECG	AT	20001703	E-Commerce-Gesetz (§ 5)	prüfen
+AT-MEDIENG	AT	10000719	Mediengesetz (§ 25)	prüfen
+AT-PHG	AT	10002864	Produkthaftungsgesetz	prüfen
+AT-NISG2026	AT	20013065	Netz- und Informationssystemsicherheitsgesetz 2026	geprüft
+AT-KFG	AT	10011384	Kraftfahrgesetz 1967 (§ 102 Abs. 3)	prüfen

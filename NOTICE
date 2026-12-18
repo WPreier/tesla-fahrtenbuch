@@ -1,0 +1,20 @@
+tesla-fahrtenbuch
+Copyright 2026 Ing. Wolfgang Preier, Penguin Power Communication,
+Sportplatzgasse 3, 7441 Pilgersdorf, Österreich (https://ppc.at)
+
+Lizenziert unter der Apache License, Version 2.0 (siehe LICENSE).
+
+Co-Autor der Planung: Claude (Anthropic).
+
+Dieses Projekt steht in keiner Verbindung zu Tesla, Inc. und wird von Tesla
+weder unterstützt noch geprüft. "Tesla" ist eine Marke von Tesla, Inc.
+
+Analysierte Vorbilder (es wurde kein Code übernommen):
+- TeslaMate (https://github.com/teslamate-org/teslamate), AGPL-3.0-or-later
+- TeslaMateApi (https://github.com/tobiasehlert/teslamateapi), MIT,
+  Copyright (c) 2021 Tobias Lindberg. Wird später Code aus TeslaMateApi
+  übertragen, ist dieser Hinweis samt MIT-Lizenztext beizubehalten.
+
+Geplante Abhängigkeiten von Tesla (Apache-2.0):
+- fleet-telemetry (https://github.com/teslamotors/fleet-telemetry)
+- vehicle-command (https://github.com/teslamotors/vehicle-command)
