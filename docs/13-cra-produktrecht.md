@@ -1,69 +1,51 @@
 # 13 CRA und Produktrecht
 
-**Kurz:** Für den Eigenbetrieb und für ein nicht monetarisiertes Open-Source-Projekt gilt der Cyber Resilience Act (CRA) nicht. Sobald Apps, Installationspakete oder ein Dienst mit Apps im Rahmen einer Geschäftstätigkeit angeboten werden, ist PPC Hersteller. Der Plan erfüllt die Anforderungen aus Anhang I deshalb von Anfang an, damit dieser Schritt nur Dokumentation und Meldeweg kostet, keinen Umbau.
+**Kurz:** Der Cyber Resilience Act (CRA) wird **von Anfang an voll eingebaut**, als wäre das Fahrtenbuch schon ein Produkt am Markt. Rechtlich zwingend wird er erst, wenn Apps, Installationspakete oder ein Dienst mit Apps geschäftlich angeboten werden; bis dahin kostet die Vorarbeit wenig, später spart sie einen Umbau. Die Unterlagen liegen in [cra/](../cra/), versiegelt werden sie je Release bei ppc-sealservice.
 
-## Anwendbarkeit
+## Anwendbarkeit heute und später
 
-| Betriebsart | CRA | Begründung |
+| Lage | CRA rechtlich | Umgang im Plan |
 |---|---|---|
-| A Eigenbetrieb | nein | nicht in Verkehr gebracht |
-| B Open Source auf GitHub, ohne Monetarisierung | nein | freie Software außerhalb einer Geschäftstätigkeit; Spenden ändern daran nichts |
-| B, aber mit bezahltem Support, Installation oder Wartung durch PPC | prüfen, voraussichtlich ja | Monetarisierung macht die Bereitstellung geschäftlich |
-| C gehosteter Dienst nur im Browser | eher nein | reine Fernverarbeitung ohne Produkt ist kein Produkt mit digitalen Elementen |
-| C mit App im Store oder Installationspaket | ja | App ist Produkt; der Server ist ihre Datenfernverarbeitungslösung |
+| Eigenbetrieb für die eigenen 5 Fahrzeuge | nein (nicht in Verkehr gebracht) | alle Pflichten trotzdem erfüllen |
+| Open Source auf GitHub ohne Monetarisierung | nein | wie oben |
+| bezahlter Support, Installation oder Hosting durch PPC bzw. Malama | voraussichtlich ja | Unterlagen sind dann schon da |
+| App im Store oder Installationspaket | ja; der Server ist ihre Datenfernverarbeitung | wie oben |
 
-Kategorie: Standard (nicht in Anhang III/IV) → Konformitätsbewertung durch den Hersteller selbst (Modul A).
+Kategorie: Standard (nicht in Anhang III/IV) → Konformitätsbewertung durch den Hersteller selbst (Modul A, Anhang VIII). Hersteller: Wolfgang Preier, PPC.
 
 ## Fristen
 
 | Datum | Pflicht |
 |---|---|
-| seit 11.9.2026 | Meldung aktiv ausgenutzter Schwachstellen und schwerwiegender Vorfälle an CSIRT und ENISA: 24 h Frühwarnung, 72 h Meldung, 14 Tage bzw. 1 Monat Abschlussbericht |
-| ab 11.12.2027 | alle Herstellerpflichten: Anhang I, technische Dokumentation (Anhang VII), EU-Konformitätserklärung, CE-Kennzeichnung, Nutzerinformationen (Anhang II), Supportzeitraum |
+| seit 11.9.2026 | Meldung aktiv ausgenutzter Schwachstellen und schwerwiegender Vorfälle über die Single Reporting Platform der ENISA: 24 h Frühwarnung, 72 h Meldung, Abschlussbericht 14 Tage nach Behebung bzw. 1 Monat nach Vorfallmeldung |
+| ab 11.12.2027 | alle Herstellerpflichten: Anhang I, technische Dokumentation (Anhang VII), EU-Konformitätserklärung (Anhang V), CE-Kennzeichnung, Nutzerinformationen (Anhang II), Supportzeitraum, Aufbewahrung der Unterlagen 10 Jahre |
 
-## Anhang I im Plan
+## Was eingebaut wird
 
-| Anforderung | Umsetzung | Kapitel |
+| Pflicht | Umsetzung | Unterlage |
 |---|---|---|
-| keine bekannten ausnutzbaren Schwachstellen | OSV, cargo-deny, SBOM, VEX vor jedem Release | [10](10-sicherheit-kryptografie.md) |
-| sichere Grundeinstellung | Start verweigert ohne gesetzte Geheimnisse, keine offenen Ports, Befehle standardmäßig nur Stufe „erlaubt“ | [08](08-schreibzugriffe-befehle.md), [21](21-betrieb.md) |
-| Sicherheitsupdates | Release-Klassen, automatische Benachrichtigung, Updates getrennt von Funktionen | [21](21-betrieb.md) |
-| Zugriffsschutz | Passkeys, Rollen, Gerätezeichen | [09](09-anmeldung-zugriffsschutz.md) |
-| Vertraulichkeit | TLS 1.3 mit hybridem Schlüsseltausch, verschlüsselte Nutzlast | [10](10-sicherheit-kryptografie.md) |
-| Integrität | Journal, Siegel, signierte Releases | [05](05-datenmodell-journal.md) |
-| Datenminimierung | nur nötige Telemetrie-Felder, Löschfristen | [11](11-datenschutz-dsgvo.md) |
-| Verfügbarkeit | Puffer im Fahrzeug, Sicherung, Wiederherstellungsprobe | [21](21-betrieb.md) |
-| kleine Angriffsfläche | zwei offene Ports, getrennte Dienste, Sandboxen | [04](04-architektur.md) |
-| Protokollierung | Journal, Zugriffsprotokoll, Sicherheitsereignisse | [09](09-anmeldung-zugriffsschutz.md) |
-| sichere Löschung | Schlüsselvernichtung, Export der eigenen Daten | [05](05-datenmodell-journal.md) |
-| Schwachstellenbehandlung | SECURITY.md, CVD, Advisories mit CSAF, SBOM | unten |
+| Risikobewertung (Art. 13 Abs. 2) | Bedrohungsmodell, je Release aktualisiert | [cra/risikobewertung.md](../cra/risikobewertung.md) |
+| Anhang I Teil I (Eigenschaften) | Matrix je Anforderung mit Nachweis | [cra/anhang-i-matrix.md](../cra/anhang-i-matrix.md) |
+| Anhang I Teil II (Schwachstellen) | SBOM, CVD, Advisories, kostenlose Sicherheitsupdates | [cra/schwachstellen.md](../cra/schwachstellen.md), [SECURITY.md](../SECURITY.md) |
+| Sorgfalt bei Fremdkomponenten (Art. 13 Abs. 5) | Kopierte `fb-*`-Crates, Teslas Go-Programme, crates.io-Abhängigkeiten, Mosquitto, PostgreSQL bewertet | [cra/komponenten.md](../cra/komponenten.md) |
+| Supportzeitraum (Art. 13 Abs. 8) | mindestens 5 Jahre ab Inverkehrbringen, öffentlich genannt | [cra/supportzeitraum.md](../cra/supportzeitraum.md) |
+| Meldepflichten (Art. 14) | Ablauf mit Rollen und Fristen, Übung einmal im Jahr | [cra/schwachstellen.md](../cra/schwachstellen.md#meldung-an-enisa) |
+| Technische Dokumentation (Anhang VII) | Gliederung mit Verweisen auf die Kapitel | [cra/technische-dokumentation.md](../cra/technische-dokumentation.md) |
+| EU-Konformitätserklärung (Anhang V) | Entwurf | [cra/konformitaetserklaerung-entwurf.md](../cra/konformitaetserklaerung-entwurf.md) |
+| Nutzerinformationen (Anhang II) | Entwurf | [cra/nutzerinformation.md](../cra/nutzerinformation.md) |
+| Nachweis der Unterlagen | Hash jeder Unterlage je Release bei ppc-sealservice, Ablage 10 Jahre | [cra/README.md](../cra/README.md) |
 
-## Schwachstellen
-
-1. Meldung über [SECURITY.md](../SECURITY.md) oder GitHub Private Vulnerability Reporting.
-2. Bewertung mit CVSS 4.0, VEX-Aussage zu betroffenen Versionen.
-3. Behebung nach Release-Klasse; Advisory mit CVE (über GitHub als CNA) und CSAF 2.0.
-4. Ist die Lücke aktiv ausgenutzt und der Dienst ein Produkt (oben): Meldung über die Single Reporting Platform der ENISA in den Fristen.
-5. Nutzer werden über App, Mail und die öffentliche Transparenz-Seite informiert.
-
-## Werkzeuge aus den eigenen Repositories
-
-| Repository | Beitrag |
-|---|---|
-| [SOVECA](https://github.com/WPreier/SOVECA) | SBOM (CycloneDX), VEX-Erreichbarkeitsprüfung, CRA-Dossier, Selbstprüfung in der CI |
-| [CRADiPa](https://github.com/WPreier/CRADiPa) | CRA-Meldewege und Nachweise, falls der Dienst als Produkt angeboten wird |
-| [ppc-sealservice](https://github.com/WPreier/ppc-sealservice) | Versiegeln von SBOM, Testberichten und Konformitätserklärung |
-| [KMBHelp](https://github.com/WPreier/KMBHelp) | Vorbild für `cra:evidence` und Sicherheitsbericht |
+Werkzeuge: SOVECA (SBOM, VEX, Dossier) und CRADiPa (Nachweise, Meldewege) sind noch nicht fertig. Bis dahin erzeugt die CI die SBOM mit `cargo cyclonedx`, prüft mit `cargo deny` und OSV, und die Unterlagen werden von Hand gepflegt. Sobald SOVECA und CRADiPa einsatzbereit sind, übernehmen sie diese Schritte über ihre Schnittstellen.
 
 ## Weiteres Produktrecht und Verträge
 
 | Thema | Bedeutung |
 |---|---|
-| Produkthaftung (neue Produkthaftungsrichtlinie, PHG ab 9.12.2026) | Software ist Produkt; freie Software außerhalb einer Geschäftstätigkeit ausgenommen; bei Betriebsart C Haftung für Fehler, die zu Datenverlust führen |
-| KI-Verordnung | Zweck-Vorschläge per Regel sind keine KI; wird später ein Sprachmodell genutzt (z. B. MCP-Fragen), gilt ab 2.8.2026 die Kennzeichnungspflicht nach Art. 50 |
-| Tesla Fleet API Agreement | nur benötigte Datenkategorien anfordern, Datenschutzerklärung, keine Weitergabe; Verstoß kann zum Sperren des Entwicklerzugangs führen |
-| App-Stores | Datenschutzangaben, Login mit Passkey, Kontolöschung in der App (Apple-Vorgabe) |
-| Marke „Tesla“ | nur beschreibend („für Tesla-Fahrzeuge“), kein Logo, Hinweis auf fehlende Verbindung; Produktname ohne „Tesla“ empfohlen (O-01) |
+| Produkthaftung (neue Richtlinie, PHG ab 9.12.2026) | Software ist Produkt; bei geschäftlichem Angebot Haftung auch für Datenverlust; freie Software außerhalb einer Geschäftstätigkeit ausgenommen |
+| KI-Verordnung | Zweck-Vorschläge per Regel sind keine KI; bei Sprachmodell-Fragen (MCP) Kennzeichnung nach Art. 50 seit 2.8.2026 |
+| Tesla Fleet API Agreement | nur nötige Datenkategorien, Datenschutzerklärung, keine Weitergabe; Verstoß kann den Entwicklerzugang kosten |
+| App-Stores | Datenschutzangaben, Kontolöschung in der App |
+| Marke „Tesla“ | nur beschreibend, kein Logo, Hinweis auf fehlende Verbindung (O-01) |
 | Impressum und Offenlegung | § 5 ECG und § 25 MedienG für die öffentliche Website |
-| Verbraucherrecht | nur bei Verkauf an Verbraucher (FAGG, KSchG, VGG mit Updatepflicht) – in ShopPlan bereits ausgearbeitet |
-| Lizenzen | Apache-2.0 für eigenen Code; Tesla-Programme Apache-2.0; keine AGPL-Teile (TeslaMate nicht übernommen) |
+| Verbraucherrecht | nur bei Verkauf an Verbraucher (FAGG, KSchG, VGG mit Updatepflicht) |
+| Lizenzen | Apache-2.0; kopierte Teile Apache-2.0 vom selben Urheber; kein AGPL-Code |

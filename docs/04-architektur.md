@@ -1,69 +1,103 @@
 # 04 Architektur
 
-**Kurz:** Eigene Dienste in Rust auf einem Debian-13-Server, PostgreSQL mit nur anhängbarem Journal, Eingang über sedat und seda. Nur zwei Fremdprogramme laufen in Go, beide von Tesla gepflegt: der Telemetrie-Empfänger und der Command-Proxy. Jeder Dienst bekommt nur die Rechte, die er braucht; Geheimnisse liegen jeweils nur bei einem Dienst.
+**Kurz:** Eigene Dienste in Rust auf zwei Servern (Malama und Büro), PostgreSQL mit nur anhängbarem Journal. Die Weboberfläche ist ein statischer Client, den **seda** ausliefert; jeder aktive Dienst hängt hinter **sedat**. seda und sedat werden nur betrieben und konfiguriert, nichts davon wird in den Code eingebunden. Code aus anderen eigenen Projekten ist **kopiert** ([crates/HERKUNFT.md](../crates/HERKUNFT.md)), es gibt keine Abhängigkeit zu einem anderen Repository. Nur zwei Fremdprogramme laufen in Go, beide von Tesla gepflegt.
 
 ![Architektur](../diagramme/01-architektur.png)
 
+## Grundsätze
+
+| Grundsatz | Bedeutung | ADR |
+|---|---|---|
+| Kopieren statt Einbinden | Bibliotheken aus PPCShop und ppc-sealservice liegen als eigene Crates `fb-*` im Repository; Updates je App getrennt | [ADR-013](../adr/README.md#adr-013-kopieren-statt-einbinden) |
+| seda liefert den Client | HTML, CSS, JavaScript, Karten-Kacheln, `/.well-known/` als statische Dateien | [ADR-015](../adr/README.md#adr-015-web-client-in-seda-dienste-an-sedat) |
+| sedat bindet die Dienste an | TLS, Pfad-Routing, Ratenbegrenzung, Sicherheitsköpfe für jeden aktiven Dienst | ADR-015 |
+| Nachweise lokal | Journal, Siegel und Transparenz-Log laufen im eigenen System; ppc-sealservice nur für CRA-Dokumente | [ADR-014](../adr/README.md#adr-014-siegel-und-transparenz-lokal) |
+| Mail und Formulare | M-Con und tannbru über ihre Schnittstellen | – |
+
 ## Bausteine
 
-| Baustein | Sprache | Aufgabe | Hält Geheimnis | Netz |
+| Baustein | Sprache | Aufgabe | Hält Geheimnis | Erreichbar |
 |---|---|---|---|---|
-| `fleet-telemetry` | Go (Tesla) | mTLS-Empfang der Fahrzeugdaten, Weitergabe an MQTT | Server-TLS-Schlüssel | öffentlich, nur Fahrzeuge |
-| `vehicle-command`-Proxy | Go (Tesla) | Befehle und Telemetrie-Konfiguration signieren | App-Schlüssel `prime256v1` | nur intern, nur `fb-befehl` |
+| seda | Rust (eigenes Projekt, betrieben) | Web-Client, Kacheln, öffentlicher Tesla-Schlüssel, öffentlicher Checkpoint | – | nur über sedat |
+| sedat | Rust (eigenes Projekt, betrieben) | Eingang :443, TLS 1.3 mit `X25519MLKEM768`, Routing, Ratenbegrenzung | Web-TLS-Schlüssel | öffentlich |
+| `fleet-telemetry` | Go (Tesla) | Empfang der Fahrzeugdaten mit mTLS | Telemetrie-TLS-Schlüssel | öffentlich, nur Fahrzeuge ([unten](#telemetrie-und-sedat)) |
+| `vehicle-command`-Proxy | Go (Tesla) | Befehle und Telemetrie-Konfiguration signieren | App-Schlüssel `prime256v1` | nur `fb-befehl` |
 | Mosquitto | C | lokaler Bus zwischen Empfänger und `fb-ingest` | Passwort je Teilnehmer | nur Loopback |
-| `fb-ingest` | Rust | Rohsignale speichern, Zustandsmaschine, Fahrt- und Ladeereignisse erzeugen | – | intern |
-| `fb-ledger` | Rust | einziger Schreiber des Journals, Hash-Kette, Tagessiegel | – (Siegel über `fb-signer`) | intern |
-| `fb-signer` | Rust (`ppc-signer`) | signiert nur Siegel und Exporte in erwarteter Form | Ed25519 + ML-DSA-65 | Unix-Socket |
-| `fb-fleet` | Rust | OAuth, Token-Erneuerung, Fahrzeugliste, Ladehistorie, Rechnungs-PDFs | Tesla-Refresh-Tokens | ausgehend zu Tesla |
-| `fb-befehl` | Rust | Fahrzeugbefehle nach Rechtestufen, Limits, erst Journal dann Senden | – | intern zum Proxy |
-| `fb-belege` | Rust | IMAP-Import, Upload, PDF prüfen, WORM-Ablage, Zuordnung | IMAP-Zugang | ausgehend IMAP |
+| `fb-ingest` | Rust | Rohsignale, Zustandsmaschine, Fahrt- und Ladeereignisse | – | intern |
+| `fb-ledger` | Rust (aus `fb-journal`, Vorlage `uebernahme/ppc-db`) | einziger Schreiber des Journals | – | intern |
+| `fb-signer` | Rust (Kopie `ppc-signer`) | signiert Siegel und Exporte in erwarteter Form | Ed25519 + ML-DSA-65 | Unix-Socket |
+| `fb-siegeldienst` | Rust (Vorlage `uebernahme/seal-api`, `fb-log`) | Tagessiegel, lokales Transparenz-Log, qualifizierter Zeitstempel (`fb-zeitstempel`) | TSA-Zugang | intern; Checkpoint öffentlich über seda |
+| `fb-fleet` | Rust | OAuth, Fahrzeugliste, Ladehistorie, Rechnungs-PDFs | Tesla-Refresh-Tokens | ausgehend zu Tesla |
+| `fb-befehl` | Rust | Fahrzeugbefehle nach Rechtestufen | – | intern zum Proxy |
+| `fb-belege` | Rust | IMAP-Import, Upload, PDF-Prüfung, WORM-Ablage (`fb-worm`) | IMAP-Zugang | ausgehend IMAP |
 | `fb-geo` | Rust | Adressen aus eigenem OSM-Auszug, Geozonen | – | intern |
-| `fb-api` | Rust | Web-API, Passkeys, Sitzungen, Rollen, Web Push | Sitzungsschlüssel | hinter sedat |
-| `fb-export` | Rust (`ppc-docgen`) | PDF/A-3b, CSV, BMD-Paket, Prüfprogramm | – | intern |
-| `fb-integration` | Rust | Clockify, Kalender, M-Con, Lagebild-Feed | API-Schlüssel Dritter | ausgehend |
-| `fb-probe` | Rust | Überwachung, Statusseite ([17](17-fernueberwachung.md)) | – | intern und extern |
+| `fb-api` | Rust (Passkeys aus `uebernahme/ppc-admin`) | API, Sitzungen, Rollen, Fahrer-Check-in, Web Push | Sitzungsschlüssel | hinter sedat (`/api`) |
+| `fb-export` | Rust (Vorlage `uebernahme/ppc-docgen`) | PDF/A-3b, CSV, BMD, Fahrtenschreiber-Export, Prüfprogramm | – | intern |
+| `fb-integration` | Rust | Clockify, Kalender, M-Con | API-Schlüssel Dritter | ausgehend |
+| `fb-probe` | Rust | Überwachung beider Standorte | – | intern und extern |
 | PostgreSQL 17 | – | Journal, Sichten, Stammdaten | Rollenpasswörter | Unix-Socket |
-| WORM-Ablage | S3 mit Object Lock (`ppc-worm`) | Belege, Siegel, Exporte | S3-Schlüssel | intern oder Malama |
-| sedat + seda | Rust (eigene Projekte) | TLS mit hybridem Schlüsseltausch, Ratenbegrenzung, statische Seiten | Web-TLS-Schlüssel | öffentlich |
+| WORM-Ablage | S3 mit Object Lock | Belege, Siegel, Exporte | S3-Schlüssel | intern |
 
-## Netzzonen
+## Wege durch sedat
 
-![Netz](../diagramme/02-netz.png)
-
-| Zone | Inhalt | Erreichbar von |
+| Host / Pfad | Ziel | Bemerkung |
 |---|---|---|
-| Öffentlich Web | sedat:443 (`fahrtenbuch.<domain>`) | Browser, Apps, Fahrzeug-Browser |
-| Öffentlich Telemetrie | fleet-telemetry:443 auf eigener IP oder Port (`telemetrie.<domain>`), mTLS | nur Tesla-Fahrzeuge (Client-Zertifikat) |
-| Intern | alle `fb-*`, Proxy, MQTT, PostgreSQL, WORM | nur Server selbst bzw. internes Netz |
-| Verwaltung | SSH, Admin-Oberfläche Stufe 4 | nur über WireGuard mit Rosenpass (PQ) |
+| `fahrtenbuch.<domain>/` | seda, Site `fahrtenbuch` | Web-Client, PWA, Fahrzeug-Seite `/auto/` |
+| `fahrtenbuch.<domain>/.well-known/appspecific/` | seda | öffentlicher Tesla-Schlüssel |
+| `fahrtenbuch.<domain>/kacheln/` | seda | PMTiles für Karten |
+| `fahrtenbuch.<domain>/log/` | seda | öffentlicher Checkpoint (nur Tageswurzel) |
+| `fahrtenbuch.<domain>/api/` | `fb-api` (127.0.0.1) | Anmeldung, Daten, Befehle; strenge Ratenbegrenzung |
+| `fahrtenbuch.<domain>/api/ereignisse` | `fb-api` | Server-Sent Events (Lagebild, Ladefortschritt) |
+| `fahrtenbuch.<domain>/hook/clockify` | `fb-integration` | Webhook, eigene Ratenbegrenzung |
+| `telemetrie.<domain>` | fleet-telemetry | siehe nächster Abschnitt |
 
-Ob sedat die Telemetrie per TLS-Durchleitung (SNI) weiterreichen kann, ist offen (O-08); sonst eigener Port.
+Die Konfiguration entsteht als `deploy/sedat/fahrtenbuch.toml` und `deploy/seda/fahrtenbuch.toml` nach dem Muster in ppc-sealservice (`[[routes.hosts]]` mit `[[routes.hosts.paths]]`, Upstream nur `127.0.0.1`, Gesundheitsprüfung, Sicherheitsköpfe).
+
+## Telemetrie und sedat
+
+Die Fahrzeuge bauen eine WebSocket-Verbindung mit **Client-Zertifikat** auf; der Empfänger muss dieses Zertifikat prüfen. sedat 0.3.1 kann mTLS bisher nur zum Upstream, nicht vom Client, und WebSocket ist in der Dokumentation nicht beschrieben. Drei Wege (O-25):
+
+| Weg | Was sedat können muss | Bewertung |
+|---|---|---|
+| **A** TLS-Durchleitung nach SNI für `telemetrie.<domain>` | Weiterreichen ohne Entschlüsseln | einfach, fleet-telemetry bleibt unverändert; **Empfehlung** |
+| **B** Client-Zertifikat prüfen (Tesla-CA), Fahrzeug-Kennung als Kopfzeile weitergeben, WebSocket durchreichen | mTLS vom Client, WebSocket | dann eigener Empfänger in Rust statt fleet-telemetry (O-23) |
+| **C** Ausnahme: fleet-telemetry auf eigener IP oder eigenem Port ohne sedat | nichts | Übergang, bis A oder B in sedat fertig ist |
+
+## Zwei Standorte
+
+| Standort | Rolle |
+|---|---|
+| Malama | Hauptstandort: öffentlicher Eingang, alle Dienste, Datenbank primär |
+| Büro | zweiter Standort: Datenbank als Streaming-Replica, WORM-Kopie, Sicherung, Proben; Übernahme bei Ausfall |
+
+Umschalten per DNS (kurze TTL) und Hochstufen der Replica; die Fahrzeuge puffern rund 40 Minuten. Das Journal wird nach dem Umschalten gegen das letzte Siegel geprüft ([21](21-betrieb.md)).
 
 ## Datenflüsse
 
 1. **Fahrdaten:** Fahrzeug → fleet-telemetry (mTLS) → MQTT → `fb-ingest` → Rohsignal + Journal-Ereignis über `fb-ledger` → Sichten.
-2. **Supercharger:** `fb-fleet` holt täglich Ladehistorie und PDFs → `fb-belege` legt PDF in WORM ab → Journal-Ereignis → Zuordnung zum Ladevorgang.
-3. **Fremdbelege:** Mail-Postfach → `fb-belege` (IMAP) → PDF prüfen → WORM → Journal.
-4. **Bedienung:** Browser/App/Fahrzeug-Browser → sedat → `fb-api` → Journal-Ereignis (Zweck, Korrektur) bzw. `fb-befehl` → Proxy → Fleet API → Fahrzeug.
-5. **Ausgabe:** `fb-export` liest Sichten und Journal → PDF/A, CSV, BMD → WORM, Download, KMB.
-6. **Nachweis:** `fb-ledger` bildet täglich ein Siegel → `fb-signer` → WORM, Transparenz-Log von ppc-sealservice, qualifizierter Zeitstempel.
+2. **Supercharger:** `fb-fleet` holt täglich Ladehistorie und PDFs → `fb-belege` → WORM → Journal → Zuordnung.
+3. **Fremdbelege:** Mail-Postfach → `fb-belege` → WORM → Journal.
+4. **Bedienung:** Browser/App/Fahrzeug-Browser → sedat → seda (Client) bzw. `fb-api` → Journal bzw. `fb-befehl` → Proxy → Fleet API → Fahrzeug.
+5. **Ausgabe:** `fb-export` → PDF/A, CSV, BMD, Fahrtenschreiber-Export → WORM, Download, KMB.
+6. **Nachweis:** `fb-siegeldienst` bildet täglich das Siegel, trägt die Tageswurzel ins lokale Transparenz-Log ein, holt einen qualifizierten Zeitstempel und legt alles in WORM ab. Der Checkpoint ist über seda öffentlich prüfbar.
+7. **CRA-Dokumente:** SBOM, VEX, Konformitätserklärung und Testberichte je Release werden bei ppc-sealservice versiegelt ([13](13-cra-produktrecht.md)).
 
 ## Sprachen und Bibliotheken
 
-| Bereich | Wahl | Grund |
-|---|---|---|
-| Dienste | Rust 2024, `tokio`, `axum`, `sqlx`, `prost` (Protobuf), `rumqttc`, `rustls` mit `aws-lc-rs` | gleicher Stapel wie PPCShop |
-| Gemeinsame Teile | `ppc-journal`, `ppc-siegel`, `ppc-signer`, `ppc-zeitstempel`, `ppc-worm`, `ppc-verify`, `ppc-uhr`, `ppc-netz`, `ppc-docgen`, Passkey-Teil aus `ppc-admin` | per Git-Abhängigkeit mit fester Version ([24](24-repositories.md)) |
-| Passkeys | `webauthn-rs` | gepflegt, auditierte Kryptografie |
-| PDF | Typst über `ppc-docgen`, PDF/A-3b | Archivformat mit eingebettetem CSV |
-| Browser | HTML, CSS, JavaScript/TypeScript ohne Framework-Zwang; Karte mit MapLibre GL JS und PMTiles | erlaubt laut Vorgabe |
-| Apps später | SwiftUI und Jetpack Compose mit Rust-Kern über UniFFI | Entscheidung O-50 aus ShopPlan ([14](14-apps-oberflaechen.md)) |
-| Kein | Python, PHP, Grafana, Analyse-SDKs, fremde Kartenkacheln | Vorgabe und Datenschutz |
+| Bereich | Wahl |
+|---|---|
+| Dienste | Rust 2024, `tokio`, `axum`, `sqlx` bzw. `postgres`, `prost`, `rumqttc`, `rustls` mit `aws-lc-rs` |
+| Kopierte Crates | `fb-journal`, `fb-siegel`, `fb-signer`, `fb-zeitstempel`, `fb-worm`, `fb-verify`, `fb-uhr`, `fb-netz`, `fb-log` |
+| Passkeys | eigener WebAuthn-Teil aus `uebernahme/ppc-admin` (keine fremde Bibliothek nötig) |
+| PDF | Typst, PDF/A-3b, nach `uebernahme/ppc-docgen` |
+| Client | HTML, CSS, TypeScript ohne Framework-Zwang, gebaut zu statischen Dateien für seda; Karte mit MapLibre GL JS und PMTiles |
+| Apps später | SwiftUI und Jetpack Compose mit Rust-Kern über UniFFI |
+| Kein | Python, PHP, Grafana, Analyse-SDKs, fremde Kartenkacheln, Abhängigkeiten zu anderen eigenen Repositories |
 
 ## Adressen ohne Fremddienst (ADR-006)
 
-`fb-geo` liest monatlich OSM-Auszüge (Österreich, Ungarn, Slowakei, Tschechien, Slowenien, Bayern; Geofabrik) mit `osmpbf`, sammelt Adresspunkte und Gebäude mit Adresse in einen R-Baum (`rstar`) und beantwortet „nächste Adresse zu Koordinate“ lokal. Nominatim (Python) und Photon (Java) scheiden wegen der Sprachvorgabe aus. Die Karte im Browser nutzt selbst erzeugte PMTiles, die seda statisch ausliefert.
+`fb-geo` liest monatlich OSM-Auszüge (Österreich und Nachbarländer, Geofabrik) mit `osmpbf`, sammelt Adresspunkte in einen R-Baum (`rstar`) und beantwortet „nächste Adresse zu Koordinate“ lokal. Karten-Kacheln entstehen als PMTiles und liegen bei seda.
 
-## Warum kein eigener Telemetrie-Empfänger am Anfang (ADR-004)
+## Warum Teslas Empfänger zuerst (ADR-004)
 
-Teslas Empfänger ändert sich mit dem Protokoll; Tesla pflegt ihn, wir bauen ihn mit aktuellem Go selbst. Ein Rust-Empfänger ist möglich (Protobuf über WebSocket mit mTLS) und als Stufe-5-Option vorgesehen, sobald das Protokoll ein Jahr lang stabil war.
+Teslas Empfänger hält mit dem Protokoll Schritt. Ein eigener Rust-Empfänger wird mit Weg B sinnvoll ([oben](#telemetrie-und-sedat)) und nach einem Jahr stabilen Protokolls neu bewertet.

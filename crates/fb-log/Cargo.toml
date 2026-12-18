@@ -1,0 +1,21 @@
+[package]
+name = "fb-log"
+description = "Kopie aus ppc-sealservice 6e3fa92 (18.12.2026), eigenständig gepflegt. Transparenz-Log für PPC-Seal: Merkle-Baum nach RFC 9162, Kacheln nach C2SP tlog-tiles, Checkpoints nach C2SP tlog-checkpoint"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+publish = false
+
+[dependencies]
+sha2.workspace = true
+base64.workspace = true
+
+[dev-dependencies]
+hex.workspace = true
+
+[lints]
+workspace = true

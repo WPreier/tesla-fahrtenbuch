@@ -6,7 +6,7 @@
 
 | Verfahren | Einsatz | Regeln |
 |---|---|---|
-| **Passkey** (WebAuthn Level 3) | Standard für Web, PWA, Apps | auffindbare Anmeldedaten, User Verification Pflicht, mindestens zwei Passkeys je Person (Handy + Sicherheitsschlüssel oder Laptop), Bibliothek `webauthn-rs` bzw. Passkey-Teil aus `ppc-admin` |
+| **Passkey** (WebAuthn Level 3) | Standard für Web, PWA, Apps | auffindbare Anmeldedaten, User Verification Pflicht, mindestens zwei Passkeys je Person (Handy + Sicherheitsschlüssel oder Laptop), eigener WebAuthn-Teil nach der Vorlage `uebernahme/ppc-admin` |
 | **TOTP** (RFC 6238) | Rückfall, wenn kein Passkey möglich | nur mit starkem Passwort (Argon2id), 5 Versuche je 15 Minuten, Hinweis zum Umstieg |
 | **Geräte-Kopplung** | Fahrzeug-Browser | siehe unten |
 | **API-Schlüssel** | Integrationen, Skripte | je Zweck, mit Ablaufdatum, nur Hash gespeichert, im Header, nie in der URL |
@@ -36,6 +36,26 @@ Wiederherstellung: Verlust aller Passkeys → Verwaltung schickt eine neue Einla
 
 Rechte werden je Fahrzeug und Mandant vergeben. Privatfahrten sieht nur der Fahrer selbst; Verwaltung sieht davon nur Datum und km.
 
+## Fahrer-Check-in
+
+Bei 5 Fahrzeugen, die jeder jederzeit fahren darf, weiß das Fahrzeug nicht, wer am Steuer sitzt; die Fleet API liefert dazu keine verlässliche Angabe. Deshalb meldet sich der Fahrer beim Fahrzeug an. Ohne Zuordnung gibt es weder ein korrektes Fahrtenbuch je Person noch den Sachbezug je Fahrer.
+
+| Weg | Ablauf | Aufwand für den Fahrer |
+|---|---|---|
+| **NFC-Aufkleber** je Fahrzeug (Mittelkonsole oder B-Säule) | Handy dranhalten → Link mit signierter Fahrzeugkennung öffnet die PWA bzw. App → mit vorhandener Sitzung sofort angemeldet | ein Antippen |
+| **Fahrzeug-Seite** `/auto` | „Wer fährt?“ → Name wählen → persönliche PIN (6 Stellen) | 3 Sekunden |
+| **App/PWA** | „Fahrzeug übernehmen“ in der Liste der freien Fahrzeuge | wenige Sekunden |
+| **Verwaltung** | Zuordnung für eine Person, z. B. bei vergessenem Handy | – |
+| **Vorschlag aus Clockify** | laufender Timer einer Person, deren Projekt zum Fahrtziel passt | nur Vorschlag |
+
+Regeln:
+
+- Ein Check-in gilt für dieses Fahrzeug, bis sich jemand anderer anmeldet, der Fahrer sich abmeldet oder sich bei einem anderen Fahrzeug anmeldet. Eine Person ist immer nur bei einem Fahrzeug angemeldet.
+- Fahrten ohne angemeldeten Fahrer stehen als „Fahrer offen“ in der Liste der Verwaltung. Mögliche Fahrer bekommen eine Rückfrage mit Fahrzeug, Zeit und Gemeinde (keine Adresse), aber nur, wenn sie zu dieser Zeit kein anderes Fahrzeug hatten.
+- Nachträgliche Zuordnung ist ein Ereignis `FAHRER_ZUGEORDNET` mit Grund; nach 7 Tagen nur durch die Verwaltung.
+- Der NFC-Aufkleber enthält nur eine signierte Fahrzeugkennung, keine Zugangsdaten; ein kopierter Aufkleber nützt ohne angemeldetes Handy nichts.
+- Die PIN für die Fahrzeug-Seite ist je Person, wird nur als Argon2id-Hash gespeichert und nach 5 Fehlversuchen für 15 Minuten gesperrt.
+
 ## Fahrzeug-Browser koppeln
 
 Der Fahrzeug-Browser hat keinen Passkey-Speicher. Deshalb:
@@ -45,7 +65,7 @@ Der Fahrzeug-Browser hat keinen Passkey-Speicher. Deshalb:
 3. Der Fahrzeug-Browser erhält ein Gerätezeichen, gebunden an Fahrzeug und Browser, 90 Tage gültig, jederzeit widerrufbar.
 4. Rechte des Gerätezeichens: offene Fahrten der letzten 7 Tage dieses Fahrzeugs sehen, Zweck und Kunde setzen. Keine Positionen der Vergangenheit, keine Befehle, keine anderen Fahrzeuge.
 5. Die Seite ist nur im Stand bedienbar: `fb-api` prüft den aktuellen Gang aus der Telemetrie; während der Fahrt zeigt sie nur einen ruhigen Hinweis.
-6. Bei mehreren Fahrern: Auswahl „Wer fährt?“ mit 4-stelliger PIN je Fahrer.
+6. Fahrer-Check-in auf der Seite mit persönlicher PIN ([oben](#fahrer-check-in)).
 7. Bei Fahrzeugverkauf oder Wechsel des Tesla-Kontos werden alle Gerätezeichen ungültig.
 
 ## Protokoll und Transparenz
@@ -56,4 +76,4 @@ Der Fahrzeug-Browser hat keinen Passkey-Speicher. Deshalb:
 
 ## Schnittstelle für KI-Assistenten (MCP, optional)
 
-Ein MCP-Server `fb-mcp` (Muster `ppc-mcp` aus ShopPlan) erlaubt Fragen wie „Wie viele Kilometer bin ich im November für Kunde X gefahren?“. Nur lesend, OAuth 2.1 mit Passkey, keine Positionen, keine Privatfahrten, Antworten aus den Sichten, jeder Aufruf im Zugriffsprotokoll.
+Ein MCP-Server `fb-mcp` (Idee aus ShopPlan, eigene Umsetzung) erlaubt Fragen wie „Wie viele Kilometer bin ich im November für Kunde X gefahren?“. Nur lesend, OAuth 2.1 mit Passkey, keine Positionen, keine Privatfahrten, Antworten aus den Sichten, jeder Aufruf im Zugriffsprotokoll.

@@ -9,6 +9,13 @@ Co-Autor der Planung: Claude (Anthropic).
 Dieses Projekt steht in keiner Verbindung zu Tesla, Inc. und wird von Tesla
 weder unterstützt noch geprüft. "Tesla" ist eine Marke von Tesla, Inc.
 
+Übernommener eigener Code (Apache-2.0, gleicher Urheber), siehe crates/HERKUNFT.md:
+- PPCShop (https://github.com/WPreier/PPCShop), Commit c2865aa: ppc-journal,
+  ppc-siegel, ppc-signer, ppc-zeitstempel, ppc-worm, ppc-verify, ppc-uhr,
+  ppc-netz (hier fb-*), Vorlagen aus ppc-admin, ppc-db, ppc-docgen
+- ppc-sealservice (https://github.com/WPreier/ppc-sealservice), Commit 6e3fa92:
+  seal-log (hier fb-log), Vorlagen aus seal-api
+
 Analysierte Vorbilder (es wurde kein Code übernommen):
 - TeslaMate (https://github.com/teslamate-org/teslamate), AGPL-3.0-or-later
 - TeslaMateApi (https://github.com/tobiasehlert/teslamateapi), MIT,

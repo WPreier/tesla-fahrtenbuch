@@ -37,9 +37,9 @@
 
 - Frische Passkey-Bestätigung (User Verification), höchstens 5 Minuten alt.
 - Nur aus App oder Web, nicht aus dem Fahrzeug-Browser.
-- Nur wenn die anfragende Person Fahrer oder Verwaltung dieses Fahrzeugs ist.
+- Nur wenn die anfragende Person derzeit bei diesem Fahrzeug angemeldet ist (Fahrer-Check-in) oder zur Verwaltung gehört.
 - Optional zusätzlich: Gerät im Heimnetz oder VPN, und Fahrzeug nicht in Bewegung.
-- Mitteilung an alle Fahrer des Fahrzeugs („Fahrzeug wurde um 14:32 von X entriegelt“).
+- Mitteilung an den angemeldeten Fahrer und die Verwaltung („Fahrzeug wurde um 14:32 entriegelt“).
 
 ## Technische Regeln
 

@@ -1,6 +1,6 @@
 # 21 Betrieb
 
-**Kurz:** Ein Debian-13-Server (eigene Hardware im Büro oder VM bei Malama), Installation und Updates nach dem Muster von ppc-sealservice, Sicherung außer Haus, monatliche Wiederherstellungsprobe. Updates nach Release-Klassen wie in ShopPlan Kap. 36.
+**Kurz:** Zwei Debian-13-Server, einer bei Malama (Hauptstandort) und einer im Büro (zweiter Standort mit Replica und Sicherung). Installation nach dem Muster von ppc-sealservice, aber mit eigener Anleitung; monatliche Wiederherstellungs- und vierteljährliche Umschaltprobe. Updates nach Release-Klassen wie in ShopPlan Kap. 36.
 
 ## Server
 
@@ -10,13 +10,26 @@
 | Größe | 4 Kerne, 16 GB RAM, 200 GB SSD reichen für 10 Fahrzeuge über 7 Jahre (Rohsignale nur 90 Tage) |
 | Hardware-Schlüssel | TPM 2.0 für den Hauptschlüssel |
 | Zeit | chrony mit mehreren NTS-Quellen (wichtig für Siegel und Countdown) |
-| Ort | EU; bei Malama mit AVV |
-| Eingang | sedat (Web) und fleet-telemetry (Telemetrie) |
+| Standorte | Malama (Hauptstandort) und Büro (zweiter Standort); beide betreibt Wolfgang Preier. Ist Malama eine eigene Gesellschaft, braucht es formal trotzdem einen kurzen AVV zwischen PPC und Malama (O-07) |
+| Eingang | sedat an beiden Standorten; Web-Client in seda; Telemetrie nach [04](04-architektur.md#telemetrie-und-sedat) |
 | Verwaltung | WireGuard mit Rosenpass, SSH nur über VPN, Schlüssel statt Passwort |
+
+## Zwei Standorte
+
+| Teil | Malama | Büro |
+|---|---|---|
+| sedat, seda, Dienste | aktiv | bereit (gestoppt), gleiche Version |
+| PostgreSQL | primär | Streaming-Replica über WireGuard |
+| WORM-Ablage | Bucket A | Bucket B (Replikation, Object Lock) |
+| Siegeldienst, Transparenz-Log | aktiv | Kopie der Kacheln und Checkpoints |
+| Sicherung | pgBackRest-Ziel Büro | pgBackRest-Ziel Malama |
+| Proben | prüfen das Büro | prüfen Malama |
+
+Umschalten bei Ausfall von Malama: Replica hochstufen, Dienste starten, DNS auf das Büro (TTL 60 s), Journal gegen das letzte Siegel prüfen. Ziel unter 30 Minuten; die Fahrzeuge puffern rund 40 Minuten. Rückschalten geplant und mit neuer Replica. Probe einmal im Quartal.
 
 ## Installation
 
-Schritt-für-Schritt-Anleitung entsteht in der Umsetzung als `docs/installation.md` nach dem Muster von ppc-sealservice: Benutzer, Firewall, Zeit, PostgreSQL, sedat, Dienste mit systemd, Tesla-Einrichtung ([03](03-tesla-schnittstellen.md#einrichtung-einmalig)), Abnahme.
+Schritt-für-Schritt-Anleitung entsteht in der Umsetzung als `docs/installation.md` (eigener Text, Aufbau wie bei ppc-sealservice): Benutzer, Firewall, Zeit, PostgreSQL, sedat, Dienste mit systemd, Tesla-Einrichtung ([03](03-tesla-schnittstellen.md#einrichtung-einmalig)), Abnahme.
 
 Der Start eines Dienstes wird verweigert, wenn ein Geheimnis fehlt oder einen Beispielwert hat (sichere Grundeinstellung, [13](13-cra-produktrecht.md)).
 

@@ -4,6 +4,14 @@
 
 Stand der Werte: 18.12.2026.
 
+## Ausgangslage
+
+5 Fahrzeuge im Eigentum von Wolfgang Preier, gefahren von ihm und von Mitarbeitern; jeder darf jedes Fahrzeug jederzeit fahren. Steuerlich heißt das:
+
+- Der Privatanteil des Unternehmers (Wolfgang Preier) und die Privatnutzung durch Mitarbeiter sind **getrennt** nachzuweisen; das Fahrtenbuch führt deshalb jede Fahrt mit Fahrer ([09](09-anmeldung-zugriffsschutz.md#fahrer-check-in)).
+- Ab 2027 entsteht bei privater Nutzung durch Mitarbeiter ein Sachbezug. Wie er bei einem Fahrzeugpool mit wechselnden Fahrern berechnet und aufgeteilt wird, klärt KMB (O-16); der Dienst liefert je Fahrer und Monat Privat-km, genutzte Fahrzeuge, Anschaffungskosten der Fahrzeuge und Tage mit Privatnutzung.
+- Fahrten zwischen Wohnung und Arbeitsstätte von Mitarbeitern werden als eigene Kategorie geführt.
+
 ## Wofür das Fahrtenbuch gebraucht wird
 
 | Fall | Wirkung | Werte 2026/2027 |
@@ -45,7 +53,7 @@ Pflicht: Datum, Ausgangs- und Zielpunkt, Zweck (nicht bei Privatfahrten), Kilome
 
 ## Übergabe an KMB und BMD
 
-Monatlich ein Paket nach der BuErf-Spezifikation aus ShopPlan (Kap. 12) bzw. später über PPCBuErf: Buchungszeilen für Ladekosten, Abos und Heimlade-Ersatz mit PDF-Dateinamen, Belegpaket, Fahrtenbuch-PDF, Jahresübersicht mit Privatanteil. Konten und Steuercodes legt KMB fest (O-15).
+Monatlich ein Paket nach der BuErf-Spezifikation (Format aus ShopPlan Kap. 12 übernommen und hier gepflegt): Buchungszeilen für Ladekosten, Abos und Heimlade-Ersatz mit PDF-Dateinamen, Belegpaket, Fahrtenbuch-PDF, Jahresübersicht mit Privatanteil. Konten und Steuercodes legt KMB fest (O-15).
 
 ## Quellen
 

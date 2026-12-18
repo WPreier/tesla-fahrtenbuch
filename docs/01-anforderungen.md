@@ -26,8 +26,12 @@ Jede Anforderung hat eine Kennung, eine Stufe ([00](00-uebersicht.md#stufen)) un
 | F-18 | Lagebild: wo welche Firmenfahrzeuge stehen oder fahren, mit Sichtregeln. | S5 | Kann | Vorgabe |
 | F-19 | Fernüberwachung von Diensten und Fahrzeugzuständen mit Alarmen. | S4 | Kann | Vorgabe |
 | F-20 | Gemeinsames Lichtspiel mehrerer Fahrzeuge koordinieren. | S5 | Kann | Vorgabe |
-| F-21 | Mehrere Fahrzeuge und Fahrer; jeder Fahrer sieht nur seine Fahrten, die Verwaltung alle Firmenfahrten. | S1/S5 | Muss/Kann | Datenschutz |
+| F-21 | 5 Fahrzeuge, mehrere Fahrer, jeder darf jedes Fahrzeug fahren; jeder Fahrer sieht nur seine Fahrten, die Verwaltung alle betrieblichen Fahrten. | S1 | Muss | Ausgangslage, Datenschutz |
 | F-22 | Datenauskunft und Datenexport für Betroffene (Art. 15 und 20 DSGVO) per Knopfdruck. | S1 | Muss | DSGVO |
+| F-23 | Jede Fahrt ist einer Person zugeordnet (Fahrer-Check-in); nicht zugeordnete Fahrten sind sichtbar und müssen geklärt werden. | S1 | Muss | Ausgangslage, Sachbezug |
+| F-24 | Privat-km und Sachbezugsgrundlage je Fahrer und Monat. | S1 | Muss | Sachbezugswerte-VO |
+| F-25 | Fahrtenschreiber-Export je Fahrer und Fahrzeug nach dem Vorbild von Anhang IC ([19](19-weitere-ideen.md#i-19-fahrtenschreiber-export-wie-beim-lkw)). | S4 | Muss | Vorgabe |
+| F-26 | CRA-Unterlagen je Release (SBOM, VEX, Risikobewertung, Matrix) und Versiegelung bei ppc-sealservice. | S1 | Muss | Vorgabe, CRA |
 
 ## Nichtfunktional
 
@@ -44,3 +48,6 @@ Jede Anforderung hat eine Kennung, eine Stufe ([00](00-uebersicht.md#stufen)) un
 | N-09 | Rust für eigene Dienste, JavaScript nur im Browser, kein Python und kein PHP | Code-Review |
 | N-10 | Wiederherstellung aus Sicherung in unter 4 Stunden, Datenverlust höchstens 5 Minuten | Wiederherstellungsprobe |
 | N-11 | Aufbewahrung 7 Jahre lesbar und prüfbar, auch nach Wechsel der Software | Archivformat PDF/A, CSV, JSON |
+| N-12 | Keine Abhängigkeit zu anderen Repositories; übernommener Code liegt als Kopie vor | `Cargo.toml` ohne Git- oder Fremdpfade, [crates/HERKUNFT.md](../crates/HERKUNFT.md) |
+| N-13 | Betrieb an zwei Standorten (Malama, Büro), Umschalten unter 30 Minuten | Umschaltprobe je Quartal |
+| N-14 | Web-Client nur statisch über seda, aktive Dienste nur hinter sedat | Konfigurationsprüfung |

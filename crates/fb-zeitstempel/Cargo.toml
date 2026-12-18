@@ -1,0 +1,29 @@
+[package]
+name = "fb-zeitstempel"
+description = "Kopie aus PPCShop c2865aa (18.12.2026), eigenständig gepflegt. Zeitstempel nach RFC 3161 (qualifiziert nach eIDAS beim Vertrauensdiensteanbieter): Anfrage, Abruf und vollständige Prüfung"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+publish = false
+
+[dependencies]
+fb-netz.workspace = true
+cms.workspace = true
+der.workspace = true
+x509-cert.workspace = true
+x509-tsp.workspace = true
+const-oid.workspace = true
+aws-lc-rs.workspace = true
+sha2.workspace = true
+hex.workspace = true
+jiff.workspace = true
+cmpv2 = "0.2"
+
+[features]
+# Test-Zeitstempeldienst (für Tests anderer Crates, z. B. fb-ledger).
+testdienst = []
+
+[lints]
+workspace = true

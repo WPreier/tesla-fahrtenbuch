@@ -10,13 +10,13 @@
 | Kalender (Microsoft 365 oder CalDAV) | ← | Termin mit Ort → Zweck-Vorschlag und Ziel fürs Navi | S4 |
 | Navigation im Fahrzeug | → | Kundenadresse ans Navi senden (`navigation_request`) | S3 |
 | M-Con | → | Erinnerungen, Alarme, Monatspaket an KMB per Mail | S1 |
-| BMD über BuErf bzw. PPCBuErf | → | Ladekosten, Abos, Heimlade-Ersatz als Buchungen | S2 |
-| ppc-sealservice | → | Tageswurzel ins Transparenz-Log, qualifizierter Zeitstempel | S1 |
+| BMD über BuErf | → | Ladekosten, Abos, Heimlade-Ersatz als Buchungen; Format im Plan selbst ([12](12-finanzamt-steuer.md)) | S2 |
+| ppc-sealservice | → | **nur CRA-Unterlagen** je Release versiegeln ([13](13-cra-produktrecht.md)); Fahrtenbuchdaten bleiben lokal | S1 |
+| tannbru | ← | öffentliche Formulare (Lichtspiel-Anmeldung) | S5 |
 | Wallbox, Zähler, Wall Connector | ← | kWh fürs Heimladen | S2 |
 | PV-Anlage | ← → | Überschussladen über Ladestrom-Befehl | S5 |
 | S3XY Commander | ← | Knopf im Auto für „privat/betrieblich“ | S5, Klärung O-20 |
 | Home Assistant / MQTT | → | gefilterte Zustände für das Smart Home | S5 |
-| KMBHelp | → | Monatsunterlagen als Vorgang an die Steuerberatung | S5, Idee |
 
 ## Clockify
 
@@ -55,4 +55,4 @@ Busdaten über den Commander werden nicht gebraucht; Fleet Telemetry liefert all
 
 ## Monatspaket an KMB
 
-Am 5. des Folgemonats: Fahrtenbuch, Ladeaufstellung, Belegpaket und BMD-Übergabe als signiertes ZIP. Zustellung per Mail über M-Con mit Link zum Download (Link 30 Tage gültig, Passkey der Rolle Buchhaltung) oder als Vorgang in KMBHelp, falls KMB das möchte.
+Am 5. des Folgemonats: Fahrtenbuch, Ladeaufstellung, Belegpaket und BMD-Übergabe als signiertes ZIP. Zustellung per Mail über M-Con mit Link zum Download (Link 30 Tage gültig, Passkey der Rolle Buchhaltung) .

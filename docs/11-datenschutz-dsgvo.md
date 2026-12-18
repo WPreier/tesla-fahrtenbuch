@@ -8,8 +8,7 @@ Dieses Kapitel ist keine Rechtsberatung; Entwürfe für die nötigen Dokumente l
 
 | Betriebsart | Verantwortlicher | Auftragsverarbeiter | Eigenständig Verantwortliche |
 |---|---|---|---|
-| A Eigenbetrieb, nur eigene Fahrten | du (Unternehmen); rein private Nutzung fiele unter die Haushaltsausnahme (Art. 2 Abs. 2 lit. c) | Malama, falls dort gehostet (AVV nach Art. 28) | Tesla (eigene Fahrzeugdaten), Clockify (eigene Zeitdaten) |
-| A mit Mitarbeitern | Arbeitgeber | wie oben | wie oben |
+| **A Eigenbetrieb (jetzt):** 5 eigene Fahrzeuge, Mitarbeiter fahren | Wolfgang Preier als Arbeitgeber und Fahrzeughalter | Malama als Hosting-Standort, sofern eigene Gesellschaft (AVV nach Art. 28, auch bei gleicher Person als Geschäftsführer) | Tesla (eigene Fahrzeugdaten), Clockify (eigene Zeitdaten) |
 | C gehosteter Dienst | jeder Kunde für seine Fahrzeuge | Betreiber des Dienstes (AVV, Unterauftragsverarbeiter offenlegen) | wie oben |
 
 ## Datenarten und Rechtsgrundlagen
@@ -33,10 +32,13 @@ Die Erfassung von Standort und Fahrten von Beschäftigten ist eine Kontrollmaßn
 - **Mit Betriebsrat:** Betriebsvereinbarung nach § 96 Abs. 1 Z 3 bzw. § 96a Abs. 1 Z 1 ArbVG vor Inbetriebnahme. Entwurf: [vorlagen/betriebsvereinbarung-entwurf.md](../vorlagen/betriebsvereinbarung-entwurf.md).
 - **Ohne Betriebsrat:** schriftliche Zustimmung jedes Beschäftigten (§ 10 AVRAG), jederzeit mit Frist kündbar; Entwurf in [vorlagen/fahrerinformation.md](../vorlagen/fahrerinformation.md).
 - **Grundsätze:** keine Leistungs- oder Verhaltensbewertung (Geschwindigkeit, Fahrstil), keine Ortung außerhalb der Arbeitszeit, Privatfahrten nur als km, Einsicht in alle eigenen Daten und in das Zugriffsprotokoll.
+- **Gemeinsam genutzte Fahrzeuge:** Weil jeder jedes Fahrzeug fahren darf, trennt der Dienst strikt nach Person, nicht nach Fahrzeug. Wer ein Fahrzeug übernimmt, sieht nicht, wohin der Vorfahrer gefahren ist; sichtbar sind nur Ladestand, Kilometerstand und Zustand. Der Fahrzeug-Verlauf als Ganzes ist nur der Verwaltung zugänglich, und jeder Zugriff darauf wird protokolliert.
+- **Fahrer-Check-in** ist eine Verarbeitung zur Zuordnung von Fahrten; ihr Zweck ist auf Fahrtenbuch, Sachbezug und Schadenszuordnung begrenzt ([09](09-anmeldung-zugriffsschutz.md#fahrer-check-in)).
+- **Betriebsrat:** ob einer besteht, ist offen (O-26); davon hängt ab, ob Betriebsvereinbarung oder Einzelzustimmung.
 
 ## Datenschutz-Folgenabschätzung
 
-Eine systematische Erfassung von Standortdaten Beschäftigter erfordert nach unserer Einschätzung eine DSFA nach Art. 35 DSGVO; die Verordnung der Datenschutzbehörde über Verarbeitungen, für die eine DSFA durchzuführen ist (DSFA-V), ist vor Inbetriebnahme zu prüfen. Skizze: [vorlagen/dsfa-skizze.md](../vorlagen/dsfa-skizze.md). Bei Eigenbetrieb nur mit eigenen Fahrten ist keine DSFA nötig; wir empfehlen trotzdem die Kurzfassung.
+Eine systematische Erfassung von Standortdaten Beschäftigter erfordert nach unserer Einschätzung eine DSFA nach Art. 35 DSGVO; die Verordnung der Datenschutzbehörde über Verarbeitungen, für die eine DSFA durchzuführen ist (DSFA-V), ist vor Inbetriebnahme zu prüfen. Skizze: [vorlagen/dsfa-skizze.md](../vorlagen/dsfa-skizze.md). Da Mitarbeiter fahren, ist die DSFA vor Inbetriebnahme durchzuführen.
 
 ## Datenschutz durch Technik (Art. 25)
 
@@ -77,7 +79,7 @@ Eine systematische Erfassung von Standortdaten Beschäftigter erfordert nach uns
 
 - **Verzeichnis der Verarbeitungstätigkeiten (Art. 30):** Eintrag in [vorlagen/verarbeitungsverzeichnis.md](../vorlagen/verarbeitungsverzeichnis.md).
 - **Datenpanne (Art. 33, 34):** Meldung an die Datenschutzbehörde binnen 72 Stunden; Ablauf in [21](21-betrieb.md#notfall).
-- **Auftragsverarbeitung:** AVV mit Malama (Hosting), ggf. mit dem Mail-Anbieter; im Hosting-Fall Muster-AVV für Kunden.
+- **Auftragsverarbeitung:** AVV mit Malama, wenn Malama eine eigene Gesellschaft ist (auch bei gleicher Person auf beiden Seiten), ggf. mit dem Mail-Anbieter; im Hosting-Fall Muster-AVV für Kunden.
 - **Drittländer:** Der Dienst selbst überträgt nichts in Drittländer. Tesla und Clockify sind eigene Anbieter; für Clockify Datenregion EU wählen und Vertrag, Unterauftragsverarbeiter und Übermittlungsgrundlage prüfen (O-17).
 - **Cookies (§ 165 TKG 2021):** nur technisch notwendige Cookies, daher kein Einwilligungsbanner.
 - **Tesla-Bedingungen:** Drittanbieter-Apps dürfen nur die Datenkategorien anfordern, die sie brauchen; Nutzer sehen und widerrufen den Zugriff in der Tesla-App.

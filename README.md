@@ -2,7 +2,9 @@
 
 Ein elektronisches Fahrtenbuch für Tesla-Fahrzeuge, das die Daten über die offizielle **Tesla Fleet API** und **Fleet Telemetry** bezieht, jede Fahrt und jeden Ladevorgang unveränderlich aufzeichnet und daraus prüffähige Unterlagen für das österreichische Finanzamt und die Steuerberatung erzeugt. Open Source unter der [Apache License 2.0](LICENSE).
 
-**Stand: Vorab-Plan, Fassung [0.1.0](VERSION) vom 18. Dezember 2026.** Es gibt noch keinen Code. Jede Änderung am Plan bekommt eine neue Versionsnummer und einen Eintrag im [CHANGELOG](CHANGELOG.md).
+**Stand: Vorab-Plan, Fassung [0.2.0](VERSION) vom 18. Dezember 2026.** Eigener Code existiert noch nicht; übernommener Code aus PPCShop und ppc-sealservice liegt als Kopie bereit ([crates/HERKUNFT.md](crates/HERKUNFT.md)). Jede Änderung am Plan bekommt eine neue Versionsnummer und einen Eintrag im [CHANGELOG](CHANGELOG.md).
+
+**Ausgangslage:** 5 Fahrzeuge im Eigentum von Wolfgang Preier, Mitarbeiter fahren mit, jeder darf jedes Fahrzeug jederzeit fahren; Betrieb an zwei Standorten (Malama und Büro). **Grundsätze:** kopieren statt einbinden, Web-Client in seda, aktive Dienste hinter sedat, Nachweise lokal, CRA von Anfang an.
 
 > Dieses Projekt steht in keiner Verbindung zu Tesla, Inc. „Tesla“ ist eine Marke von Tesla, Inc. und wird hier nur beschreibend verwendet (siehe [O-01](docs/23-offene-punkte.md)).
 
@@ -10,13 +12,13 @@ Ein elektronisches Fahrtenbuch für Tesla-Fahrzeuge, das die Daten über die off
 
 | Bereich | Kurz |
 |---|---|
-| Fahrtenbuch | Beginn und Ende jeder Fahrt mit Zeit, Ort, Adresse und Kilometerstand automatisch; Zweck und Kunde mit Vorschlag aus Geozonen, Clockify oder Navigationsziel |
+| Fahrtenbuch | Beginn und Ende jeder Fahrt mit Zeit, Ort, Adresse und Kilometerstand automatisch; Fahrer per Check-in (NFC, PIN, App); Zweck und Kunde mit Vorschlag aus Geozonen, Clockify oder Navigationsziel |
 | Laden | Beginn und Ende, Ladeort, kWh, Ladeart, Kosten; Supercharger-Rechnungen automatisch als PDF |
 | Belege | Abo- und Fremdlader-Rechnungen per Mail-Import oder Upload, unveränderlich abgelegt |
 | Ausgabe | Fahrtenbuch je Monat und Jahr als signiertes PDF/A und CSV, Privatanteil, Ladeaufstellung, Belegpaket, Übergabe an BMD |
-| Sicherheit | Passkeys, Rechtestufen für Fahrzeugbefehle, Journal mit Hash-Kette und Tagessiegeln (Ed25519 + ML-DSA-65), qualifizierter Zeitstempel, eigene Server |
-| Recht | Finanzamt (BAO, EStG, UStG), DSGVO und Arbeitsrecht bei Mitarbeiterfahrzeugen, CRA, Tesla-Fleet-API-Bedingungen |
-| Erweiterungen | App für iPhone und Android, Seite im Fahrzeug-Browser, Clockify, Lagebild aller Fahrzeuge, Fernüberwachung, gemeinsames Lichtspiel und mehr |
+| Sicherheit | Passkeys, Rechtestufen für Fahrzeugbefehle, Journal mit Hash-Kette und Tagessiegeln (Ed25519 + ML-DSA-65), lokales Transparenz-Log, qualifizierter Zeitstempel, zwei eigene Standorte |
+| Recht | Finanzamt (BAO, EStG, UStG), DSGVO und Arbeitsrecht bei Mitarbeiterfahrzeugen, CRA mit eigenem Dossier ([cra/](cra/)), Tesla-Fleet-API-Bedingungen |
+| Erweiterungen | App für iPhone und Android, Seite im Fahrzeug-Browser, Clockify, Lagebild aller Fahrzeuge, Fernüberwachung, Fahrtenschreiber-Export wie beim Lkw, gemeinsames Lichtspiel und mehr |
 
 ## Leseweg
 
@@ -48,18 +50,23 @@ Ein elektronisches Fahrtenbuch für Tesla-Fahrzeuge, das die Daten über die off
 | 16 | [Lagebild](docs/16-lagebild.md) | zentrale Anzeige aller Fahrzeuge mit Datenschutz |
 | 17 | [Fernüberwachung](docs/17-fernueberwachung.md) | System- und Fahrzeugüberwachung, Alarme, Statusseite |
 | 18 | [Gemeinsames Lichtspiel](docs/18-lichtspiel.md) | koordinierte Light Shows mehrerer Fahrzeuge |
-| 19 | [Weitere Ideen](docs/19-weitere-ideen.md) | Ideenkatalog mit Nutzen, Aufwand, Risiko |
+| 19 | [Weitere Ideen](docs/19-weitere-ideen.md) | Ideenkatalog mit Nutzen, Aufwand, Risiko; Fahrtenschreiber-Export wie beim Lkw |
 | 20 | [Tests und Qualität](docs/20-tests-qualitaet.md) | Testebenen, Fleet-API-Simulator, Abnahme |
 | 21 | [Betrieb](docs/21-betrieb.md) | Server, Sicherung, Updates, Schlüsselwechsel, Notfall |
 | 22 | [Umsetzungsplan](docs/22-umsetzungsplan.md) | Stufen, Modulwochen, Abnahmekriterien |
 | 23 | [Offene Punkte](docs/23-offene-punkte.md) | Entscheidungen und Klärungen |
-| 24 | [Verwendete Repositories](docs/24-repositories.md) | welche eigenen Projekte wofür genutzt werden |
+| 24 | [Verwendete Repositories](docs/24-repositories.md) | was kopiert, was betrieben, was über Schnittstellen genutzt wird |
 
 Weitere Verzeichnisse:
 
 | Verzeichnis | Inhalt |
 |---|---|
-| [adr/](adr/) | Architekturentscheidungen (ADR-001 bis ADR-012) |
+| [adr/](adr/) | Architekturentscheidungen (ADR-001 bis ADR-018) |
+| [cra/](cra/) | CRA-Dossier: Risikobewertung, Anhang-I-Matrix, Schwachstellen und Meldungen, Komponenten, Supportzeitraum, technische Dokumentation, Konformitätserklärung, Nutzerinformationen |
+| [crates/](crates/) | kopierte Rust-Crates `fb-*` mit [Herkunft](crates/HERKUNFT.md) |
+| [uebernahme/](uebernahme/) | kopierte Vorlagen, die beim Einbau angepasst werden |
+| [migrationen/](migrationen/) | SQL-Vorlagen aus PPCShop |
+| [testdaten/](testdaten/) | Testvektoren des Journals |
 | [recht/](recht/) | Rechtsquellen mit Fundstellen und Prüfstand |
 | [vorlagen/](vorlagen/) | Entwürfe: Datenschutzinformation, Fahrerinformation, Verarbeitungsverzeichnis, DSFA, Betriebsvereinbarung |
 | [tesla/](tesla/) | Telemetrie-Felder, OAuth-Scopes, Beispielkonfiguration |
@@ -67,7 +74,7 @@ Weitere Verzeichnisse:
 
 ## Verwandte Repositories
 
-[ShopPlan](https://github.com/WPreier/ShopPlan) und [PPCShop](https://github.com/WPreier/PPCShop) (Journal, Siegel, Signierdienst, WORM, PDF/A), [ppc-sealservice](https://github.com/WPreier/ppc-sealservice) (Transparenz-Log, qualifizierter Zeitstempel), [sedat](https://github.com/WPreier/sedat) und [seda](https://github.com/WPreier/seda) (Eingang und statische Seiten), [secure-acme-dns](https://github.com/WPreier/secure-acme-dns) (Zertifikate), [M-Con](https://github.com/WPreier/M-Con) und [tannbru](https://github.com/WPreier/tannbru) (Mail und Formulare), [SOVECA](https://github.com/WPreier/SOVECA) und [CRADiPa](https://github.com/WPreier/CRADiPa) (SBOM, VEX, CRA), [ShopTest](https://github.com/WPreier/ShopTest) (Muster für Simulatoren), [PPCBuErf](https://github.com/WPreier/PPCBuErf) (BMD). Details in [Kapitel 24](docs/24-repositories.md).
+Keine Abhängigkeiten: Code aus [PPCShop](https://github.com/WPreier/PPCShop) und [ppc-sealservice](https://github.com/WPreier/ppc-sealservice) ist **kopiert**; [seda](https://github.com/WPreier/seda) und [sedat](https://github.com/WPreier/sedat) werden nur **betrieben**; [M-Con](https://github.com/WPreier/M-Con) und [tannbru](https://github.com/WPreier/tannbru) werden über ihre **Schnittstellen** genutzt; ppc-sealservice versiegelt nur **CRA-Unterlagen**; [SOVECA](https://github.com/WPreier/SOVECA) und [CRADiPa](https://github.com/WPreier/CRADiPa) kommen dazu, sobald sie fertig sind; [ShopTest](https://github.com/WPreier/ShopTest) ist Vorbild für den Simulator. Details in [Kapitel 24](docs/24-repositories.md).
 
 ## Hersteller und Mitwirkende
 

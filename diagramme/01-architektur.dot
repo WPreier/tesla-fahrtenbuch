@@ -1,75 +1,79 @@
 digraph architektur {
   graph [rankdir=LR, fontname="Helvetica", fontsize=12, nodesep=0.3, ranksep=0.55, labelloc=t, newrank=true,
-         label="Architektur: alle Wege in die Datenbank führen über das Journal"];
+         label="Architektur 0.2.0: Client in seda, Dienste hinter sedat, Nachweise lokal"];
   node  [shape=box, style="rounded,filled", fillcolor="#ffffff", fontname="Helvetica", fontsize=10, color="#666666", width=1.6];
   edge  [fontname="Helvetica", fontsize=9, color="#555555"];
 
   subgraph cluster_quellen {
     label="extern: Quellen und Bedienung"; style="dashed"; color="#999999"; fontsize=10;
-    fahrzeug [label="Tesla-Fahrzeug"];
+    fahrzeug [label="5 Tesla-Fahrzeuge"];
     fleetapi [label="Tesla Fleet API"];
     mail     [label="Mail-Postfach (Belege)"];
     clockify [label="Clockify, Kalender"];
-    nutzer   [label="Browser, PWA, Apps,\nFahrzeug-Browser"];
+    nutzer   [label="Browser, PWA, Apps,\nFahrzeug-Browser, NFC"];
   }
 
   subgraph cluster_eingang {
-    label="Eingang"; style="rounded"; color="#cc8800"; fontsize=10;
-    telemetry [label="fleet-telemetry\n(Go, Tesla), mTLS", fillcolor="#eef3f8"];
-    fleet     [label="fb-fleet\nOAuth, Ladehistorie"];
-    belege    [label="fb-belege\nIMAP, Upload, PDF-Prüfung"];
-    integ     [label="fb-integration"];
-    sedat     [label="sedat + seda"];
-    proxy     [label="Command-Proxy\n(Go, Tesla), signiert", fillcolor="#eef3f8"];
+    label="Eingang (betrieben, nicht eingebunden)"; style="rounded"; color="#cc8800"; fontsize=10;
+    sedat     [label="sedat :443"];
+    seda      [label="seda\nWeb-Client, Kacheln, Checkpoint"];
+    telemetry [label="fleet-telemetry (Go, Tesla)\nmTLS, über sedat (O-25)", fillcolor="#eef3f8"];
   }
 
   subgraph cluster_kern {
-    label="Kern"; style="rounded"; color="#336699"; fontsize=10;
-    mqtt   [label="MQTT lokal"];
-    ingest [label="fb-ingest\nFahrten, Laden, Lücken"];
-    geo    [label="fb-geo\nAdressen"];
-    api    [label="fb-api\nPasskeys, Rollen"];
+    label="Dienste (Rust, Code im Repository)"; style="rounded"; color="#336699"; fontsize=10;
+    api    [label="fb-api\nPasskeys, Check-in"];
     befehl [label="fb-befehl\nRechtestufen"];
+    proxy  [label="Command-Proxy\n(Go, Tesla)", fillcolor="#eef3f8"];
+    mqtt   [label="MQTT lokal"];
+    ingest [label="fb-ingest"];
+    fleet  [label="fb-fleet"];
+    belege [label="fb-belege"];
+    integ  [label="fb-integration"];
   }
 
   subgraph cluster_daten {
-    label="Daten und Nachweis"; style="rounded"; color="#336699"; fontsize=10;
-    ledger [label="fb-ledger + fb-signer\nHash-Kette, Siegel", fillcolor="#e6f0fa", color="#336699"];
-    db     [label="PostgreSQL\nJournal, Sichten", fillcolor="#e6f0fa", color="#336699"];
-    worm   [label="WORM-Ablage"];
-    export [label="fb-export\nPDF/A, CSV, BMD"];
+    label="Daten und Nachweis (lokal)"; style="rounded"; color="#336699"; fontsize=10;
+    ledger [label="fb-ledger + fb-signer", fillcolor="#e6f0fa", color="#336699"];
+    db     [label="PostgreSQL\nMalama primär, Büro Replica", fillcolor="#e6f0fa", color="#336699"];
+    siegel [label="fb-siegeldienst\nfb-log, Zeitstempel"];
+    worm   [label="WORM (2 Standorte)"];
+    export [label="fb-export\nPDF/A, BMD, Fahrtenschreiber"];
   }
 
   subgraph cluster_ausgaben {
     label="extern: Ausgaben"; style="dashed"; color="#999999"; fontsize=10;
     kmb  [label="KMB / BMD, Finanzamt"];
-    seal [label="ppc-sealservice\nLog, Zeitstempel"];
+    mcon [label="M-Con (Mail)"];
+    seal [label="ppc-sealservice\nnur CRA-Unterlagen"];
   }
 
-  fahrzeug -> telemetry [label="Telemetrie"];
+  fahrzeug -> telemetry;
+  nutzer -> sedat;
+  sedat -> seda;
+  sedat -> api;
+  clockify -> integ;
   fleetapi -> fleet;
   mail -> belege;
-  clockify -> integ;
-  nutzer -> sedat;
-
   telemetry -> mqtt -> ingest;
-  geo -> ingest [label="Adressen", style=dashed];
-  sedat -> api;
   api -> befehl;
-  proxy -> befehl [dir=back, label="Befehle"];
+  proxy -> befehl [dir=back];
   fleetapi -> proxy [dir=back, label="Befehle"];
 
   ingest -> ledger;
-  fleet -> ledger;
-  fleet -> worm [label="PDFs"];
-  belege -> worm;
-  belege -> ledger;
-  integ -> ledger;
   api -> ledger;
   befehl -> ledger [label="zuerst"];
+  fleet -> ledger;
+  belege -> ledger;
+  belege -> worm;
+  integ -> ledger;
+  integ -> mcon;
   ledger -> db;
+  ledger -> siegel;
+  siegel -> worm;
   db -> export;
   export -> worm;
   export -> kmb;
-  ledger -> seal [label="Tageswurzel"];
+  siegel -> seda [label="Checkpoint", style=dashed, constraint=false];
+  export -> seal [label="nur CRA je Release", style=dashed];
 }

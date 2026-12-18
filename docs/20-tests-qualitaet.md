@@ -1,6 +1,6 @@
 # 20 Tests und Qualität
 
-**Kurz:** Weil echte Fahrten teuer und langsam zu testen sind, bekommt das Projekt zuerst einen **Fleet-API- und Telemetrie-Simulator** nach dem Muster von ShopTest. Damit laufen Fahrten, Funklöcher, Ladevorgänge und Rechnungen als wiederholbare Szenarien mit Testuhr. Abgenommen wird mit vier Wochen Parallelbetrieb neben TeslaMate.
+**Kurz:** Weil echte Fahrten teuer und langsam zu testen sind, bekommt das Projekt zuerst einen **Fleet-API- und Telemetrie-Simulator** `tesla-sim`, aufgebaut nach dem Vorbild von ShopTest (simulierte Zeit, Szenarien), aber als eigener Code in diesem Repository. Damit laufen Fahrten, Funklöcher, Ladevorgänge und Rechnungen als wiederholbare Szenarien mit Testuhr. Abgenommen wird mit vier Wochen Parallelbetrieb neben TeslaMate.
 
 ## Testebenen
 
@@ -8,7 +8,7 @@
 |---|---|---|
 | Einheit | Zustandsmaschine, Hash-Kette, Rechnungserkennung, Rechtestufen | `cargo test`, `proptest` |
 | Eigenschaften | „km-Stand nie rückwärts“, „jede Fahrt hat ein Ende“, „Journal-Neuaufbau ergibt dieselben Sichten“ | `proptest` |
-| Wiedergabe | echte Rohsignale einer Woche (anonymisiert) erneut einspielen, Ergebnis gegen Erwartung | eigener Player, Testuhr `ppc-uhr` |
+| Wiedergabe | echte Rohsignale einer Woche (anonymisiert) erneut einspielen, Ergebnis gegen Erwartung | eigener Player, Testuhr `fb-uhr` |
 | Simulator | `tesla-sim`: Fleet API (OAuth, Ladehistorie, Rechnungen, Befehle mit Limits und Fehlern) und Telemetrie-Sender mit mTLS | Rust, Muster ShopTest |
 | Datenbank | Trigger, Rollen, Event-Trigger, Migration vor/zurück | testcontainers mit PostgreSQL |
 | Oberfläche | Hauptabläufe, Fahrzeug-Seite, Barrierefreiheit | Playwright, axe-core |
@@ -42,6 +42,13 @@
 | T-LAGE-01 | Lagebild außerhalb der Arbeitszeit | keine Position |
 | T-DSGVO-01 | Datenauskunft | vollständig, nur eigene Daten |
 | T-EXP-01 | Monatsexport | PDF/A gültig, Signatur gültig, Summen stimmen |
+| T-FAHRER-01 | Fahrer A meldet sich per NFC an, fährt, Fahrer B übernimmt dasselbe Fahrzeug | zwei Fahrten, richtig zugeordnet; B sieht A's Fahrt nicht |
+| T-FAHRER-02 | Fahrt ohne Check-in | „Fahrer offen“, Rückfrage nur an Personen ohne anderes Fahrzeug zu dieser Zeit |
+| T-FAHRER-03 | Person meldet sich bei Fahrzeug 2 an, während sie bei Fahrzeug 1 angemeldet ist | Abmeldung bei Fahrzeug 1 |
+| T-TACHO-01 | Fahrtenschreiber-Export eines Monats mit Grenzübertritt | Tätigkeiten, Orte, Grenzübertritt mit Zeit und km, Signatur gültig |
+| T-UMSCHALT-01 | Ausfall Malama während einer Fahrt | Umschaltung unter 30 Minuten, keine verlorene Fahrt, Journal gegen Siegel grün |
+| T-CRA-01 | Start mit Beispiel-Geheimnis in der Konfiguration | Dienst startet nicht |
+| T-CRA-02 | Release-Bau | SBOM, VEX, Matrix vorhanden; Hashes bei ppc-sealservice eingereicht |
 
 ## Abnahme (Parallelbetrieb)
 

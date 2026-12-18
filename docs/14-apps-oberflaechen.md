@@ -1,12 +1,12 @@
 # 14 Apps und Oberflächen
 
-**Kurz:** Zuerst eine Web-Oberfläche, die als PWA auf iPhone, Android und Windows installiert wird; sie deckt Passkeys, Push und den Alltag ab. Native Apps folgen in Stufe 5 für das, was eine PWA nicht kann: Widgets, Sprachbefehle, Live-Aktivitäten beim Laden. Dazu kommt eine eigene Seite für den Fahrzeug-Browser, die nur im Stand bedienbar ist.
+**Kurz:** Die Web-Oberfläche ist ein statischer Client, den seda ausliefert; alle Daten holt er über `/api` von `fb-api` hinter sedat. Zuerst diese Web-Oberfläche, die als PWA auf iPhone, Android und Windows installiert wird; sie deckt Passkeys, Push und den Alltag ab. Native Apps folgen in Stufe 5 für das, was eine PWA nicht kann: Widgets, Sprachbefehle, Live-Aktivitäten beim Laden. Dazu kommt eine eigene Seite für den Fahrzeug-Browser, die nur im Stand bedienbar ist.
 
 ## Übersicht
 
 | Oberfläche | Stufe | Zweck | Technik |
 |---|---|---|---|
-| Web | S1 | alles: Fahrten, Zweck, Belege, Exporte, Verwaltung | statische Seiten über seda, API `fb-api`, HTML/CSS/TypeScript |
+| Web-Client | S1 | alles: Fahrten, Zweck, Fahrer-Check-in, Belege, Exporte, Verwaltung | **statischer Client in seda** (HTML/CSS/TypeScript, gebaut zu Dateien), spricht nur mit `/api` hinter sedat |
 | PWA | S3 | Alltag auf dem Handy, Push-Erinnerungen | dieselbe Web-Oberfläche mit Manifest, Service Worker, Web Push (iOS ab 16.4 bei installierter PWA) |
 | Fahrzeug-Seite `/auto` | S3 | Zweck und Kunde direkt im Auto setzen | große Schaltflächen, dunkles Design, Gerätezeichen ([09](09-anmeldung-zugriffsschutz.md)) |
 | iPhone-App | S5 | Widgets, Kurzbefehle, Live-Aktivität | SwiftUI, Rust-Kern über UniFFI |

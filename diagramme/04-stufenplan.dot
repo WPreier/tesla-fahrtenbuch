@@ -1,17 +1,17 @@
 digraph stufen {
   graph [rankdir=LR, fontname="Helvetica", fontsize=12, nodesep=0.3, ranksep=0.5, labelloc=t,
-         label="Stufenplan: erstes Fahrtenbuch nach 6 Modulwochen, Kern nach 15"];
+         label="Stufenplan: erstes Fahrtenbuch nach 6 Modulwochen, Kern nach 16"];
   node  [shape=box, style="rounded,filled", fillcolor="#ffffff", fontname="Helvetica", fontsize=10, color="#666666"];
   edge  [color="#555555"];
 
-  vorab [label="Vorab\nTesla-Konto, Domain,\nKMB, BV, Server"];
+  vorab [label="Vorab\nTesla-Konto, Domain, KMB,\nBV/DSFA, 2 Standorte, NFC"];
   s1 [label="S1 Fahrtenbuch\nMW 1–6", fillcolor="#e6f0fa", color="#336699"];
   g1 [label="G1\nParallelbetrieb", shape=diamond, fontsize=9];
   s2 [label="S2 Laden, Belege\nMW 7–9"];
   g2 [label="G2\nAbnahme, KMB", shape=diamond, fontsize=9];
   s3 [label="S3 Bedienung\nMW 10–12"];
   g3 [label="G3\nSicherheitsprüfung", shape=diamond, fontsize=9];
-  s4 [label="S4 Integrationen\nMW 13–15"];
+  s4 [label="S4 Integrationen,\nFahrtenschreiber\nMW 13–16"];
   s5 [label="S5 Gemeinsam\nAuswahl: Lagebild, Apps,\nLichtspiel, PV, MCP"];
 
   vorab -> s1 -> g1 -> s2 -> g2 -> s3 -> g3 -> s4 -> s5;

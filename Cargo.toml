@@ -1,0 +1,71 @@
+# tesla-fahrtenbuch: Rust-Workspace.
+# Die Crates unter crates/ sind Kopien aus PPCShop und ppc-sealservice (siehe crates/HERKUNFT.md).
+# Es gibt bewusst keine Abhängigkeit zu anderen Repositories: jede Änderung wird hier gemacht.
+[workspace]
+resolver = "3"
+members = [
+    "crates/fb-uhr",
+    "crates/fb-journal",
+    "crates/fb-verify",
+    "crates/fb-siegel",
+    "crates/fb-signer",
+    "crates/fb-netz",
+    "crates/fb-zeitstempel",
+    "crates/fb-worm",
+    "crates/fb-log",
+]
+
+[workspace.package]
+version = "0.2.0"
+edition = "2024"
+license = "Apache-2.0"
+repository = "https://github.com/WPreier/tesla-fahrtenbuch"
+homepage = "https://www.ppc.at"
+rust-version = "1.88"
+authors = ["Wolfgang Preier (PPC)"]
+
+[workspace.dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+sha2 = "0.10"
+hex = "0.4"
+base64 = "0.22"
+uuid = { version = "1", features = ["v4", "v5", "serde"] }
+jiff = "1"
+rustls = { version = "0.23", default-features = false, features = ["aws_lc_rs", "std", "tls12", "logging"] }
+aws-lc-rs = "1.19"
+ed25519-dalek = "3"
+ml-dsa = "0.1"
+ureq = { version = "3.1", default-features = false, features = ["rustls"] }
+tiny_http = "0.12"
+cms = "0.2.3"
+der = { version = "0.7", features = ["alloc", "oid", "derive"] }
+x509-cert = "0.2"
+x509-tsp = "0.1"
+const-oid = { version = "0.9", features = ["db"] }
+hmac = "0.12"
+fb-uhr = { path = "crates/fb-uhr" }
+fb-journal = { path = "crates/fb-journal" }
+fb-verify = { path = "crates/fb-verify" }
+fb-siegel = { path = "crates/fb-siegel" }
+fb-signer = { path = "crates/fb-signer" }
+fb-netz = { path = "crates/fb-netz" }
+fb-zeitstempel = { path = "crates/fb-zeitstempel" }
+fb-worm = { path = "crates/fb-worm" }
+fb-log = { path = "crates/fb-log" }
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+missing_debug_implementations = "warn"
+
+[workspace.lints.clippy]
+float_arithmetic = "deny"
+dbg_macro = "deny"
+todo = "warn"
+unwrap_used = "warn"
+
+# Reproduzierbarer Build: keine Pfade des Bau-Rechners im Programm.
+[profile.release]
+codegen-units = 1
+lto = "thin"
+strip = "debuginfo"

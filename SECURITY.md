@@ -19,7 +19,7 @@ Unterstützt wird jeweils die neueste Version. Der Supportzeitraum und die Pflic
 
 ## Meldepflichten
 
-Wird der Dienst kommerziell bereitgestellt, gelten ab 11.9.2026 die CRA-Meldefristen für aktiv ausgenutzte Schwachstellen und schwerwiegende Vorfälle über die Single Reporting Platform der ENISA: Frühwarnung binnen 24 Stunden, Meldung binnen 72 Stunden, Abschlussbericht binnen 14 Tagen (Schwachstelle) bzw. einem Monat (Vorfall). Ablauf in [Kapitel 13](docs/13-cra-produktrecht.md#schwachstellen).
+Wird der Dienst kommerziell bereitgestellt, gelten ab 11.9.2026 die CRA-Meldefristen für aktiv ausgenutzte Schwachstellen und schwerwiegende Vorfälle über die Single Reporting Platform der ENISA: Frühwarnung binnen 24 Stunden, Meldung binnen 72 Stunden, Abschlussbericht binnen 14 Tagen (Schwachstelle) bzw. einem Monat (Vorfall). Ablauf in [cra/schwachstellen.md](cra/schwachstellen.md).
 
 ## Hersteller
 

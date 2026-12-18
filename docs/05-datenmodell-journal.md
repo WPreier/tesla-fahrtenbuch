@@ -16,6 +16,7 @@
 | `beleg` | `dokument`, `zuordnung` | PDF-Metadaten, SHA-256, WORM-Pfad | nie | mit Aufbewahrungsfrist |
 | `stamm` | `fahrzeug`, `fahrer`, `geozone`, `kunde`, `tarif`, `abo`, `mandant` | Stammdaten mit gültig von/bis | neue Fassung | nach Frist |
 | `zugang` | `benutzer`, `passkey`, `sitzung`, `geraet`, `rolle` | Anmeldung | ja | bei Austritt |
+| `fahrer` | `checkin` | wer hat wann welches Fahrzeug übernommen (Quelle: NFC, Fahrzeug-Seite, App, Verwaltung) | nie (nur über Journal) | 7 Jahre |
 | `protokoll` | `zugriff` | wer hat wann welche Fahrt, Position oder Lagebild gesehen | nie | nach 2 Jahren |
 | `export` | `lauf` | erzeugte Exporte mit Hash und Signatur | nie | nie |
 
@@ -25,6 +26,8 @@
 |---|---|---|
 | `FAHRT_BEGONNEN` | `fb-ingest` | VIN, Zeit, Position, km-Stand, Ladestand, Quelle-Signal-IDs |
 | `FAHRT_BEENDET` | `fb-ingest` | Bezug, Zeit, Position, Adresse, Geozone, km-Stand, Energie |
+| `FAHRER_ANGEMELDET` / `FAHRER_ABGEMELDET` | Fahrer, Verwaltung | Fahrzeug, Person, Quelle, Zeit |
+| `FAHRER_ZUGEORDNET` | Regel, Fahrer, Verwaltung | Fahrt, Person, Quelle (Check-in, Clockify, Nachtrag), Grund bei Nachtrag |
 | `LUECKE_ERKANNT` | `fb-ingest` | km-Stand vorher/nachher, Zeitraum |
 | `ZWECK_GESETZT` | Fahrer, Regel | Fahrt, Kategorie, Zweck, Kunde, Quelle (manuell, Geozone, Clockify, Navigation) |
 | `REISE_GEBILDET` | Fahrer | Fahrten, Zweck |
@@ -41,7 +44,7 @@
 
 ## Hash-Vertrag
 
-Übernommen aus `ppc-journal` (PPCShop): kanonisches JSON nach RFC 8785, `hash = SHA-256(prev_hash ‖ kanon(kopf) ‖ SHA-256(nutzlast_chiffrat))`, Merkle-Baum nach RFC 9162 je Tag. Das unabhängige Prüfprogramm ist `ppc-verify`, erweitert um die Fahrtenbuch-Regeln (lückenloser km-Stand, keine Fahrt ohne Ende).
+Grundlage ist `fb-journal` (Kopie von `ppc-journal`, [HERKUNFT](../crates/HERKUNFT.md)): kanonisches JSON nach RFC 8785, Kette und Merkle-Baum nach RFC 9162. Für das Fahrtenbuch wird der Vertrag als eigene Version `fb/1` erweitert: `hash = SHA-256(prev_hash ‖ kanon(kopf) ‖ SHA-256(nutzlast_chiffrat))`, damit der Hash das Chiffrat abdeckt ([Löschen](#löschen-trotz-unveränderlichkeit-adr-007)). Testvektoren des Ursprungs liegen in [testdaten/](../testdaten/journal-vektoren-v1.json); für `fb/1` entstehen eigene. Das unabhängige Prüfprogramm ist `fb-verify`, erweitert um die Fahrtenbuch-Regeln (lückenloser km-Stand, keine Fahrt ohne Ende, jede Fahrt mit Fahrer).
 
 ## Schutz in der Datenbank
 
@@ -64,8 +67,13 @@ Das Journal darf nie geändert werden, personenbezogene Daten müssen nach Ablau
 
 ## Siegel und Datenschutz
 
-Ein Siegel verrät über die Zahl der Ereignisse, ob ein Fahrzeug gefahren ist. Deshalb geht an das öffentliche Transparenz-Log von ppc-sealservice **nur ein Hash je Tag** (die Merkle-Wurzel), nie Zahlen oder Zeiten einzelner Ereignisse. Das vollständige Siegel bleibt intern und in der WORM-Ablage.
+Siegel und Transparenz-Log laufen **lokal** im `fb-siegeldienst` (Vorlage `seal-api`, Log `fb-log`, beides kopiert aus ppc-sealservice). ppc-sealservice selbst wird für Fahrtenbuchdaten nicht genutzt, nur für CRA-Unterlagen ([ADR-014](../adr/README.md#adr-014-siegel-und-transparenz-lokal)).
+
+1. Täglich um 00:05 bildet `fb-ledger` die Merkle-Wurzel des Vortags; `fb-signer` signiert das Siegel (Ed25519 + ML-DSA-65).
+2. `fb-siegeldienst` trägt **nur die Wurzel** ins lokale Transparenz-Log ein (C2SP tlog-tiles) und holt einen qualifizierten Zeitstempel (`fb-zeitstempel`).
+3. Der signierte Checkpoint liegt öffentlich über seda unter `/log/`. Ein Siegel verrät über die Zahl der Ereignisse, ob Fahrzeuge gefahren sind; deshalb enthält das öffentliche Log je Tag genau einen Eintrag, nie Zahlen oder Zeiten einzelner Ereignisse.
+4. Das vollständige Siegel, der Zeitstempel und der Checkpoint liegen in der WORM-Ablage beider Standorte.
 
 ## Belege
 
-Dateien liegen unter ihrem SHA-256 in der WORM-Ablage mit Object Lock im Compliance-Modus (`ppc-worm`), Frist 7 Jahre. Die Datenbank hält Metadaten und Hash. Vor der Ablage: PDF-Prüfung (Größe, Struktur, keine aktiven Inhalte, kein JavaScript), Virenscan mit ClamAV.
+Dateien liegen unter ihrem SHA-256 in der WORM-Ablage mit Object Lock im Compliance-Modus (`fb-worm`), Frist 7 Jahre. Die Datenbank hält Metadaten und Hash. Vor der Ablage: PDF-Prüfung (Größe, Struktur, keine aktiven Inhalte, kein JavaScript), Virenscan mit ClamAV.

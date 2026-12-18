@@ -1,0 +1,19 @@
+[package]
+name = "fb-worm"
+description = "Kopie aus PPCShop c2865aa (18.12.2026), eigenständig gepflegt. WORM-Ablage über die S3-Schnittstelle mit Object Lock im Compliance-Modus (AWS Signature V4)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+publish = false
+
+[dependencies]
+fb-netz.workspace = true
+sha2.workspace = true
+hmac.workspace = true
+hex.workspace = true
+jiff.workspace = true
+
+[lints]
+workspace = true

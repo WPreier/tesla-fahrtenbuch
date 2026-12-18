@@ -13,15 +13,35 @@
 | Ausgewählte Fahrzeugbefehle mit Rechtestufen | Keyless Driving, Teilen des Fahrzeugs, Fahrer einladen |
 | Erweiterungen wie Lagebild, Clockify, Lichtspiel | Werbung, Tracking, Weitergabe an Dritte |
 
+## Ausgangslage
+
+| Punkt | Stand (18.12.2026) |
+|---|---|
+| Fahrzeuge | 5 Tesla, alle im Eigentum von Wolfgang Preier |
+| Fahrer | Wolfgang Preier und Mitarbeiter; **jeder darf jedes Fahrzeug jederzeit fahren** |
+| Vertraulichkeit und Datenschutz | gelten vollständig, für alle Fahrer gleich |
+| Server | zwei Standorte: Malama und Büro, beide von Wolfgang Preier betrieben |
+
+Daraus folgt: Die **Zuordnung jeder Fahrt zu einer Person** ist eine Kernfunktion (Fahrer-Check-in, [09](09-anmeldung-zugriffsschutz.md#fahrer-check-in)), der Arbeitnehmerdatenschutz gilt von Anfang an ([11](11-datenschutz-dsgvo.md)), und der Sachbezug wird je Fahrer berechnet ([12](12-finanzamt-steuer.md)).
+
+## Grundsätze
+
+| Grundsatz | Kurz |
+|---|---|
+| Kopieren statt Einbinden | Code aus eigenen Projekten liegt als Kopie hier; keine Abhängigkeit zu anderen Repositories ([ADR-013](../adr/README.md#adr-013-kopieren-statt-einbinden)) |
+| seda und sedat nur betreiben | der Web-Client liegt in seda, jeder aktive Dienst hängt hinter sedat ([ADR-015](../adr/README.md#adr-015-web-client-in-seda-dienste-an-sedat)) |
+| Nachweise lokal | Siegel und Transparenz-Log im eigenen System; ppc-sealservice nur für CRA-Unterlagen ([ADR-014](../adr/README.md#adr-014-siegel-und-transparenz-lokal)) |
+| CRA von Anfang an | Unterlagen und Abläufe, als wäre das Produkt am Markt ([ADR-016](../adr/README.md#adr-016-cra-von-anfang-an), [cra/](../cra/)) |
+
 ## Betriebsarten
 
 | Art | Wer betreibt | Folgen |
 |---|---|---|
-| **A Eigenbetrieb** | du für deine eigenen Fahrzeuge | kein CRA, DSGVO nur soweit Mitarbeiter oder Dritte betroffen |
-| **B Open Source** | jeder, der den Code von GitHub nimmt | Repository öffentlich, ohne Gewinnabsicht kein CRA-Hersteller ([13](13-cra-produktrecht.md)) |
-| **C Gehosteter Dienst** | Malama oder PPC für Kunden | Auftragsverarbeitung (Art. 28 DSGVO), CRA-Herstellerpflichten, Supportzeitraum, Impressum, AGB |
+| **A Eigenbetrieb** (jetzt) | Wolfgang Preier für die eigenen 5 Fahrzeuge und seine Mitarbeiter | DSGVO und Arbeitsrecht voll; CRA rechtlich nicht, aber eingebaut |
+| **B Open Source** | jeder, der den Code von GitHub nimmt | Repository öffentlich, Apache-2.0 |
+| **C Gehosteter Dienst** | Malama oder PPC für Kunden | Auftragsverarbeitung (Art. 28 DSGVO), CRA-Herstellerpflichten rechtlich, Impressum, AGB |
 
-Der Plan baut alles so, dass Art C ohne Umbau möglich ist: Mandanten, Konformitätsdokumente und Meldeweg sind von Anfang an vorgesehen, werden aber erst bei Bedarf eingeschaltet.
+Art C ist ohne Umbau möglich: Mandanten, CRA-Unterlagen und Meldeweg sind von Anfang an vorhanden.
 
 ## Stufen
 
@@ -42,7 +62,7 @@ Details und Modulwochen in [22](22-umsetzungsplan.md).
 | **Plan** (dieses Repository, Datei `VERSION`) | `MAJOR.MINOR.PATCH` | PATCH = Korrekturen und Klarstellungen; MINOR = neue Kapitel, Entscheidungen, Anforderungen; MAJOR = freigegebener Plan. **1.0.0** = Freigabe zur Umsetzung. |
 | **Software** (später, je Programm) | SemVer, Tag `vX.Y.Z` | MINOR = neue Funktion, PATCH = Fehlerbehebung; Release-Klassen wie in ShopPlan Kap. 36 (berührter Bereich bestimmt die Pflichttests) |
 | **Formate** | eigene Versionsnummer im Datensatz | Journal-Ereignis `v1`, Siegel `v1`, Export `fahrtenbuch/1`, API `/v1/` – nie stillschweigend ändern, neue Version parallel |
-| **Datenbankschema** | fortlaufende Migrationen mit Rückwärtsskript | wie `ppc-db` in PPCShop |
+| **Datenbankschema** | fortlaufende Migrationen mit Rückwärtsskript | Vorlage in `uebernahme/ppc-db` |
 
 Jede Änderung: neue Nummer in `VERSION`, Eintrag im [CHANGELOG](../CHANGELOG.md), Commit mit dieser Nummer. Entscheidungen bekommen eine ADR in [adr/](../adr/), offene Fragen eine Kennung `O-xx` in [23](23-offene-punkte.md).
 

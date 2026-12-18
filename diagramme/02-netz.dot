@@ -1,36 +1,38 @@
 digraph netz {
   graph [rankdir=LR, fontname="Helvetica", fontsize=12, nodesep=0.4, ranksep=0.7, labelloc=t,
-         label="Netzzonen: offen sind nur Web (443) und Telemetrie (mTLS)"];
+         label="Netz: sedat ist der einzige Eingang, zwei Standorte über WireGuard"];
   node  [shape=box, style="rounded,filled", fillcolor="#ffffff", fontname="Helvetica", fontsize=10, color="#666666"];
   edge  [fontname="Helvetica", fontsize=9, color="#555555"];
 
-  internet [label="Internet", shape=ellipse];
-  fahrzeuge [label="Tesla-Fahrzeuge", shape=ellipse];
-  admin [label="Verwaltung\n(Laptop)", shape=ellipse];
+  internet [label="Browser, Apps", shape=ellipse];
+  fahrzeuge [label="5 Tesla-Fahrzeuge", shape=ellipse];
+  admin [label="Verwaltung", shape=ellipse];
 
-  subgraph cluster_dmz {
-    label="öffentlich"; color="#cc8800"; style="rounded";
-    sedat [label="sedat :443\nTLS 1.3, X25519MLKEM768\nRatenbegrenzung"];
-    tel [label="fleet-telemetry :443 (eigene IP)\nmTLS, VIN-Positivliste"];
+  subgraph cluster_malama {
+    label="Malama (Hauptstandort)"; color="#336699"; style="rounded";
+    sedat [label="sedat :443\nTLS 1.3, X25519MLKEM768"];
+    tel [label="fleet-telemetry\nmTLS (Durchleitung, O-25)"];
+    seda [label="seda\nWeb-Client"];
+    dienste [label="fb-* Dienste\n127.0.0.1, Unix-Sockets"];
+    pg [label="PostgreSQL primär"];
   }
-  subgraph cluster_intern {
-    label="intern (Unix-Sockets, Loopback)"; color="#336699"; style="rounded";
-    dienste [label="fb-* Dienste"];
-    proxy [label="Command-Proxy"];
-    pg [label="PostgreSQL"];
-    s3 [label="WORM (S3 Object Lock)"];
+  subgraph cluster_buero {
+    label="Büro (zweiter Standort)"; color="#448844"; style="rounded";
+    pg2 [label="PostgreSQL Replica"];
+    worm2 [label="WORM-Kopie, Sicherung"];
+    bereit [label="Dienste bereit\n(Umschalten per DNS)"];
   }
-  subgraph cluster_vpn {
-    label="Verwaltung"; color="#448844"; style="rounded";
-    wg [label="WireGuard + Rosenpass\nSSH, Stufe-4-Verwaltung"];
-  }
+  wg [label="WireGuard + Rosenpass", shape=ellipse];
 
   internet -> sedat;
-  fahrzeuge -> tel [label="Client-Zertifikat"];
-  sedat -> dienste;
+  fahrzeuge -> sedat [label="SNI telemetrie.*"];
+  sedat -> tel;
+  sedat -> seda;
+  sedat -> dienste [label="/api"];
   tel -> dienste [label="MQTT lokal"];
   dienste -> pg;
-  dienste -> s3;
-  dienste -> proxy;
-  admin -> wg -> dienste;
+  pg -> wg -> pg2;
+  wg -> worm2;
+  wg -> bereit [style=dashed];
+  admin -> wg;
 }

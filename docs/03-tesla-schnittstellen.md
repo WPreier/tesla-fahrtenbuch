@@ -18,6 +18,18 @@ Stand der Angaben: 18.12.2026. Quellen am Ende.
 
 Jedes Tesla-Konto erhält monatlich 10 USD Rabatt; laut Tesla reicht das für Streaming, 100 Befehle und 2 Weckrufe täglich bei zwei Fahrzeugen. Das Abrechnungslimit steht standardmäßig auf 0 und wird nach Hinterlegen eines Zahlungsmittels gesetzt (Vorschlag: 20 USD, Warnung bei 80 %).
 
+### Schätzung für 5 Fahrzeuge
+
+| Posten | Annahme | Menge im Monat | Kosten |
+|---|---|---|---|
+| Telemetrie | 2 h Fahrt je Tag und Fahrzeug, rund 60.000 Signale je Fahrzeug | 300.000 Signale | 2,00 USD |
+| Datenabfragen | `vehicle_data` 1× täglich je Fahrzeug, Ladehistorie und Rechnungen | rund 400 | 0,80 USD |
+| Befehle | 10 je Tag für alle Fahrzeuge | 300 | 0,30 USD |
+| Weckrufe | 1 je Tag für alle Fahrzeuge | 30 | 0,60 USD |
+| **Summe** | | | **rund 3,70 USD**, unter dem Rabatt von 10 USD |
+
+Der Dienst schreibt die tatsächlichen Zähler täglich mit und warnt, wenn der Monat über 8 USD laufen würde.
+
 ## Tageslimits je Fahrzeug
 
 | Art | Limit |

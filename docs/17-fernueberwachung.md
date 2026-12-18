@@ -16,7 +16,7 @@
 | Belege | Postfach erreichbar | Abruf scheitert |
 | Webseite | Anmeldeseite und API antworten | Fehler von zwei Standorten |
 
-Standorte der Proben: Server selbst, eine kleine VM bei einem anderen EU-Anbieter, das Büro. Rot erst, wenn zwei Standorte den Fehler sehen. Öffentliche Statusseite optional (Betriebsart C).
+Standorte der Proben: Malama und Büro prüfen sich gegenseitig, dazu eine kleine VM bei einem dritten EU-Anbieter. Rot erst, wenn zwei Standorte den Fehler sehen. Zusätzlich: Replica-Verzug unter 60 s, letzte Umschaltprobe jünger als ein Quartal. Öffentliche Statusseite optional (Betriebsart C).
 
 ## Fahrzeuge
 

@@ -1,0 +1,28 @@
+[package]
+name = "fb-signer"
+description = "Kopie aus PPCShop c2865aa (18.12.2026), eigenständig gepflegt. Signierdienst von PPCShop: signiert nur Inhalte in erwarteter Form, je Zweck eigene Schlüssel (ShopPlan Kap. 06)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+publish = false
+
+[dependencies]
+fb-siegel.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+hex.workspace = true
+jiff.workspace = true
+fb-netz.workspace = true
+hmac.workspace = true
+sha2.workspace = true
+tiny_http.workspace = true
+
+[lints]
+workspace = true
+
+[dev-dependencies]
+fb-netz.workspace = true
+tiny_http.workspace = true
+hex.workspace = true

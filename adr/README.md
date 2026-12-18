@@ -6,16 +6,22 @@ Jede Entscheidung mit Kontext, Entscheidung, Folgen. Status: **angenommen** (gil
 |---|---|---|
 | [ADR-001](#adr-001-eigenbau-statt-fork) | Eigenbau statt Fork von TeslaMate | angenommen |
 | [ADR-002](#adr-002-nur-offizielle-tesla-schnittstellen) | Nur offizielle Tesla-Schnittstellen | angenommen |
-| [ADR-003](#adr-003-rust-und-wiederverwendung) | Rust und Wiederverwendung der `ppc-*`-Bibliotheken | angenommen |
+| [ADR-003](#adr-003-rust-und-wiederverwendung) | Rust und Wiederverwendung der `ppc-*`-Bibliotheken | **ersetzt** durch ADR-013 |
 | [ADR-004](#adr-004-teslas-go-programme-und-lokaler-bus) | Teslas Go-Programme zuerst, lokaler MQTT-Bus | vorgeschlagen |
 | [ADR-005](#adr-005-journal-als-einzige-wahrheit) | Journal als einzige Wahrheit, Sichten neu berechenbar | angenommen |
 | [ADR-006](#adr-006-adressen-und-karten-selbst) | Adressen und Karten ohne Fremddienst | vorgeschlagen |
 | [ADR-007](#adr-007-löschen-über-jahresschlüssel) | Löschen über Jahresschlüssel | vorgeschlagen |
 | [ADR-008](#adr-008-passkeys-zuerst) | Passkeys zuerst, TOTP als Rückfall | angenommen |
 | [ADR-009](#adr-009-befehle-nach-rechtestufen) | Befehle nach Rechtestufen, Journal vor Senden | angenommen |
-| [ADR-010](#adr-010-hybride-siegel-öffentlich-nur-tageswurzel) | Hybride Siegel, öffentlich nur Tageswurzel | angenommen |
+| [ADR-010](#adr-010-hybride-siegel-öffentlich-nur-tageswurzel) | Hybride Siegel, öffentlich nur Tageswurzel | angenommen, Ort geändert durch ADR-014 |
 | [ADR-011](#adr-011-pwa-zuerst) | PWA zuerst, native Apps später | vorgeschlagen |
 | [ADR-012](#adr-012-apache-20-ohne-agpl-code) | Apache-2.0 ohne AGPL-Code | angenommen |
+| [ADR-013](#adr-013-kopieren-statt-einbinden) | Kopieren statt Einbinden | angenommen (0.2.0) |
+| [ADR-014](#adr-014-siegel-und-transparenz-lokal) | Siegel und Transparenz lokal, ppc-sealservice nur für CRA | angenommen (0.2.0) |
+| [ADR-015](#adr-015-web-client-in-seda-dienste-an-sedat) | Web-Client in seda, Dienste an sedat | angenommen (0.2.0) |
+| [ADR-016](#adr-016-cra-von-anfang-an) | CRA von Anfang an | angenommen (0.2.0) |
+| [ADR-017](#adr-017-zwei-standorte) | Zwei Standorte | angenommen (0.2.0) |
+| [ADR-018](#adr-018-fahrer-check-in) | Fahrer-Check-in | angenommen (0.2.0) |
 
 ## ADR-001 Eigenbau statt Fork
 
@@ -34,6 +40,7 @@ Jede Entscheidung mit Kontext, Entscheidung, Folgen. Status: **angenommen** (gil
 **Kontext:** Vorgabe ohne Python und PHP; PPCShop enthält Journal, Siegel, Signierdienst, Zeitstempel, WORM und PDF/A.
 **Entscheidung:** Eigene Dienste in Rust 2024; `ppc-*`-Bibliotheken per Git-Abhängigkeit mit festem Tag.
 **Folgen:** gemeinsame Pflege; Änderungen an `ppc-*` gehen als Pull-Request an PPCShop.
+**Ersetzt (0.2.0):** Rust bleibt; die Bibliotheken werden nicht eingebunden, sondern kopiert (ADR-013).
 
 ## ADR-004 Teslas Go-Programme und lokaler Bus
 
@@ -88,3 +95,39 @@ Jede Entscheidung mit Kontext, Entscheidung, Folgen. Status: **angenommen** (gil
 **Kontext:** Das Repository ist unter Apache-2.0 angelegt; TeslaMate ist AGPL.
 **Entscheidung:** Kein Code aus TeslaMate; Code aus TeslaMateApi (MIT) nur mit Hinweis; Tesla-Programme Apache-2.0.
 **Folgen:** freie Nutzung durch Dritte, auch kommerziell; Hinweise in NOTICE.
+
+## ADR-013 Kopieren statt Einbinden
+
+**Kontext:** Vorgabe: so wenig Abhängigkeiten und Vernetzung wie möglich. Eingebundene Bibliotheken zwingen dazu, vor jedem Update die Verbindungen zu prüfen.
+**Entscheidung:** Benötigter Code aus PPCShop und ppc-sealservice wird als eigene Crates `fb-*` kopiert; Vorlagen, die noch angepasst werden, liegen in `uebernahme/`. Keine Git- oder Pfad-Abhängigkeit zu anderen Repositories.
+**Folgen:** jede App wird für sich aktualisiert; Sicherheitskorrekturen im Ursprung werden je Quartal und bei Meldungen von Hand nachgezogen ([crates/HERKUNFT.md](../crates/HERKUNFT.md)).
+
+## ADR-014 Siegel und Transparenz lokal
+
+**Kontext:** ppc-sealservice soll nur CRA-Unterlagen aufnehmen, keine lokalen Daten.
+**Entscheidung:** Tagessiegel, Transparenz-Log (`fb-log`) und qualifizierter Zeitstempel laufen im eigenen `fb-siegeldienst`; der Checkpoint wird über seda veröffentlicht. ppc-sealservice versiegelt nur SBOM, VEX, Risikobewertung, Konformitätserklärung und Testberichte je Release.
+**Folgen:** keine Verbindung zwischen Fahrtenbuchdaten und ppc-sealservice; eigener TSA-Vertrag nötig.
+
+## ADR-015 Web-Client in seda, Dienste an sedat
+
+**Kontext:** seda und sedat sollen genutzt, aber nicht eingebunden werden.
+**Entscheidung:** Der Web-Client ist ein statischer Client in einer eigenen seda-Site; jeder aktive Dienst hängt als Upstream auf `127.0.0.1` hinter sedat. Konfiguration in `deploy/seda/` und `deploy/sedat/`.
+**Folgen:** kein seda- oder sedat-Code im Repository; für die Telemetrie braucht sedat eine TLS-Durchleitung oder Client-Zertifikate (O-25).
+
+## ADR-016 CRA von Anfang an
+
+**Kontext:** Rechtlich gilt der CRA erst bei geschäftlichem Angebot; was noch kommt, ist offen.
+**Entscheidung:** Alle Herstellerpflichten werden ab Modulwoche 1 erfüllt und je Release dokumentiert ([cra/](../cra/)).
+**Folgen:** etwas Mehraufwand je Release; ein späteres Angebot braucht keinen Umbau.
+
+## ADR-017 Zwei Standorte
+
+**Kontext:** Server bei Malama und im Büro, beide von Wolfgang Preier betrieben.
+**Entscheidung:** Malama ist Hauptstandort, das Büro hält Replica, WORM-Kopie und Sicherung; Umschalten per DNS.
+**Folgen:** Umschaltprobe je Quartal; Fahrzeuge puffern die Umschaltzeit.
+
+## ADR-018 Fahrer-Check-in
+
+**Kontext:** 5 Fahrzeuge, jeder darf jedes fahren; das Fahrzeug liefert keinen verlässlichen Fahrer.
+**Entscheidung:** Fahrer melden sich per NFC-Aufkleber, Fahrzeug-Seite mit PIN oder App beim Fahrzeug an; Fahrten ohne Anmeldung werden sichtbar nachgeklärt.
+**Folgen:** Fahrtenbuch und Sachbezug je Person möglich; strikte Trennung der Sicht nach Person.

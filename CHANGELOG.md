@@ -2,6 +2,27 @@
 
 Alle Änderungen am Plan. Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen nach [Semantic Versioning](https://semver.org/lang/de/) mit der Bedeutung aus [Kapitel 00](docs/00-uebersicht.md#versionierung).
 
+## [0.2.0] – 2026-12-18
+
+Vorgaben vom 18.12.2026 eingearbeitet.
+
+### Geändert
+
+- **Kopieren statt Einbinden (ADR-013):** `fb-journal`, `fb-siegel`, `fb-signer`, `fb-zeitstempel`, `fb-worm`, `fb-verify`, `fb-uhr`, `fb-netz` aus PPCShop (`c2865aa`) und `fb-log` aus ppc-sealservice (`6e3fa92`) als eigene Crates kopiert; Vorlagen für Passkeys, Datenbank, PDF/A und Siegeldienst in `uebernahme/`; keine Abhängigkeit zu anderen Repositories.
+- **seda und sedat nur betrieben (ADR-015):** Web-Client als statischer Client in seda, alle aktiven Dienste hinter sedat; offene Frage zur Telemetrie über sedat (O-25).
+- **Siegel lokal (ADR-014):** Transparenz-Log und Zeitstempel im eigenen `fb-siegeldienst`; ppc-sealservice nur für CRA-Unterlagen.
+- Ausgangslage: 5 Fahrzeuge im Eigentum von Wolfgang Preier, Mitarbeiter fahren alle Fahrzeuge, zwei Standorte (Malama und Büro, ADR-017); Kostenschätzung für 5 Fahrzeuge; Datenschutz für gemeinsam genutzte Fahrzeuge; Sachbezug je Fahrer.
+- Umsetzungsplan auf 16 Modulwochen für S1–S4.
+
+### Hinzugefügt
+
+- **Fahrer-Check-in** per NFC, PIN auf der Fahrzeug-Seite oder App (ADR-018), Anforderungen F-23 bis F-26, N-12 bis N-14.
+- **CRA von Anfang an (ADR-016):** Dossier in `cra/` mit Risikobewertung, Anhang-I-Matrix, Schwachstellen und ENISA-Meldung, Komponenten, Supportzeitraum, technischer Dokumentation, Konformitätserklärung und Nutzerinformationen.
+- **Fahrtenschreiber-Export wie beim Lkw** (I-19) nach dem Vorbild von Anhang IC der DVO (EU) 2016/799.
+- Workspace `Cargo.toml`, `deny.toml`, `clippy.toml`, SQL-Vorlagen, Testvektoren, Herkunftsnachweis.
+- Rechtsquellen: Fahrtenschreiber-VO, DVO 2016/799, Arbeitszeitgesetz.
+- Offene Punkte O-25 bis O-29.
+
 ## [0.1.0] – 2026-12-18
 
 Erster Vorab-Plan.

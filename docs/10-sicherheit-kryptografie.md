@@ -27,7 +27,7 @@ Vollständiges Modell als eigenes Dokument in der Umsetzung (Muster: sedat `THRE
 |---|---|
 | Browser, Apps → sedat | TLS 1.3, hybrider Schlüsseltausch `X25519MLKEM768` (rustls mit aws-lc-rs), HTTP/2, HSTS |
 | Fahrzeug → fleet-telemetry | TLS 1.2/1.3 nach Tesla-Vorgabe mit Client-Zertifikat; quantensicher ist auf Fahrzeugseite nicht möglich |
-| Dienste → Tesla, Clockify, IMAP | TLS 1.3 über `ppc-netz`, Zertifikatsprüfung, feste Zeitgrenzen |
+| Dienste → Tesla, Clockify, IMAP | TLS 1.3 über `fb-netz`, Zertifikatsprüfung, feste Zeitgrenzen |
 | Intern | Unix-Sockets mit Dateirechten; Netz intern nur über WireGuard |
 | Verwaltung | WireGuard mit Rosenpass (quantensicherer Zusatzschlüssel) |
 
@@ -46,7 +46,7 @@ Eigene CA für die Telemetrie vermeidet, dass der Name in Certificate-Transparen
 | Schlüssel | Zweck | Ort | Wechsel |
 |---|---|---|---|
 | Tesla-App-Schlüssel | Befehle und Telemetrie-Konfiguration signieren | Proxy-Benutzer, Datei 0400; Konfigurationsänderungen von einem Offline-Rechner | bei Verdacht; erfordert neue Kopplung |
-| Siegel Ed25519 + ML-DSA-65 | Tagessiegel, Exporte | `fb-signer` (`ppc-signer`), je Zweck eigener Schlüssel | jährlich, öffentliche Schlüssel veröffentlicht |
+| Siegel Ed25519 + ML-DSA-65 | Tagessiegel, Exporte | `fb-signer` (Kopie von `ppc-signer`), je Zweck eigener Schlüssel | jährlich, öffentliche Schlüssel veröffentlicht |
 | Journal-Datenschlüssel | Nutzlast je Jahr (XChaCha20-Poly1305) | in der Datenbank, verschlüsselt mit Hauptschlüssel | jährlich neu, Vernichtung nach Frist |
 | Hauptschlüssel | Datenschlüssel und Tokens schützen | TPM 2.0 versiegelt; Sicherungskopie auf zwei Sicherheitsschlüsseln im Tresor | bei Hardwarewechsel |
 | Sitzungsschlüssel | Cookies signieren | `fb-api`, im Speicher, aus Hauptschlüssel abgeleitet | monatlich |
@@ -54,15 +54,16 @@ Eigene CA für die Telemetrie vermeidet, dass der Name in Certificate-Transparen
 
 ## Signaturen und Zeitstempel
 
-- **Siegel:** täglich, Format v1 aus `ppc-siegel`, beide Signaturen (Ed25519 und ML-DSA-65 nach FIPS 204) müssen gültig sein.
-- **Zeitstempel:** qualifizierter Zeitstempel nach RFC 3161 bei einem eIDAS-Vertrauensdiensteanbieter (z. B. A-Trust) über `ppc-zeitstempel` bzw. ppc-sealservice.
-- **Transparenz:** nur die tägliche Merkle-Wurzel geht an das öffentliche Log von ppc-sealservice ([05](05-datenmodell-journal.md#siegel-und-datenschutz)).
+- **Siegel:** täglich, Format v1 aus `fb-siegel`, beide Signaturen (Ed25519 und ML-DSA-65 nach FIPS 204) müssen gültig sein.
+- **Zeitstempel:** qualifizierter Zeitstempel nach RFC 3161 bei einem eIDAS-Vertrauensdiensteanbieter (z. B. A-Trust) über `fb-zeitstempel`, lokal im `fb-siegeldienst`.
+- **Transparenz:** nur die tägliche Merkle-Wurzel geht ins **lokale** Transparenz-Log (`fb-log`); der signierte Checkpoint ist über seda öffentlich ([05](05-datenmodell-journal.md#siegel-und-datenschutz)). ppc-sealservice wird nur für CRA-Unterlagen genutzt.
 - **Exporte:** abgesetzte Signatur (Ed25519 + ML-DSA-65) und QR-Code; optional zusätzlich PAdES-Signatur mit qualifiziertem elektronischem Siegel, wenn KMB oder das Finanzamt das wünscht (O-15).
 
 ## Lieferkette
 
 - `cargo deny` (Lizenzen, Quellen, Advisories), OSV-Scan, `cargo vet` für neue Abhängigkeiten.
-- SBOM (CycloneDX 1.6) und VEX je Release mit **SOVECA**; Anbindung an **CRADiPa**, falls der Dienst angeboten wird.
+- SBOM (CycloneDX 1.6) und VEX je Release, zunächst mit `cargo cyclonedx`; SOVECA und CRADiPa übernehmen, sobald sie fertig sind ([13](13-cra-produktrecht.md)).
+- Kopierter Code (`fb-*`) wird wie Fremdcode behandelt: eigene Tests, Abgleich mit dem Ursprung je Quartal und bei Sicherheitsmeldungen ([crates/HERKUNFT.md](../crates/HERKUNFT.md)).
 - Reproduzierbare Builds (musl, feste Toolchain), SLSA-Herkunftsnachweis, signierte Releases.
 - Teslas Go-Programme werden aus fixierten Commits mit aktueller Go-Version selbst gebaut; bei jeder Go-Sicherheitsmeldung neu.
 - Keine Container-Images aus fremden Registries im Betrieb; Debian-Pakete mit automatischen Sicherheitsupdates.
@@ -78,3 +79,4 @@ Eigene CA für die Telemetrie vermeidet, dass der Name in Certificate-Transparen
 
 - Eigene Angriffsproben nach ShopPlan Kap. 32, Fuzzing (Protobuf-Decoder, PDF-Prüfung, IMAP, CSV-Import) mit `cargo-fuzz`, DAST mit OWASP ZAP gegen die Testumgebung, ASVS-Checkliste.
 - Externe Sicherheitsprüfung führt Wolfgang Preier selbst durch.
+- Bedrohung T13 (falsche Fahrerzuordnung) und die Risikobewertung je Release: [cra/risikobewertung.md](../cra/risikobewertung.md).

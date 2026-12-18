@@ -1,27 +1,28 @@
 # 24 Verwendete Repositories
 
-**Kurz:** Der größte Teil der Sicherheits- und Nachweistechnik existiert schon in PPCShop und ppc-sealservice. Das Fahrtenbuch bindet diese Teile mit fester Version ein, statt sie neu zu schreiben. Stand der geprüften Repositories: 18.12.2026.
+**Kurz:** So wenig Verbindungen wie möglich. Code aus eigenen Projekten wird **kopiert** und hier gepflegt; Programme wie seda und sedat werden nur **betrieben**; Dienste wie M-Con und tannbru werden über ihre **Schnittstelle** genutzt. Nur CRA-Dokumente gehen an ppc-sealservice. Stand: 18.12.2026.
 
-| Repository | Was wir nutzen | Wie |
-|---|---|---|
-| [PPCShop](https://github.com/WPreier/PPCShop) | `ppc-journal` (Hash-Vertrag, RFC 8785, Merkle RFC 9162), `ppc-siegel` und `ppc-signer` (Ed25519 + ML-DSA-65), `ppc-zeitstempel` (RFC 3161, eIDAS), `ppc-worm` (S3 Object Lock), `ppc-verify`, `ppc-uhr` (Testuhr), `ppc-netz` (TLS mit X25519MLKEM768), `ppc-docgen` (PDF/A-3b mit Typst), Passkey-Teil aus `ppc-admin`, Migrationen aus `ppc-db` | Git-Abhängigkeit mit festem Tag; Erweiterungen als Pull-Request zurück |
-| [ShopPlan](https://github.com/WPreier/ShopPlan) | Journal-Schutz in PostgreSQL (Kap. 06), BuErf-Spezifikation (Kap. 12), Release-Klassen (Kap. 36), Überwachung (Kap. 33), Angriffsproben (Kap. 32), App-Technik (Kap. 25), Rechtsquellen-Skripte | Muster und Verweise |
-| [ppc-sealservice](https://github.com/WPreier/ppc-sealservice) | Transparenz-Log, qualifizierter Zeitstempel, Installationsanleitung als Vorbild | API v1 (`POST /v1/hashes`), Mandant „fahrtenbuch“ |
-| [ppcshop-seal](https://github.com/WPreier/ppcshop-seal) | Vorbild für öffentliche Siegel | optional eigenes Repository für Tageswurzeln |
-| [sedat](https://github.com/WPreier/sedat) | Eingang: TLS 1.3 mit hybridem Schlüsseltausch, ACME DNS-01, Ratenbegrenzung, Bans | Betrieb; offene Frage TLS-Passthrough (O-08) |
-| [seda](https://github.com/WPreier/seda) | statische Seiten, `/.well-known/`-Schlüssel, PMTiles | Betrieb |
-| [secure-acme-dns](https://github.com/WPreier/secure-acme-dns) | Zertifikatsbezug per DNS-01 mit getrenntem Aussteller | sobald produktionsreif |
-| [M-Con](https://github.com/WPreier/M-Con) | Mailversand mit HMAC-API und Archiv | Erinnerungen, Alarme, KMB-Paket |
-| [tannbru](https://github.com/WPreier/tannbru) | Formular-Bridge mit ALTCHA | Lichtspiel-Anmeldung für Gäste |
-| [SOVECA](https://github.com/WPreier/SOVECA) | SBOM, VEX, CRA-Dossier, Selbstprüfung | CI ab Modulwoche 1 |
-| [CRADiPa](https://github.com/WPreier/CRADiPa) | CRA-Nachweise und Meldewege | erst bei Betriebsart C |
-| [ShopTest](https://github.com/WPreier/ShopTest) | Aufbau von Simulatoren (`sim-kern` mit Testuhr) | Vorbild für `tesla-sim` |
-| [PPCBuErf](https://github.com/WPreier/PPCBuErf) | BMD-Übergabe | sobald das Repository Code enthält; bis dahin Spezifikation aus ShopPlan |
-| [KMBHelp](https://github.com/WPreier/KMBHelp) | Muster für Sicherheitsbericht und `cra:evidence`; optional Vorgang für Monatsunterlagen | Idee |
-| [MalamaWeb](https://github.com/WPreier/MalamaWeb) | Hosting-Partner, Versionierungsmuster | Betrieb bei Malama |
+| Repository | Art | Was | Wo hier |
+|---|---|---|---|
+| [PPCShop](https://github.com/WPreier/PPCShop) | **kopiert** (Commit `c2865aa`) | Journal, Siegel, Signierdienst, Zeitstempel, WORM, Prüfprogramm, Uhr, Netz; Vorlagen für Passkeys, Datenbank, PDF/A | `crates/fb-*`, `uebernahme/`, `migrationen/vorlage-ppcshop/` |
+| [ppc-sealservice](https://github.com/WPreier/ppc-sealservice) | **kopiert** (Commit `6e3fa92`) | Transparenz-Log `seal-log`; Vorlage `seal-api` für den lokalen Siegeldienst; Muster für sedat- und seda-Konfiguration | `crates/fb-log`, `uebernahme/seal-api` |
+| ppc-sealservice | **Dienst, nur CRA** | Versiegeln von SBOM, VEX, Konformitätserklärung, Testberichten je Release | [13](13-cra-produktrecht.md), [cra/](../cra/) |
+| [seda](https://github.com/WPreier/seda) | **betrieben** | liefert den Web-Client und statische Dateien | `deploy/seda/` (Umsetzung) |
+| [sedat](https://github.com/WPreier/sedat) | **betrieben** | Eingang und Anbindung aller aktiven Dienste | `deploy/sedat/` (Umsetzung); offene Frage O-25 |
+| [M-Con](https://github.com/WPreier/M-Con) | **Schnittstelle** | Mailversand (Erinnerungen, Alarme, KMB-Paket) | `fb-integration` |
+| [tannbru](https://github.com/WPreier/tannbru) | **Schnittstelle** | öffentliche Formulare (Lichtspiel-Anmeldung für Gäste) | [18](18-lichtspiel.md) |
+| [SOVECA](https://github.com/WPreier/SOVECA) | **Werkzeug**, noch nicht fertig | SBOM, VEX, CRA-Dossier | CI, sobald einsatzbereit; bis dahin `cargo cyclonedx` und `cargo deny` |
+| [CRADiPa](https://github.com/WPreier/CRADiPa) | **Werkzeug**, noch nicht fertig | CRA-Nachweise und Meldewege | [cra/](../cra/), sobald einsatzbereit |
+| [ShopTest](https://github.com/WPreier/ShopTest) | **Vorbild** | Aufbau von Simulatoren mit simulierter Zeit | `tesla-sim` ([20](20-tests-qualitaet.md)) |
+| [ShopPlan](https://github.com/WPreier/ShopPlan) | **Ideen** | Journal-Schutz, BuErf, Release-Klassen, Überwachung, Angriffsproben, App-Technik | Inhalte in die Kapitel übernommen |
+| [secure-acme-dns](https://github.com/WPreier/secure-acme-dns) | über sedat | Zertifikatsbezug per DNS-01 | nur über sedat-Betrieb |
 
-Nicht genutzt: PPCWeb, Re-Vier, Tesign (Websites ohne Bezug), CurdCMS (Windows-CMS), private Planungs-Repositories.
+Nicht genutzt: PPCBuErf (BuErf-Format steht im Plan selbst, [12](12-finanzamt-steuer.md)), KMBHelp, PPCWeb, MalamaWeb, Re-Vier, Tesign, CurdCMS, private Planungs-Repositories.
+
+## Pflege der Kopien
+
+Einmal im Quartal und bei jeder Sicherheitsmeldung zu einem Ursprung werden die Unterschiede angesehen und Sicherheitskorrekturen von Hand übernommen ([crates/HERKUNFT.md](../crates/HERKUNFT.md#nachziehen-von-korrekturen)). Funktionale Änderungen nur, wenn das Fahrtenbuch sie braucht.
 
 ## Lizenzen
 
-Alle genutzten eigenen Repositories stehen unter Apache-2.0, ebenso Teslas `fleet-telemetry` und `vehicle-command`. Damit bleibt das Fahrtenbuch einheitlich Apache-2.0.
+Alle kopierten Ursprünge stehen unter Apache-2.0 vom selben Urheber; Hinweise in [NOTICE](../NOTICE). Teslas `fleet-telemetry` und `vehicle-command` sind ebenfalls Apache-2.0.

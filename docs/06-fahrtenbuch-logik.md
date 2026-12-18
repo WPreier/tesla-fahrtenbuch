@@ -15,6 +15,7 @@
 | Kontrolle | km-Stand am Beginn muss dem Ende der Vorfahrt entsprechen (Toleranz 0,5 km), sonst Lückenfahrt. |
 | Kurze Halte | Jeder Halt in P beendet die Fahrt. Halte unter 2 Minuten (Ampel in P, Rangieren) werden als Vorschlag zum Zusammenführen markiert, nie automatisch. |
 | Doppelte Nachrichten | Idempotenz über Signal-Zeitstempel und VIN; das Fahrzeug sendet unbestätigte Daten erneut. |
+| Fahrer | Fahrer = Person, die beim Fahrtbeginn beim Fahrzeug angemeldet war ([Check-in](09-anmeldung-zugriffsschutz.md#fahrer-check-in)); sonst „Fahrer offen“. |
 
 ## Lücken
 
