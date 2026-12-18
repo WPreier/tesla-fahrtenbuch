@@ -38,32 +38,42 @@ Rechte werden je Fahrzeug und Mandant vergeben. Privatfahrten sieht nur der Fahr
 
 ## Fahrer-Check-in
 
-Bei 5 Fahrzeugen, die jeder jederzeit fahren darf, weiß das Fahrzeug nicht, wer am Steuer sitzt; die Fleet API liefert dazu keine verlässliche Angabe. Deshalb meldet sich der Fahrer beim Fahrzeug an. Ohne Zuordnung gibt es weder ein korrektes Fahrtenbuch je Person noch den Sachbezug je Fahrer.
+Bei 5 Fahrzeugen, die jeder jederzeit fahren darf, weiß das Fahrzeug nicht, wer am Steuer sitzt; die Fleet API liefert dazu keine verlässliche Angabe. Festgelegt (O-27):
+
+- **Stammfahrer:** Jedes Fahrzeug ist einem Fahrer zugeordnet. Liegt keine andere Angabe vor, fährt jede Fahrt dieser Stammfahrer, und sie gilt als **privat**.
+- **Anmeldung für eine Fahrt:** Mit NFC und PIN meldet sich jeder Fahrer an jedem Fahrzeug für die nächste Fahrt an. Eine so angemeldete Fahrt gilt als **beruflich**. Nach dem Parken fällt das Fahrzeug wieder an den Stammfahrer zurück.
+- **Privatfahrten** werden genauso vollständig erfasst wie berufliche (Sachbezug ab 2027).
 
 | Weg | Ablauf | Aufwand für den Fahrer |
 |---|---|---|
-| **NFC-Aufkleber** je Fahrzeug (Mittelkonsole oder B-Säule) | Handy dranhalten → Link mit signierter Fahrzeugkennung öffnet die PWA bzw. App → mit vorhandener Sitzung sofort angemeldet | ein Antippen |
-| **Fahrzeug-Seite** `/auto` | „Wer fährt?“ → Name wählen → persönliche PIN (6 Stellen) | 3 Sekunden |
-| **App/PWA** | „Fahrzeug übernehmen“ in der Liste der freien Fahrzeuge | wenige Sekunden |
-| **Verwaltung** | Zuordnung für eine Person, z. B. bei vergessenem Handy | – |
+| **NFC-Aufkleber** je Fahrzeug (Mittelkonsole oder B-Säule) + PIN | Handy dranhalten → Link mit signierter Fahrzeugkennung öffnet die PWA bzw. App → persönliche PIN | ein Antippen, 6 Ziffern |
+| **Fahrzeug-Seite** `/auto` | „Wer fährt?“ → Name wählen → persönliche PIN | wenige Sekunden |
+| **Verwaltung** | Zuordnung auf der Fahrzeugseite, z. B. bei vergessenem Handy | – |
 | **Vorschlag aus Clockify** | laufender Timer einer Person, deren Projekt zum Fahrtziel passt | nur Vorschlag |
 
-Regeln:
+### Seiten und Rechte
 
-- Ein Check-in gilt für dieses Fahrzeug, bis sich jemand anderer anmeldet, der Fahrer sich abmeldet oder sich bei einem anderen Fahrzeug anmeldet. Eine Person ist immer nur bei einem Fahrzeug angemeldet.
-- Fahrten ohne angemeldeten Fahrer stehen als „Fahrer offen“ in der Liste der Verwaltung. Mögliche Fahrer bekommen eine Rückfrage mit Fahrzeug, Zeit und Gemeinde (keine Adresse), aber nur, wenn sie zu dieser Zeit kein anderes Fahrzeug hatten.
-- Nachträgliche Zuordnung ist ein Ereignis `FAHRER_ZUGEORDNET` mit Grund; nach 7 Tagen nur durch die Verwaltung.
-- Der NFC-Aufkleber enthält nur eine signierte Fahrzeugkennung, keine Zugangsdaten; ein kopierter Aufkleber nützt ohne angemeldetes Handy nichts.
-- Die PIN für die Fahrzeug-Seite ist je Person, wird nur als Argon2id-Hash gespeichert und nach 5 Fehlversuchen für 15 Minuten gesperrt.
+| Seite | Wer | Sieht | Darf ändern (bis zum Monatsabschluss) |
+|---|---|---|---|
+| **Fahrzeugseite** (eine je Fahrzeug) | nur Verwaltung | alle Fahrten des Fahrzeugs mit Fahrer, Stammfahrer | Fahrer einer Fahrt, Stammfahrer, Texte, Ziele, privat/beruflich, Fahrt hinzufügen, „ignorieren“ |
+| **Fahrerseite** (eine je Fahrer) | der Fahrer selbst, Verwaltung | eigene Fahrten, jeweils mit Fahrzeug | Texte, Ziele, privat/beruflich, Fahrt hinzufügen, „ignorieren“; das **Fahrzeug** einer Fahrt nicht |
+
+### Regeln
+
+- Wer ein Fahrzeug übernimmt, sieht nicht, wohin der Vorfahrer gefahren ist; die Fahrzeugseite mit dem ganzen Verlauf ist der Verwaltung vorbehalten, jeder Zugriff wird protokolliert.
+- Jede Zuordnung und jede Änderung ist ein eigenes Journal-Ereignis (`FAHRER_ZUGEORDNET`, `STAMMFAHRER_GESETZT`, `KORREKTUR`) mit Person und Zeit; das Original bleibt sichtbar. Was bis wann änderbar ist, regelt [06](06-fahrtenbuch-logik.md#korrekturen-und-monatsabschluss).
+- Hat ein Fahrer zur selben Zeit eine Fahrt mit einem anderen Fahrzeug, meldet `fb-verify` den Widerspruch, und die Fahrt geht an die Verwaltung.
+- Der NFC-Aufkleber enthält nur eine signierte Fahrzeugkennung, keine Zugangsdaten; ein kopierter Aufkleber nützt ohne PIN und angemeldetes Handy nichts.
+- Die PIN ist je Person, wird nur als Argon2id-Hash gespeichert und nach 5 Fehlversuchen für 15 Minuten gesperrt.
 
 ## Fahrzeug-Browser koppeln
 
 Der Fahrzeug-Browser hat keinen Passkey-Speicher. Deshalb:
 
-1. Im Fahrzeug `fahrtenbuch.<domain>/auto` öffnen; die Seite zeigt einen 8-stelligen Code und einen QR-Code.
+1. Im Fahrzeug `tfb.ppc.at/auto` öffnen; die Seite zeigt einen 8-stelligen Code und einen QR-Code.
 2. Am Handy (angemeldet mit Passkey) den Code bestätigen und das Fahrzeug wählen.
 3. Der Fahrzeug-Browser erhält ein Gerätezeichen, gebunden an Fahrzeug und Browser, 90 Tage gültig, jederzeit widerrufbar.
-4. Rechte des Gerätezeichens: offene Fahrten der letzten 7 Tage dieses Fahrzeugs sehen, Zweck und Kunde setzen. Keine Positionen der Vergangenheit, keine Befehle, keine anderen Fahrzeuge.
+4. Rechte des Gerätezeichens: nur die laufende bzw. zuletzt beendete Fahrt dieses Fahrzeugs sehen und für den angemeldeten Fahrer Zweck und Kunde setzen. Keine Positionen der Vergangenheit, keine Befehle, keine anderen Fahrzeuge.
 5. Die Seite ist nur im Stand bedienbar: `fb-api` prüft den aktuellen Gang aus der Telemetrie; während der Fahrt zeigt sie nur einen ruhigen Hinweis.
 6. Fahrer-Check-in auf der Seite mit persönlicher PIN ([oben](#fahrer-check-in)).
 7. Bei Fahrzeugverkauf oder Wechsel des Tesla-Kontos werden alle Gerätezeichen ungültig.

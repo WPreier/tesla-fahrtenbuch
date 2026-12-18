@@ -27,7 +27,11 @@
 | `FAHRT_BEGONNEN` | `fb-ingest` | VIN, Zeit, Position, km-Stand, Ladestand, Quelle-Signal-IDs |
 | `FAHRT_BEENDET` | `fb-ingest` | Bezug, Zeit, Position, Adresse, Geozone, km-Stand, Energie |
 | `FAHRER_ANGEMELDET` / `FAHRER_ABGEMELDET` | Fahrer, Verwaltung | Fahrzeug, Person, Quelle, Zeit |
-| `FAHRER_ZUGEORDNET` | Regel, Fahrer, Verwaltung | Fahrt, Person, Quelle (Check-in, Clockify, Nachtrag), Grund bei Nachtrag |
+| `STAMMFAHRER_GESETZT` | Verwaltung | Fahrzeug, Person, gültig ab |
+| `FAHRER_ZUGEORDNET` | Regel, Verwaltung | Fahrt, Person, Quelle (Stammfahrer, Check-in, Clockify, Nachtrag) |
+| `FAHRT_HINZUGEFUEGT` | Fahrer, Verwaltung | Fahrzeug, Fahrer, Zeit, Start, Ziel, km, Kennzeichen „manuell“ |
+| `FAHRT_IGNORIERT` / `FAHRT_WIEDER_AUFGENOMMEN` | Fahrer, Verwaltung | Fahrt, Grund |
+| `ZIEL_GEAENDERT` | Fahrer, Verwaltung | Fahrt, Name/Adresse alt und neu (Koordinaten unverändert) |
 | `LUECKE_ERKANNT` | `fb-ingest` | km-Stand vorher/nachher, Zeitraum |
 | `ZWECK_GESETZT` | Fahrer, Regel | Fahrt, Kategorie, Zweck, Kunde, Quelle (manuell, Geozone, Clockify, Navigation) |
 | `REISE_GEBILDET` | Fahrer | Fahrten, Zweck |
@@ -38,13 +42,14 @@
 | `BELEG_ZUGEORDNET` | Regel, Fahrer | Beleg, Ladevorgang bzw. Abo-Zeitraum |
 | `BEFEHL_ANGEFORDERT` / `BEFEHL_ERGEBNIS` | `fb-befehl` | Person, Befehl, Parameter, Stufe, Ergebnis |
 | `TELEMETRIE_KONFIGURIERT` | Verwaltung | Felder, Takt, Signatur |
+| `MONAT_ABGESCHLOSSEN` | Verwaltung | Monat, Anzahl Ereignisse, Monatssiegel, Zeitstempel |
 | `EXPORT_ERSTELLT` | `fb-export` | Art, Zeitraum, Hash, Signatur |
 | `STAMMDATEN_GEAENDERT` | Verwaltung | Tabelle, alt, neu |
 | `ZUGANG_GEAENDERT` | Verwaltung | Benutzer, Rolle, Passkey hinzugefügt/entfernt |
 
 ## Hash-Vertrag
 
-Grundlage ist `fb-journal` (Kopie von `ppc-journal`, [HERKUNFT](../crates/HERKUNFT.md)): kanonisches JSON nach RFC 8785, Kette und Merkle-Baum nach RFC 9162. Für das Fahrtenbuch wird der Vertrag als eigene Version `fb/1` erweitert: `hash = SHA-256(prev_hash ‖ kanon(kopf) ‖ SHA-256(nutzlast_chiffrat))`, damit der Hash das Chiffrat abdeckt ([Löschen](#löschen-trotz-unveränderlichkeit-adr-007)). Testvektoren des Ursprungs liegen in [testdaten/](../testdaten/journal-vektoren-v1.json); für `fb/1` entstehen eigene. Das unabhängige Prüfprogramm ist `fb-verify`, erweitert um die Fahrtenbuch-Regeln (lückenloser km-Stand, keine Fahrt ohne Ende, jede Fahrt mit Fahrer).
+Grundlage ist `fb-journal` (Kopie von `ppc-journal`, [HERKUNFT](../crates/HERKUNFT.md)): kanonisches JSON nach RFC 8785, Kette und Merkle-Baum nach RFC 9162. Für das Fahrtenbuch wird der Vertrag als eigene Version `fb/1` erweitert: `hash = SHA-256(prev_hash ‖ kanon(kopf) ‖ SHA-256(nutzlast_chiffrat))`, damit der Hash das Chiffrat abdeckt ([Löschen](#löschen-trotz-unveränderlichkeit-adr-007)). Testvektoren des Ursprungs liegen in [testdaten/](../testdaten/journal-vektoren-v1.json); für `fb/1` entstehen eigene. Das unabhängige Prüfprogramm ist `fb-verify`, erweitert um die Fahrtenbuch-Regeln (lückenloser km-Stand, keine Fahrt ohne Ende, jede Fahrt mit Fahrer, kein Ereignis zu einem abgeschlossenen Monat, Koordinaten nie geändert).
 
 ## Schutz in der Datenbank
 

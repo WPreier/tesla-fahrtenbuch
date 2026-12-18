@@ -21,7 +21,8 @@ Jede Entscheidung mit Kontext, Entscheidung, Folgen. Status: **angenommen** (gil
 | [ADR-015](#adr-015-web-client-in-seda-dienste-an-sedat) | Web-Client in seda, Dienste an sedat | angenommen (0.2.0) |
 | [ADR-016](#adr-016-cra-von-anfang-an) | CRA von Anfang an | angenommen (0.2.0) |
 | [ADR-017](#adr-017-zwei-standorte) | Zwei Standorte | angenommen (0.2.0) |
-| [ADR-018](#adr-018-fahrer-check-in) | Fahrer-Check-in | angenommen (0.2.0) |
+| [ADR-018](#adr-018-fahrer-check-in) | Fahrer-Check-in | angenommen (0.2.0), geändert 0.3.0 |
+| [ADR-019](#adr-019-änderbar-bis-zum-monatsabschluss) | Änderbar bis zum Monatsabschluss | angenommen (0.3.0) |
 
 ## ADR-001 Eigenbau statt Fork
 
@@ -129,5 +130,11 @@ Jede Entscheidung mit Kontext, Entscheidung, Folgen. Status: **angenommen** (gil
 ## ADR-018 Fahrer-Check-in
 
 **Kontext:** 5 Fahrzeuge, jeder darf jedes fahren; das Fahrzeug liefert keinen verlässlichen Fahrer.
-**Entscheidung:** Fahrer melden sich per NFC-Aufkleber, Fahrzeug-Seite mit PIN oder App beim Fahrzeug an; Fahrten ohne Anmeldung werden sichtbar nachgeklärt.
-**Folgen:** Fahrtenbuch und Sachbezug je Person möglich; strikte Trennung der Sicht nach Person.
+**Entscheidung (0.3.0):** Jedes Fahrzeug hat einen Stammfahrer; ohne andere Angabe fährt er, und die Fahrt gilt als privat. Mit NFC und PIN meldet sich jeder Fahrer an jedem Fahrzeug für eine Fahrt an, die dann als beruflich gilt. Die Fahrzeugseite (nur Verwaltung) zeigt und ändert die Zuordnung, die Fahrerseite zeigt das Fahrzeug nur an.
+**Folgen:** keine Fahrt ohne Fahrer; vergessene Anmeldungen werden bis zum Monatsabschluss korrigiert (ADR-019); ersetzt die Fassung 0.2.0 mit „Fahrer offen“.
+
+## ADR-019 Änderbar bis zum Monatsabschluss
+
+**Kontext:** Fahrer tragen Zweck und Einstufung oft später nach; das Finanzamt verlangt geschlossene Form und erkennbare Änderungen.
+**Entscheidung:** Texte, Ziele, privat/beruflich, neue Fahrten und „ignorieren“ sind bis zum Monatsabschluss im übernächsten Monat möglich, jeweils als neues Ereignis. Löschen und Ändern von Koordinaten, Zeiten und km-Ständen sind nie möglich. Der Abschluss versiegelt den Monat endgültig.
+**Folgen:** Korrekturprotokoll im Export; `fb-verify` lehnt Ereignisse zu abgeschlossenen Monaten ab; Anerkennung des Fensters bei KMB klären (O-14).

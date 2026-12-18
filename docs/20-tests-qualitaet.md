@@ -43,8 +43,12 @@
 | T-DSGVO-01 | Datenauskunft | vollständig, nur eigene Daten |
 | T-EXP-01 | Monatsexport | PDF/A gültig, Signatur gültig, Summen stimmen |
 | T-FAHRER-01 | Fahrer A meldet sich per NFC an, fährt, Fahrer B übernimmt dasselbe Fahrzeug | zwei Fahrten, richtig zugeordnet; B sieht A's Fahrt nicht |
-| T-FAHRER-02 | Fahrt ohne Check-in | „Fahrer offen“, Rückfrage nur an Personen ohne anderes Fahrzeug zu dieser Zeit |
-| T-FAHRER-03 | Person meldet sich bei Fahrzeug 2 an, während sie bei Fahrzeug 1 angemeldet ist | Abmeldung bei Fahrzeug 1 |
+| T-FAHRER-02 | Fahrt ohne Check-in | Stammfahrer, privat; Fahrer sieht sie auf seiner Fahrerseite |
+| T-FAHRER-03 | Fahrer hat zur selben Zeit Fahrten mit zwei Fahrzeugen | `fb-verify` meldet Widerspruch, Fahrt an die Verwaltung |
+| T-FAHRER-04 | Fahrer versucht auf der Fahrerseite das Fahrzeug einer Fahrt zu ändern | abgelehnt, protokolliert |
+| T-KORR-01 | Ziel, Text, privat/beruflich ändern, Fahrt hinzufügen, „ignorieren“ vor dem Abschluss | je ein Ereignis, Original sichtbar, Summen ohne ignorierte Fahrten |
+| T-KORR-02 | Koordinaten ändern oder Fahrt löschen | abgelehnt, auch für die Verwaltung |
+| T-ABSCHLUSS-01 | Änderung an einem abgeschlossenen Monat | abgelehnt; `fb-verify` erkennt eingeschleustes Ereignis im Journal |
 | T-TACHO-01 | Fahrtenschreiber-Export eines Monats mit Grenzübertritt | Tätigkeiten, Orte, Grenzübertritt mit Zeit und km, Signatur gültig |
 | T-UMSCHALT-01 | Ausfall Malama während einer Fahrt | Umschaltung unter 30 Minuten, keine verlorene Fahrt, Journal gegen Siegel grün |
 | T-CRA-01 | Start mit Beispiel-Geheimnis in der Konfiguration | Dienst startet nicht |

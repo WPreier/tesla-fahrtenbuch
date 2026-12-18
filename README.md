@@ -2,9 +2,11 @@
 
 Ein elektronisches Fahrtenbuch für Tesla-Fahrzeuge, das die Daten über die offizielle **Tesla Fleet API** und **Fleet Telemetry** bezieht, jede Fahrt und jeden Ladevorgang unveränderlich aufzeichnet und daraus prüffähige Unterlagen für das österreichische Finanzamt und die Steuerberatung erzeugt. Open Source unter der [Apache License 2.0](LICENSE).
 
-**Stand: Vorab-Plan, Fassung [0.2.1](VERSION) vom 18. Dezember 2026.** Eigener Code existiert noch nicht; übernommener Code aus PPCShop und ppc-sealservice liegt als Kopie bereit ([crates/HERKUNFT.md](crates/HERKUNFT.md)). Jede Änderung am Plan bekommt eine neue Versionsnummer und einen Eintrag im [CHANGELOG](CHANGELOG.md).
+**Stand: Vorab-Plan, Fassung [0.3.0](VERSION) vom 18. Dezember 2026.** Eigener Code existiert noch nicht; übernommener Code aus PPCShop und ppc-sealservice liegt als Kopie bereit ([crates/HERKUNFT.md](crates/HERKUNFT.md)). Jede Änderung am Plan bekommt eine neue Versionsnummer und einen Eintrag im [CHANGELOG](CHANGELOG.md).
 
-**Ausgangslage:** 5 Fahrzeuge im Eigentum von Wolfgang Preier, Mitarbeiter fahren mit, jeder darf jedes Fahrzeug jederzeit fahren; Betrieb an zwei Standorten (Malama und Büro). **Grundsätze:** kopieren statt einbinden, Web-Client in seda, aktive Dienste hinter sedat, Nachweise lokal, CRA von Anfang an.
+**Produkt:** PPC Fahrtenbuch – für Tesla-Fahrzeuge, unter `tfb.ppc.at`. **Hersteller:** Ing. Wolfgang Preier (Einzelunternehmen PPC, Pilgersdorf); Co-Autor: Claude (Anthropic), siehe [AUTHORS.md](AUTHORS.md).
+
+**Ausgangslage:** 5 Fahrzeuge im Betriebsvermögen des Einzelunternehmens Wolfgang Preier, Mitarbeiter fahren mit, jeder darf jedes Fahrzeug jederzeit fahren; Betrieb an zwei Standorten (Malama und Büro). **Grundsätze:** kopieren statt einbinden, Web-Client in seda, aktive Dienste hinter sedat, Nachweise lokal, CRA von Anfang an.
 
 > Dieses Projekt steht in keiner Verbindung zu Tesla, Inc. „Tesla“ ist eine Marke von Tesla, Inc. und wird hier nur beschreibend verwendet (siehe [O-01](docs/23-offene-punkte.md)).
 

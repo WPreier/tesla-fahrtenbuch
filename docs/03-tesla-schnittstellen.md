@@ -59,12 +59,12 @@ Region für Österreich: `https://fleet-api.prd.eu.vn.cloud.tesla.com`. Token-Au
 
 ## Einrichtung (einmalig)
 
-1. Tesla-Konto mit MFA, Entwicklerkonto auf developer.tesla.com, App beantragen (Zweck, Datenkategorien, Domain, Redirect-URI, Datenschutzerklärung).
+1. Tesla-Konto des Unternehmens (O-05) mit MFA, Entwicklerkonto auf developer.tesla.com, App beantragen (Zweck, Datenkategorien, Domain, Redirect-URI, Datenschutzerklärung).
 2. EC-Schlüsselpaar `prime256v1` erzeugen; der private Schlüssel bleibt offline bzw. im HSM ([10](10-sicherheit-kryptografie.md)).
-3. Öffentlichen Schlüssel veröffentlichen unter `https://<domain>/.well-known/appspecific/com.tesla.3p.public-key.pem` (über seda).
+3. Öffentlichen Schlüssel veröffentlichen unter `https://tfb.ppc.at/.well-known/appspecific/com.tesla.3p.public-key.pem` (über seda).
 4. Partner-Token erzeugen, App für die Region EU registrieren.
 5. Fleet-Telemetry-Server mit eigenem Namen aufsetzen, Zertifikatskette mit `check_server_cert.sh` prüfen.
-6. Virtuellen Schlüssel im Fahrzeug koppeln über `https://tesla.com/_ak/<domain>` (in der Tesla-App bestätigen).
+6. Virtuellen Schlüssel im Fahrzeug koppeln über `https://tesla.com/_ak/tfb.ppc.at` (in der Tesla-App bestätigen).
 7. Vehicle-Command-Proxy mit dem privaten Schlüssel starten.
 8. Telemetrie-Konfiguration über den Proxy senden, warten bis `synced = true`.
 9. Abrechnungslimit setzen.

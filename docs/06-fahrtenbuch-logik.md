@@ -1,6 +1,6 @@
 # 06 Fahrtenbuch-Logik
 
-**Kurz:** Jede Fahrt entsteht automatisch beim Parken. Der Dienst schlägt Kategorie, Zweck und Kunde vor; der Fahrer bestätigt mit einem Tipp. Was nach 7 Tagen offen ist, steht im Export als „verspätet ergänzt“.
+**Kurz:** Jede Fahrt entsteht automatisch beim Parken. Der Dienst schlägt Kategorie, Zweck und Kunde vor; der Fahrer bestätigt mit einem Tipp. Was nach 7 Tagen offen ist, steht im Export als „verspätet ergänzt“; änderbar bleibt alles bis zum Monatsabschluss im übernächsten Monat, danach ist der Monat versiegelt.
 
 ![Zustände](../diagramme/03-fahrt-zustaende.png)
 
@@ -15,7 +15,7 @@
 | Kontrolle | km-Stand am Beginn muss dem Ende der Vorfahrt entsprechen (Toleranz 0,5 km), sonst Lückenfahrt. |
 | Kurze Halte | Jeder Halt in P beendet die Fahrt. Halte unter 2 Minuten (Ampel in P, Rangieren) werden als Vorschlag zum Zusammenführen markiert, nie automatisch. |
 | Doppelte Nachrichten | Idempotenz über Signal-Zeitstempel und VIN; das Fahrzeug sendet unbestätigte Daten erneut. |
-| Fahrer | Fahrer = Person, die beim Fahrtbeginn beim Fahrzeug angemeldet war ([Check-in](09-anmeldung-zugriffsschutz.md#fahrer-check-in)); sonst „Fahrer offen“. |
+| Fahrer | Fahrer = Person, die beim Fahrtbeginn beim Fahrzeug angemeldet war ([Check-in](09-anmeldung-zugriffsschutz.md#fahrer-check-in)) und dann beruflich; sonst der Stammfahrer des Fahrzeugs und privat. |
 
 ## Lücken
 
@@ -42,11 +42,26 @@ Vorschlagsregeln, erste Treffer gewinnt; jede Quelle wird im Ereignis vermerkt:
 
 Bestätigung: Liste offener Fahrten in App, Web oder Fahrzeug-Browser; „alle Vorschläge übernehmen“ ist erlaubt, zählt aber als Bestätigung durch die angemeldete Person. Erinnerung täglich um 18 Uhr per Push und optional Mail über M-Con.
 
-## Korrekturen
+## Korrekturen und Monatsabschluss
 
-- Jede Änderung an Zweck, Kategorie, Kunde, Reise oder Lückenfahrt ist ein Ereignis `KORREKTUR` mit Grund.
-- Nach einem abgeschlossenen und exportierten Monat sind Korrekturen nur noch durch die Rolle Verwaltung möglich und erscheinen im Korrekturprotokoll des nächsten Exports.
-- Kilometerstände und Zeiten aus der Telemetrie sind nicht korrigierbar, nur kommentierbar.
+Festgelegt (O-27): Ein Monat bleibt änderbar, bis er abgeschlossen wird. Der **Monatsabschluss** für den Monat M erfolgt im übernächsten Monat M+2 (Fahrten im Jänner bis zum Abschluss im März). Bis dahin gilt:
+
+| Änderung | erlaubt | Ereignis |
+|---|---|---|
+| Texte (Zweck, Kunde, Notiz) | ja | `KORREKTUR` |
+| privat / beruflich | ja | `KORREKTUR` |
+| Ziel (Name, Adresse) | ja | `ZIEL_GEAENDERT` |
+| Fahrer einer Fahrt, Stammfahrer | nur Verwaltung (Fahrzeugseite) | `FAHRER_ZUGEORDNET`, `STAMMFAHRER_GESETZT` |
+| neue Fahrt hinzufügen (z. B. Fahrt ohne Telemetrie) | ja, gekennzeichnet als „manuell“ | `FAHRT_HINZUGEFUEGT` |
+| Fahrt als „ignorieren“ markieren (z. B. Rangieren, Werkstatt) und zurücknehmen | ja | `FAHRT_IGNORIERT` / `FAHRT_WIEDER_AUFGENOMMEN` |
+| Fahrt löschen | **nein** | – |
+| GPS-Koordinaten, Zeiten und km-Stände aus der Telemetrie | **nein**, nur kommentierbar | – |
+
+- Jede Änderung ist ein neues Ereignis mit Person, Zeit und altem Wert; das Original bleibt im Journal und im Korrekturprotokoll des Exports sichtbar.
+- „Ignoriert“ heißt: die Fahrt bleibt mit allen Daten erhalten, zählt aber nicht in Summen und Privatanteil; der Export listet sie gesondert. Lückenlose km-Stände prüft `fb-verify` weiterhin über alle Fahrten.
+- Zweck nach mehr als 7 Tagen nachgetragen: Kennzeichen „verspätet ergänzt“ im Export.
+- **Abschluss:** Die Verwaltung schließt den Monat ab (`MONAT_ABGESCHLOSSEN`). Vorher zeigt der Dienst offene Punkte (Fahrten ohne Zweck, Widersprüche, Lückenfahrten). Mit dem Abschluss werden alle Fahrten des Monats versiegelt (eigenes Monatssiegel über die Tagessiegel, Zeitstempel) und exportiert.
+- **Nach dem Abschluss** sind keine Änderungen mehr möglich, auch nicht durch die Verwaltung. Ein später entdeckter Fehler wird nur als Vermerk im nächsten offenen Monat erfasst, der auf die Fahrt verweist; der versiegelte Monat bleibt unverändert.
 
 ## Exporte
 

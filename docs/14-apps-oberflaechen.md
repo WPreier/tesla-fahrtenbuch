@@ -18,19 +18,19 @@ Die native Technik folgt der Entscheidung O-50 aus ShopPlan (SwiftUI und Jetpack
 ## Hauptseiten
 
 1. **Heute:** offene Fahrten mit Vorschlag, ein Tipp zum Bestätigen; laufender Ladevorgang; Hinweise (fehlender Beleg, Lückenfahrt).
-2. **Fahrten:** Liste mit Filter, Reise bilden, Korrektur mit Grund.
+2. **Fahrten (Fahrerseite):** eigene Fahrten mit Fahrzeug, Filter, Reise bilden, Texte, Ziel und privat/beruflich ändern, Fahrt hinzufügen oder „ignorieren“ bis zum Monatsabschluss; das Fahrzeug ist nicht änderbar.
 3. **Laden:** Ladevorgänge mit Ort, kWh, Kosten, Beleg.
 4. **Belege:** Prüfliste, Upload (auch Foto), Zuordnung.
 5. **Auswertung:** Monat, Jahr, Privatanteil, Kosten je 100 km.
 6. **Fahrzeug:** Zustand, erlaubte Befehle ([08](08-schreibzugriffe-befehle.md)).
 7. **Meine Daten:** Export, Zugriffsprotokoll, Geräte und Passkeys.
-8. **Verwaltung:** Fahrzeuge, Fahrer, Geozonen, Kunden, Tarife, Integrationen.
+8. **Verwaltung:** je Fahrzeug eine Fahrzeugseite (alle Fahrten, Fahrer und Stammfahrer änderbar bis zum Abschluss), Monatsabschluss, Fahrer, Geozonen, Kunden, Tarife, Integrationen.
 
 ## Seite im Fahrzeug
 
 | Punkt | Festlegung |
 |---|---|
-| Adresse | `fahrtenbuch.<domain>/auto`, als Lesezeichen im Fahrzeug |
+| Adresse | `tfb.ppc.at/auto`, als Lesezeichen im Fahrzeug |
 | Bedienung | nur in Parkstellung; der Server prüft den aktuellen Gang. Während der Fahrt nur „Gute Fahrt“ und nichts zum Tippen (KFG § 102 Abs. 3: Ablenkung vermeiden) |
 | Inhalt | „Letzte Fahrt nach <Ort>: Zweck?“ mit drei Vorschlägen, Kunde suchen, Privat; Ladevorgang läuft; nächster Termin aus dem Kalender mit Knopf „ans Navi“ |
 | Gestaltung | große Ziele (mindestens 64 px), hoher Kontrast, keine Animationen, Bildschirmbreite des Fahrzeugs |

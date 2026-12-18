@@ -2,6 +2,12 @@
 
 Alle Änderungen am Plan. Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen nach [Semantic Versioning](https://semver.org/lang/de/) mit der Bedeutung aus [Kapitel 00](docs/00-uebersicht.md#versionierung).
 
+## [0.3.0] – 2026-12-18
+
+- **Fahrerzuordnung neu (ADR-018):** Stammfahrer je Fahrzeug, ohne andere Angabe privat; NFC und PIN melden einen anderen Fahrer für eine Fahrt an (beruflich). Fahrzeugseite nur für die Verwaltung, Fahrerseite mit Fahrzeug nur zur Anzeige.
+- **Änderbar bis zum Monatsabschluss (ADR-019):** Texte, Ziele, privat/beruflich, neue Fahrten, „ignorieren“ bis zum Abschluss im übernächsten Monat; Löschen und Koordinaten nie; danach versiegelt. Neue Ereignisse, Tests T-KORR, T-ABSCHLUSS.
+- Erledigt: O-01 (Name, Hersteller, AUTHORS.md), O-05, O-10 (`tfb.ppc.at`), O-24, O-27. O-09: Nachweis, dass Tesla eine eigene CA annimmt; Entscheidung offen.
+
 ## [0.2.1] – 2026-12-18
 
 - O-07, O-26 und O-29 erledigt: Malama IT GmbH ist eigene Gesellschaft (AVV), kein Betriebsrat (Einzelzustimmungen nach § 10 AVRAG liegen vor), Einzelunternehmen mit allen Fahrzeugen im Betriebsvermögen (Privatanteil des Inhabers, Sachbezug der Mitarbeiter).

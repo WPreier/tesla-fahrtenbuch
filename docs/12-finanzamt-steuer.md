@@ -37,7 +37,7 @@ Pflicht: Datum, Ausgangs- und Zielpunkt, Zweck (nicht bei Privatfahrten), Kilome
 |---|---|
 | lückenlos, alle Fahrten | Telemetrie erfasst jede Fahrt; Lückenfahrten statt stiller Lücken ([06](06-fahrtenbuch-logik.md)) |
 | zeitnah | Fahrt automatisch bei Fahrtende; Zweck mit Erinnerung, nach 7 Tagen Kennzeichen „verspätet ergänzt“ |
-| geschlossene Form | Monatsabschluss mit Siegel; Export je Monat |
+| geschlossene Form | Monatsabschluss im übernächsten Monat mit Siegel, danach keine Änderung mehr; Export je Monat (Anerkennung des Fensters: O-14) |
 | nachträgliche Änderungen ausgeschlossen oder dokumentiert | Journal nur anhängen, Korrekturen mit Grund, Korrekturprotokoll im Export |
 | Änderungen erkennbar (§ 131 BAO) | Original und Korrektur bleiben sichtbar |
 | vollständige, geordnete, inhaltsgleiche Wiedergabe (§ 132 BAO) | PDF/A-3b mit eingebettetem CSV, Prüfprogramm, Formatversion |
