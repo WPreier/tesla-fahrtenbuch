@@ -2,7 +2,7 @@
 
 Ein elektronisches Fahrtenbuch für Tesla-Fahrzeuge, das die Daten über die offizielle **Tesla Fleet API** und **Fleet Telemetry** bezieht, jede Fahrt und jeden Ladevorgang unveränderlich aufzeichnet und daraus prüffähige Unterlagen für das österreichische Finanzamt und die Steuerberatung erzeugt. Open Source unter der [Apache License 2.0](LICENSE).
 
-**Stand: Vorab-Plan, Fassung [0.4.0](VERSION) vom 18. Dezember 2026.** Eigener Code existiert noch nicht; übernommener Code aus PPCShop und ppc-sealservice liegt als Kopie bereit ([crates/HERKUNFT.md](crates/HERKUNFT.md)). Jede Änderung am Plan bekommt eine neue Versionsnummer und einen Eintrag im [CHANGELOG](CHANGELOG.md).
+**Stand: Vorab-Plan, Fassung [0.4.1](VERSION) vom 18. Dezember 2026.** Eigener Code existiert noch nicht; übernommener Code aus PPCShop und ppc-sealservice liegt als Kopie bereit ([crates/HERKUNFT.md](crates/HERKUNFT.md)). Jede Änderung am Plan bekommt eine neue Versionsnummer und einen Eintrag im [CHANGELOG](CHANGELOG.md).
 
 **Produkt:** PPC Fahrtenbuch – für Tesla-Fahrzeuge, unter `tfb.ppc.at`. **Hersteller:** Ing. Wolfgang Preier (Einzelunternehmen PPC, Pilgersdorf); Co-Autor: Claude (Anthropic), siehe [AUTHORS.md](AUTHORS.md).
 

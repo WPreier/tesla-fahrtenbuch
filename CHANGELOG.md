@@ -2,6 +2,10 @@
 
 Alle Änderungen am Plan. Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen nach [Semantic Versioning](https://semver.org/lang/de/) mit der Bedeutung aus [Kapitel 00](docs/00-uebersicht.md#versionierung).
 
+## [0.4.1] – 2026-12-18
+
+- Lohnverrechnung: LV-Meldung am Monatsende, Änderungen bis zum Abschluss über individuelle Aufrollung, nicht automatisiert; Anzeige der Abweichung je Fahrer (O-16 teilweise erledigt).
+
 ## [0.4.0] – 2026-12-18
 
 - **Eigene Offline-CA (ADR-020, O-09 erledigt):** `ca.tfb.ppc.at` im Büro ohne Netz, Root auf Hardware-Schlüsseln, signiert die Serverzertifikate für die Telemetrie je Standort; neue Programme `fb-ca` und `fb-zert`, neues Kapitel 25, Risiko T14, Tests T-CA.

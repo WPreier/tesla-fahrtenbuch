@@ -1,6 +1,6 @@
 # 23 Offene Punkte
 
-Stand 0.4.0. Erledigte Punkte bleiben mit Ergebnis stehen.
+Stand 0.4.1. Erledigte Punkte bleiben mit Ergebnis stehen.
 
 | Nr. | Frage | Vorschlag | Wer | Status |
 |---|---|---|---|---|
@@ -19,7 +19,7 @@ Stand 0.4.0. Erledigte Punkte bleiben mit Ergebnis stehen.
 | O-13 | Welche Abos laufen (Premium Connectivity, FSD-Abo)? | – | Wolfgang | offen |
 | O-14 | KMB: Wird ein elektronisches Fahrtenbuch mit Journal und Korrekturprotokoll anerkannt? Genügen Ort und PLZ bei Privatfahrten? Monatsabschluss am 15. des Folgemonats ist festgelegt ([06](06-fahrtenbuch-logik.md#korrekturen-und-monatsabschluss)); KMB nur noch zur Kenntnis. | – | KMB | offen |
 | O-15 | KMB: Konten, Steuercodes, Format der BMD-Übergabe; PAdES-Siegel auf Exporten nötig? | BuErf wie ShopPlan | KMB | offen |
-| O-16 | KMB: 500-km-Regel (halber Sachbezug) ab 2027 für E-Firmenautos? Berechnung und Aufteilung des Sachbezugs bei einem Fahrzeugpool mit wechselnden Fahrern? Taggeld-Sätze | – | KMB | offen |
+| O-16 | KMB: 500-km-Regel (halber Sachbezug) ab 2027 für E-Firmenautos? Berechnung und Aufteilung des Sachbezugs bei einem Fahrzeugpool mit wechselnden Fahrern? Taggeld-Sätze | – | KMB | **teilweise erledigt 0.4.1:** LV-Meldung am Monatsende, spätere Änderungen per Aufrollung, individuell, nicht automatisiert; 500-km-Regel, Pool-Aufteilung und Taggeld offen |
 | O-17 | Clockify: Datenregion, Vertrag, Übermittlungsgrundlage | EU-Region | Wolfgang | offen |
 | O-18 | Kalender: Microsoft 365 oder CalDAV? | Microsoft 365 | Wolfgang | offen |
 | O-19 | Native Apps wann? | erst nach S4, PWA zuerst | Wolfgang | offen |

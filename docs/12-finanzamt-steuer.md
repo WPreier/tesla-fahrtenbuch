@@ -10,6 +10,7 @@ Stand der Werte: 18.12.2026.
 
 - Für den Inhaber gibt es keinen Sachbezug, sondern einen **Privatanteil** (Einzelunternehmen, O-29). Der Privatanteil des Unternehmers (Wolfgang Preier) und die Privatnutzung durch Mitarbeiter sind **getrennt** nachzuweisen; das Fahrtenbuch führt deshalb jede Fahrt mit Fahrer ([09](09-anmeldung-zugriffsschutz.md#fahrer-check-in)).
 - Ab 2027 entsteht bei privater Nutzung durch Mitarbeiter ein Sachbezug. Wie er bei einem Fahrzeugpool mit wechselnden Fahrern berechnet und aufgeteilt wird, klärt KMB (O-16); der Dienst liefert je Fahrer und Monat Privat-km, genutzte Fahrzeuge, Anschaffungskosten der Fahrzeuge und Tage mit Privatnutzung.
+- **Lohnverrechnung (festgelegt 0.4.1):** Die LV-Meldung erfolgt am Monatsende mit dem Stand des Fahrtenbuchs zu diesem Zeitpunkt. Ändert sich bis zum Monatsabschluss am 15. des Folgemonats noch etwas, wird das individuell über eine Aufrollung gelöst. Der Dienst automatisiert das nicht; er zeigt nach dem Abschluss je Fahrer die Abweichung der Privat-km zwischen Monatsende und Abschluss an.
 - Fahrten zwischen Wohnung und Arbeitsstätte von Mitarbeitern werden als eigene Kategorie geführt.
 
 ## Wofür das Fahrtenbuch gebraucht wird
