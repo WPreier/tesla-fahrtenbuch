@@ -26,6 +26,8 @@
 | `fb-ingest` | Rust | Rohsignale, Zustandsmaschine, Fahrt- und Ladeereignisse | – | intern |
 | `fb-ledger` | Rust (aus `fb-journal`, Vorlage `uebernahme/ppc-db`) | einziger Schreiber des Journals | – | intern |
 | `fb-signer` | Rust (Kopie `ppc-signer`) | signiert Siegel und Exporte in erwarteter Form | Ed25519 + ML-DSA-65 | Unix-Socket |
+| `fb-ca` | Rust, offline | Root `ca.tfb.ppc.at`, signiert Serverzertifikate für `tm.tfb.ppc.at`, Sperrliste, Ausstellungsjournal ([25](25-eigene-ca.md)) | Hardware-Schlüssel | nie, eigener Rechner ohne Netz im Büro |
+| `fb-zert` | Rust | Schlüssel und Antrag, Zertifikat prüfen und einspielen, Ablauf überwachen, Root und Sperrliste nach seda | – | lokal je Telemetrie-Server |
 | `fb-siegeldienst` | Rust (Vorlage `uebernahme/seal-api`, `fb-log`) | Tagessiegel, lokales Transparenz-Log, qualifizierter Zeitstempel (`fb-zeitstempel`) | TSA-Zugang | intern; Checkpoint öffentlich über seda |
 | `fb-fleet` | Rust | OAuth, Fahrzeugliste, Ladehistorie, Rechnungs-PDFs | Tesla-Refresh-Tokens | ausgehend zu Tesla |
 | `fb-befehl` | Rust | Fahrzeugbefehle nach Rechtestufen | – | intern zum Proxy |
@@ -49,7 +51,7 @@
 | `tfb.ppc.at/api/` | `fb-api` (127.0.0.1) | Anmeldung, Daten, Befehle; strenge Ratenbegrenzung |
 | `tfb.ppc.at/api/ereignisse` | `fb-api` | Server-Sent Events (Lagebild, Ladefortschritt) |
 | `tfb.ppc.at/hook/clockify` | `fb-integration` | Webhook, eigene Ratenbegrenzung |
-| `telemetrie.tfb.ppc.at` | fleet-telemetry | siehe nächster Abschnitt |
+| `tm.tfb.ppc.at` | fleet-telemetry | siehe nächster Abschnitt |
 
 Die Konfiguration entsteht als `deploy/sedat/fahrtenbuch.toml` und `deploy/seda/fahrtenbuch.toml` nach dem Muster in ppc-sealservice (`[[routes.hosts]]` mit `[[routes.hosts.paths]]`, Upstream nur `127.0.0.1`, Gesundheitsprüfung, Sicherheitsköpfe).
 
@@ -59,7 +61,7 @@ Die Fahrzeuge bauen eine WebSocket-Verbindung mit **Client-Zertifikat** auf; der
 
 | Weg | Was sedat können muss | Bewertung |
 |---|---|---|
-| **A** TLS-Durchleitung nach SNI für `telemetrie.tfb.ppc.at` | Weiterreichen ohne Entschlüsseln | einfach, fleet-telemetry bleibt unverändert; **Empfehlung** |
+| **A** TLS-Durchleitung nach SNI für `tm.tfb.ppc.at` | Weiterreichen ohne Entschlüsseln | einfach, fleet-telemetry bleibt unverändert; **Empfehlung** |
 | **B** Client-Zertifikat prüfen (Tesla-CA), Fahrzeug-Kennung als Kopfzeile weitergeben, WebSocket durchreichen | mTLS vom Client, WebSocket | dann eigener Empfänger in Rust statt fleet-telemetry (O-23) |
 | **C** Ausnahme: fleet-telemetry auf eigener IP oder eigenem Port ohne sedat | nichts | Übergang, bis A oder B in sedat fertig ist |
 

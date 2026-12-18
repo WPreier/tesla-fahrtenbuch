@@ -2,7 +2,7 @@
 
 Ein elektronisches Fahrtenbuch für Tesla-Fahrzeuge, das die Daten über die offizielle **Tesla Fleet API** und **Fleet Telemetry** bezieht, jede Fahrt und jeden Ladevorgang unveränderlich aufzeichnet und daraus prüffähige Unterlagen für das österreichische Finanzamt und die Steuerberatung erzeugt. Open Source unter der [Apache License 2.0](LICENSE).
 
-**Stand: Vorab-Plan, Fassung [0.3.0](VERSION) vom 18. Dezember 2026.** Eigener Code existiert noch nicht; übernommener Code aus PPCShop und ppc-sealservice liegt als Kopie bereit ([crates/HERKUNFT.md](crates/HERKUNFT.md)). Jede Änderung am Plan bekommt eine neue Versionsnummer und einen Eintrag im [CHANGELOG](CHANGELOG.md).
+**Stand: Vorab-Plan, Fassung [0.4.0](VERSION) vom 18. Dezember 2026.** Eigener Code existiert noch nicht; übernommener Code aus PPCShop und ppc-sealservice liegt als Kopie bereit ([crates/HERKUNFT.md](crates/HERKUNFT.md)). Jede Änderung am Plan bekommt eine neue Versionsnummer und einen Eintrag im [CHANGELOG](CHANGELOG.md).
 
 **Produkt:** PPC Fahrtenbuch – für Tesla-Fahrzeuge, unter `tfb.ppc.at`. **Hersteller:** Ing. Wolfgang Preier (Einzelunternehmen PPC, Pilgersdorf); Co-Autor: Claude (Anthropic), siehe [AUTHORS.md](AUTHORS.md).
 
@@ -58,12 +58,13 @@ Ein elektronisches Fahrtenbuch für Tesla-Fahrzeuge, das die Daten über die off
 | 22 | [Umsetzungsplan](docs/22-umsetzungsplan.md) | Stufen, Modulwochen, Abnahmekriterien |
 | 23 | [Offene Punkte](docs/23-offene-punkte.md) | Entscheidungen und Klärungen |
 | 24 | [Verwendete Repositories](docs/24-repositories.md) | was kopiert, was betrieben, was über Schnittstellen genutzt wird |
+| 25 | [Eigene CA für die Telemetrie](docs/25-eigene-ca.md) | `ca.tfb.ppc.at`, Programme `fb-ca` und `fb-zert`, Abläufe |
 
 Weitere Verzeichnisse:
 
 | Verzeichnis | Inhalt |
 |---|---|
-| [adr/](adr/) | Architekturentscheidungen (ADR-001 bis ADR-018) |
+| [adr/](adr/) | Architekturentscheidungen (ADR-001 bis ADR-020) |
 | [cra/](cra/) | CRA-Dossier: Risikobewertung, Anhang-I-Matrix, Schwachstellen und Meldungen, Komponenten, Supportzeitraum, technische Dokumentation, Konformitätserklärung, Nutzerinformationen |
 | [crates/](crates/) | kopierte Rust-Crates `fb-*` mit [Herkunft](crates/HERKUNFT.md) |
 | [uebernahme/](uebernahme/) | kopierte Vorlagen, die beim Einbau angepasst werden |

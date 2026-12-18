@@ -25,7 +25,7 @@
 |---|---|---|
 | 1 | Kopierte Crates `fb-*` bauen und testen, Datenbank und Migrationen (Vorlage `uebernahme/ppc-db`), Journal `fb/1` mit Verschlüsselung je Jahr, CI mit `cargo deny`, OSV und SBOM, CRA-Unterlagen erster Stand | Journal-Tests grün, erstes versiegeltes CRA-Paket |
 | 2 | `tesla-sim` (Fleet API und Telemetrie-Sender), OAuth und Token-Verwaltung in `fb-fleet` | Anmeldung am Simulator und an Tesla |
-| 3 | fleet-telemetry und Proxy aufsetzen, Schlüssel koppeln, Konfiguration, `fb-ingest` speichert Rohsignale | **echte Daten laufen ein** |
+| 3 | eigene CA mit `fb-ca` und `fb-zert` ([25](25-eigene-ca.md)), fleet-telemetry und Proxy aufsetzen, Schlüssel koppeln, Konfiguration, `fb-ingest` speichert Rohsignale | **echte Daten laufen ein** |
 | 4 | Zustandsmaschine Fahrten, Lückenfahrten, Wiedergabetests | Fahrten erkannt |
 | 5 | `fb-geo`, Geozonen, Web-Client in seda, `fb-api` hinter sedat, Passkeys, **Fahrer-Check-in**, Zweck setzen, Erinnerungen über M-Con | Alltag im Browser, jede Fahrt mit Fahrer |
 | 6 | Export Fahrtenbuch je Fahrer und Fahrzeug (PDF/A, CSV), Prüfprogramm, lokaler `fb-siegeldienst` mit Transparenz-Log und Zeitstempel | **erstes Monats-Fahrtenbuch**, Gate G1: Parallelbetrieb startet |

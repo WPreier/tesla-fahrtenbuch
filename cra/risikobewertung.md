@@ -24,6 +24,7 @@ Grundlage: Bedrohungsmodell in [Kapitel 10](../docs/10-sicherheit-kryptografie.m
 | T10 | Ransomware, Datenverlust | 2 | 5 | 10 | WORM, zwei Standorte, Wiederherstellungsprobe | 2 |
 | T11 | bösartiger Beleg | 3 | 4 | 12 | Prüfung, Sandbox ohne Netz | 3 |
 | T12 | gefälschter Webhook | 3 | 2 | 6 | Rückfrage, nur Vorschlag | 2 |
-| T13 | Fahrer falsch zugeordnet (5 Fahrzeuge, alle fahren alle) | 4 | 3 | 12 | Check-in, Vorschlag aus Clockify, offene Zuordnung sichtbar | 4 |
+| T13 | Fahrer falsch zugeordnet (5 Fahrzeuge, alle fahren alle) | 4 | 3 | 12 | Stammfahrer, Check-in, Korrektur bis zum Monatsabschluss | 4 |
+| T14 | Root-Schlüssel der eigenen CA kompromittiert, falsche Telemetrie-Gegenstelle | 2 | 5 | 10 | CA ohne Netz, Hardware-Schlüssel, Namensbeschränkung auf `tfb.ppc.at`, Ausstellungsjournal | 4 |
 
 Restrisiken über 4 werden je Release neu bewertet.

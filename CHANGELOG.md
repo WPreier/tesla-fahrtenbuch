@@ -2,6 +2,12 @@
 
 Alle Änderungen am Plan. Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen nach [Semantic Versioning](https://semver.org/lang/de/) mit der Bedeutung aus [Kapitel 00](docs/00-uebersicht.md#versionierung).
 
+## [0.4.0] – 2026-12-18
+
+- **Eigene Offline-CA (ADR-020, O-09 erledigt):** `ca.tfb.ppc.at` im Büro ohne Netz, Root auf Hardware-Schlüsseln, signiert die Serverzertifikate für die Telemetrie je Standort; neue Programme `fb-ca` und `fb-zert`, neues Kapitel 25, Risiko T14, Tests T-CA.
+- Telemetrie-Name gekürzt: `tm.tfb.ppc.at`.
+- **Monatsabschluss am 15. des Folgemonats** (ADR-019 geändert): Fahrdaten fest ab Erfassung wie bei der Registrierkasse, Zuordnung und Text bis zum Abschluss änderbar; automatischer Abschluss am 15.
+
 ## [0.3.0] – 2026-12-18
 
 - **Fahrerzuordnung neu (ADR-018):** Stammfahrer je Fahrzeug, ohne andere Angabe privat; NFC und PIN melden einen anderen Fahrer für eine Fahrt an (beruflich). Fahrzeugseite nur für die Verwaltung, Fahrerseite mit Fahrzeug nur zur Anzeige.

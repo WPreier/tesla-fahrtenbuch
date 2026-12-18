@@ -72,3 +72,7 @@ Releases sind signiert; jede Version hat SBOM und Changelog. Rückfall auf die V
 4. **Melden:** Datenpanne an die Datenschutzbehörde binnen 72 Stunden (Art. 33 DSGVO); Betroffene informieren, wenn hohes Risiko (Art. 34); bei Betriebsart C zusätzlich CRA-Meldung über ENISA ([13](13-cra-produktrecht.md)).
 5. **Wiederherstellen:** aus Sicherung; Journal gegen Siegel und Transparenz-Log prüfen.
 6. **Nachbereiten:** Bericht, Maßnahmen, Changelog.
+
+## Eigene CA im Büro
+
+Der CA-Rechner steht ohne Netzwerk verschlossen im Büro; der Ersatz-Hardware-Schlüssel liegt im Safe. Einmal im Jahr werden die Serverzertifikate beider Standorte erneuert ([25](25-eigene-ca.md#abläufe)); `fb-zert pruefen` warnt rechtzeitig. Die seda-Site `ca.tfb.ppc.at` wird wie alle statischen Sites mitgesichert.

@@ -1,6 +1,6 @@
 # 23 Offene Punkte
 
-Stand 0.3.0. Erledigte Punkte bleiben mit Ergebnis stehen.
+Stand 0.4.0. Erledigte Punkte bleiben mit Ergebnis stehen.
 
 | Nr. | Frage | Vorschlag | Wer | Status |
 |---|---|---|---|---|
@@ -12,12 +12,12 @@ Stand 0.3.0. Erledigte Punkte bleiben mit Ergebnis stehen.
 | O-06 | App-Schlüssel mit Rolle `charging_manager`/`vehicle_monitor` koppelbar? | am eigenen Fahrzeug testen | Umsetzung MW 3 | offen |
 | O-07 | Server: Büro oder Malama? Ist Malama eine eigene Gesellschaft (dann AVV)? | beide Standorte, Malama Hauptstandort | Wolfgang | **erledigt 0.2.1:** Malama IT GmbH ist eine eigene Gesellschaft (GF Wolfgang Preier, voll zeichnungsberechtigt); AVV zwischen Wolfgang Preier (Einzelunternehmen) und Malama IT GmbH erstellt Wolfgang (V-05) |
 | O-08 | ersetzt durch O-25 | – | – | ersetzt |
-| O-09 | Telemetrie-Zertifikat: eigene CA oder Let's Encrypt? | eigene CA (Root offline, Serverzertifikat davon ausgestellt; kein einzelnes selbstsigniertes Zertifikat) | Wolfgang | **Vorschlag 0.3.0:** Tesla nimmt eine eigene CA an, Nachweis in [10](10-sicherheit-kryptografie.md#zertifikate); Prüfung in MW 3 am ersten Fahrzeug, Rückfall Let's Encrypt; Entscheidung Wolfgang offen |
-| O-10 | Domain für Tesla-Registrierung | Unterdomain von ppc.at | Wolfgang | **erledigt 0.3.0:** `tfb.ppc.at`, Telemetrie `telemetrie.tfb.ppc.at` |
+| O-09 | Telemetrie-Zertifikat: eigene CA oder Let's Encrypt? | eigene CA | Wolfgang | **erledigt 0.4.0:** eigene Offline-CA `ca.tfb.ppc.at` im Büro, Programme `fb-ca` und `fb-zert` ([25](25-eigene-ca.md), ADR-020) |
+| O-10 | Domain für Tesla-Registrierung | Unterdomain von ppc.at | Wolfgang | **erledigt 0.3.0:** `tfb.ppc.at`; Telemetrie `tm.tfb.ppc.at`, CA `ca.tfb.ppc.at` (0.4.0) |
 | O-11 | Heimladen: Tesla Wall Connector, andere Wallbox mit Zähler, Steckdose? | geeichter Zähler | Wolfgang | offen |
 | O-12 | Welche Ladekarten und Fremdanbieter? | für Mail-Erkennung | Wolfgang | offen |
 | O-13 | Welche Abos laufen (Premium Connectivity, FSD-Abo)? | – | Wolfgang | offen |
-| O-14 | KMB: Wird ein elektronisches Fahrtenbuch mit Journal und Korrekturprotokoll anerkannt? Genügen Ort und PLZ bei Privatfahrten? Ist das Änderungsfenster bis zum Monatsabschluss im übernächsten Monat ([06](06-fahrtenbuch-logik.md#korrekturen-und-monatsabschluss)) noch „zeitnah“? | – | KMB | offen |
+| O-14 | KMB: Wird ein elektronisches Fahrtenbuch mit Journal und Korrekturprotokoll anerkannt? Genügen Ort und PLZ bei Privatfahrten? Monatsabschluss am 15. des Folgemonats ist festgelegt ([06](06-fahrtenbuch-logik.md#korrekturen-und-monatsabschluss)); KMB nur noch zur Kenntnis. | – | KMB | offen |
 | O-15 | KMB: Konten, Steuercodes, Format der BMD-Übergabe; PAdES-Siegel auf Exporten nötig? | BuErf wie ShopPlan | KMB | offen |
 | O-16 | KMB: 500-km-Regel (halber Sachbezug) ab 2027 für E-Firmenautos? Berechnung und Aufteilung des Sachbezugs bei einem Fahrzeugpool mit wechselnden Fahrern? Taggeld-Sätze | – | KMB | offen |
 | O-17 | Clockify: Datenregion, Vertrag, Übermittlungsgrundlage | EU-Region | Wolfgang | offen |

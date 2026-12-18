@@ -1,6 +1,6 @@
 digraph architektur {
   graph [rankdir=LR, fontname="Helvetica", fontsize=12, nodesep=0.3, ranksep=0.55, labelloc=t, newrank=true,
-         label="Architektur 0.2.0: Client in seda, Dienste hinter sedat, Nachweise lokal"];
+         label="Architektur 0.4.0: Client in seda, Dienste hinter sedat, Nachweise lokal"];
   node  [shape=box, style="rounded,filled", fillcolor="#ffffff", fontname="Helvetica", fontsize=10, color="#666666", width=1.6];
   edge  [fontname="Helvetica", fontsize=9, color="#555555"];
 
@@ -39,6 +39,7 @@ digraph architektur {
     siegel [label="fb-siegeldienst\nfb-log, Zeitstempel"];
     worm   [label="WORM (2 Standorte)"];
     export [label="fb-export\nPDF/A, BMD, Fahrtenschreiber"];
+    ca     [label="fb-ca (offline, Büro)\nca.tfb.ppc.at", fillcolor="#fff4e0", color="#cc8800"];
   }
 
   subgraph cluster_ausgaben {
@@ -76,4 +77,6 @@ digraph architektur {
   export -> kmb;
   siegel -> seda [label="Checkpoint", style=dashed, constraint=false];
   export -> seal [label="nur CRA je Release", style=dashed];
+  ca -> telemetry [label="Serverzertifikat\n(USB)", style=dotted, constraint=false];
+  ca -> seda [label="Root, Sperrliste", style=dotted, constraint=false];
 }

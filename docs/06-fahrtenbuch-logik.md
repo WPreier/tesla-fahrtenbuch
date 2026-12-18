@@ -1,6 +1,6 @@
 # 06 Fahrtenbuch-Logik
 
-**Kurz:** Jede Fahrt entsteht automatisch beim Parken. Der Dienst schlägt Kategorie, Zweck und Kunde vor; der Fahrer bestätigt mit einem Tipp. Was nach 7 Tagen offen ist, steht im Export als „verspätet ergänzt“; änderbar bleibt alles bis zum Monatsabschluss im übernächsten Monat, danach ist der Monat versiegelt.
+**Kurz:** Jede Fahrt entsteht automatisch beim Parken. Der Dienst schlägt Kategorie, Zweck und Kunde vor; der Fahrer bestätigt mit einem Tipp. Was nach 7 Tagen offen ist, steht im Export als „verspätet ergänzt“; Zuordnung und Text bleiben bis zum Monatsabschluss am 15. des Folgemonats änderbar, danach ist der Monat versiegelt.
 
 ![Zustände](../diagramme/03-fahrt-zustaende.png)
 
@@ -44,7 +44,7 @@ Bestätigung: Liste offener Fahrten in App, Web oder Fahrzeug-Browser; „alle V
 
 ## Korrekturen und Monatsabschluss
 
-Festgelegt (O-27): Ein Monat bleibt änderbar, bis er abgeschlossen wird. Der **Monatsabschluss** für den Monat M erfolgt im übernächsten Monat M+2 (Fahrten im Jänner bis zum Abschluss im März). Bis dahin gilt:
+Festgelegt (O-14, O-27): Wie bei der Registrierkasse sind die Fahrdaten selbst ab der Erfassung fest. Bis zum **Monatsabschluss am 15. des Folgemonats** (Fahrten im Jänner bis 15. Februar) lassen sich nur Zuordnung und Beschreibung ändern:
 
 | Änderung | erlaubt | Ereignis |
 |---|---|---|
@@ -60,7 +60,7 @@ Festgelegt (O-27): Ein Monat bleibt änderbar, bis er abgeschlossen wird. Der **
 - Jede Änderung ist ein neues Ereignis mit Person, Zeit und altem Wert; das Original bleibt im Journal und im Korrekturprotokoll des Exports sichtbar.
 - „Ignoriert“ heißt: die Fahrt bleibt mit allen Daten erhalten, zählt aber nicht in Summen und Privatanteil; der Export listet sie gesondert. Lückenlose km-Stände prüft `fb-verify` weiterhin über alle Fahrten.
 - Zweck nach mehr als 7 Tagen nachgetragen: Kennzeichen „verspätet ergänzt“ im Export.
-- **Abschluss:** Die Verwaltung schließt den Monat ab (`MONAT_ABGESCHLOSSEN`). Vorher zeigt der Dienst offene Punkte (Fahrten ohne Zweck, Widersprüche, Lückenfahrten). Mit dem Abschluss werden alle Fahrten des Monats versiegelt (eigenes Monatssiegel über die Tagessiegel, Zeitstempel) und exportiert.
+- **Abschluss:** Die Verwaltung schließt den Monat bis zum 15. des Folgemonats ab (`MONAT_ABGESCHLOSSEN`); ist am 15. um 24 Uhr noch nicht abgeschlossen, schließt der Dienst selbst ab, offene Punkte stehen dann als „offen bei Abschluss“ im Export. Erinnerung an die Verwaltung am 10. und 14. Vorher zeigt der Dienst offene Punkte (Fahrten ohne Zweck, Widersprüche, Lückenfahrten). Mit dem Abschluss werden alle Fahrten des Monats versiegelt (eigenes Monatssiegel über die Tagessiegel, Zeitstempel) und exportiert.
 - **Nach dem Abschluss** sind keine Änderungen mehr möglich, auch nicht durch die Verwaltung. Ein später entdeckter Fehler wird nur als Vermerk im nächsten offenen Monat erfasst, der auf die Fahrt verweist; der versiegelte Monat bleibt unverändert.
 
 ## Exporte

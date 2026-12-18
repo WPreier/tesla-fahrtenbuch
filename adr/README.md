@@ -22,7 +22,8 @@ Jede Entscheidung mit Kontext, Entscheidung, Folgen. Status: **angenommen** (gil
 | [ADR-016](#adr-016-cra-von-anfang-an) | CRA von Anfang an | angenommen (0.2.0) |
 | [ADR-017](#adr-017-zwei-standorte) | Zwei Standorte | angenommen (0.2.0) |
 | [ADR-018](#adr-018-fahrer-check-in) | Fahrer-Check-in | angenommen (0.2.0), geändert 0.3.0 |
-| [ADR-019](#adr-019-änderbar-bis-zum-monatsabschluss) | Änderbar bis zum Monatsabschluss | angenommen (0.3.0) |
+| [ADR-019](#adr-019-änderbar-bis-zum-monatsabschluss) | Änderbar bis zum Monatsabschluss | angenommen (0.3.0), geändert 0.4.0 |
+| [ADR-020](#adr-020-eigene-offline-ca-für-die-telemetrie) | Eigene Offline-CA für die Telemetrie | angenommen (0.4.0) |
 
 ## ADR-001 Eigenbau statt Fork
 
@@ -136,5 +137,11 @@ Jede Entscheidung mit Kontext, Entscheidung, Folgen. Status: **angenommen** (gil
 ## ADR-019 Änderbar bis zum Monatsabschluss
 
 **Kontext:** Fahrer tragen Zweck und Einstufung oft später nach; das Finanzamt verlangt geschlossene Form und erkennbare Änderungen.
-**Entscheidung:** Texte, Ziele, privat/beruflich, neue Fahrten und „ignorieren“ sind bis zum Monatsabschluss im übernächsten Monat möglich, jeweils als neues Ereignis. Löschen und Ändern von Koordinaten, Zeiten und km-Ständen sind nie möglich. Der Abschluss versiegelt den Monat endgültig.
-**Folgen:** Korrekturprotokoll im Export; `fb-verify` lehnt Ereignisse zu abgeschlossenen Monaten ab; Anerkennung des Fensters bei KMB klären (O-14).
+**Entscheidung:** Texte, Ziele, privat/beruflich, neue Fahrten und „ignorieren“ sind bis zum Monatsabschluss am 15. des Folgemonats möglich (0.4.0; zuvor übernächster Monat), jeweils als neues Ereignis. Löschen und Ändern von Koordinaten, Zeiten und km-Ständen sind nie möglich. Der Abschluss versiegelt den Monat endgültig.
+**Folgen:** Korrekturprotokoll im Export; `fb-verify` lehnt Ereignisse zu abgeschlossenen Monaten ab; Monatsabschluss automatisch am 15., falls die Verwaltung nicht vorher abschließt.
+
+## ADR-020 Eigene Offline-CA für die Telemetrie
+
+**Kontext:** Die Fahrzeuge vertrauen genau der Root im Feld `ca` ihrer Telemetrie-Konfiguration; öffentliche Zertifikate laufen ab 2027 nur noch 100 bzw. 64 Tage und erscheinen in Certificate-Transparency-Logs.
+**Entscheidung:** Eigene CA `ca.tfb.ppc.at`, versteckt und ohne Netz im Büro, Root-Schlüssel auf Hardware-Schlüsseln; sie signiert die Serverzertifikate für `tm.tfb.ppc.at` je Standort. Öffentlich sind nur Root, Sperrliste und Richtlinie über seda. Programme `fb-ca` (offline) und `fb-zert` (Server) im Repository.
+**Folgen:** Fahrzeugkonfiguration ändert sich nur bei neuer Root; jährliche Erneuerung per USB-Stick; ein Vorfall am Root-Schlüssel braucht eine neue Konfiguration für alle Fahrzeuge ([25](../docs/25-eigene-ca.md)).

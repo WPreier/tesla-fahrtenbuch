@@ -4,7 +4,7 @@
     "<VIN>"
   ],
   "config": {
-    "hostname": "telemetrie.tfb.ppc.at",
+    "hostname": "tm.tfb.ppc.at",
     "port": 443,
     "ca": "-----BEGIN CERTIFICATE-----\n<vollständige Kette des Server-Zertifikats>\n-----END CERTIFICATE-----\n",
     "delivery_policy": "latest",

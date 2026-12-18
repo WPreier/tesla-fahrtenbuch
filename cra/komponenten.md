@@ -6,6 +6,7 @@ Jede eingebaute Komponente wird vor der Übernahme und je Release bewertet: Herk
 |---|---|---|---|---|---|
 | `fb-journal`, `fb-siegel`, `fb-signer`, `fb-zeitstempel`, `fb-worm`, `fb-verify`, `fb-uhr`, `fb-netz` | kopierter Eigencode | PPCShop `c2865aa` | Apache-2.0 | hier, Abgleich je Quartal | eigene Tests übernehmen, SBOM |
 | `fb-log` | kopierter Eigencode | ppc-sealservice `6e3fa92` | Apache-2.0 | hier | wie oben |
+| `fb-ca`, `fb-zert` | Eigencode | dieses Repository | Apache-2.0 | hier | Tests T-CA-01..05; `rcgen` als Drittkomponente in der SBOM |
 | `fleet-telemetry` | Fremdprogramm | Tesla, GitHub | Apache-2.0 | aktiv (Tesla) | aus fixiertem Commit mit aktuellem Go bauen, OSV für Go-Module |
 | `vehicle-command` | Fremdprogramm | Tesla, GitHub | Apache-2.0 | aktiv (Tesla) | wie oben |
 | Mosquitto | Fremdprogramm | Debian-Paket | EPL-2.0/EDL-1.0 | Debian-Sicherheitsupdates | nur Loopback |

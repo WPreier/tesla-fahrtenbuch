@@ -25,7 +25,7 @@ digraph netz {
   wg [label="WireGuard + Rosenpass", shape=ellipse];
 
   internet -> sedat;
-  fahrzeuge -> sedat [label="SNI telemetrie.*"];
+  fahrzeuge -> sedat [label="SNI tm.tfb.ppc.at"];
   sedat -> tel;
   sedat -> seda;
   sedat -> dienste [label="/api"];

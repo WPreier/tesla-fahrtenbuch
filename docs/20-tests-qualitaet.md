@@ -49,6 +49,8 @@
 | T-KORR-01 | Ziel, Text, privat/beruflich ändern, Fahrt hinzufügen, „ignorieren“ vor dem Abschluss | je ein Ereignis, Original sichtbar, Summen ohne ignorierte Fahrten |
 | T-KORR-02 | Koordinaten ändern oder Fahrt löschen | abgelehnt, auch für die Verwaltung |
 | T-ABSCHLUSS-01 | Änderung an einem abgeschlossenen Monat | abgelehnt; `fb-verify` erkennt eingeschleustes Ereignis im Journal |
+| T-ABSCHLUSS-02 | Verwaltung schließt bis 15. nicht ab | Dienst schließt am 15. um 24 Uhr selbst ab, offene Punkte gekennzeichnet |
+| T-CA-01 bis T-CA-05 | eigene CA | siehe [25](25-eigene-ca.md#tests) |
 | T-TACHO-01 | Fahrtenschreiber-Export eines Monats mit Grenzübertritt | Tätigkeiten, Orte, Grenzübertritt mit Zeit und km, Signatur gültig |
 | T-UMSCHALT-01 | Ausfall Malama während einer Fahrt | Umschaltung unter 30 Minuten, keine verlorene Fahrt, Journal gegen Siegel grün |
 | T-CRA-01 | Start mit Beispiel-Geheimnis in der Konfiguration | Dienst startet nicht |
