@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ca.tfb.ppc.at – Zertifizierungsstelle des PPC Fahrtenbuchs</title>
+<link rel="stylesheet" href="/stil.css">
+</head>
+<body>
+<header>
+  <a class="marke" href="/">ca.tfb.ppc.at</a>
+  <span class="zusatz">Zertifizierungsstelle des PPC Fahrtenbuchs</span>
+</header>
+<main>
+  <h1>Zertifizierungsstelle für die Fahrzeug-Telemetrie</h1>
+  <p>Diese private Zertifizierungsstelle stellt ausschließlich die Serverzertifikate für <code>tm.tfb.ppc.at</code> aus, an den die eigenen Firmenfahrzeuge ihre Telemetrie senden. Die Stelle selbst wird ohne Netzwerkanschluss betrieben; hier liegen nur ihre öffentlichen Daten.</p>
+
+  <h2>Root-Zertifikat</h2>
+  <table>
+    <tr><th>Datei</th><td><a href="/root.pem">root.pem</a></td></tr>
+    <tr><th>SHA-256</th><td><code><!--FB-ZERT:ROOT-SHA256-->wird bei der Einrichtung eingetragen<!--/FB-ZERT--></code></td></tr>
+    <tr><th>Gültig</th><td><!--FB-ZERT:ROOT-GUELTIG-->–<!--/FB-ZERT--></td></tr>
+    <tr><th>Namensbeschränkung</th><td>nur Namen unter <code>tfb.ppc.at</code></td></tr>
+  </table>
+
+  <h2>Sperrliste</h2>
+  <p><a href="/root.crl">root.crl</a>, nächste Ausgabe spätestens <!--FB-ZERT:CRL-NAECHSTE-->–<!--/FB-ZERT-->.</p>
+
+  <h2>Richtlinie in Kürze</h2>
+  <ul>
+    <li>Ausgestellt werden nur Serverzertifikate für <code>tm.tfb.ppc.at</code>, eines je Standort, Laufzeit höchstens 13 Monate.</li>
+    <li>Root-Schlüssel ECDSA P-384 auf Hardware-Schlüsseln, Serverschlüssel ECDSA P-256, erzeugt auf dem jeweiligen Server.</li>
+    <li>Jede Ausstellung und Sperre steht in einem versiegelten Journal.</li>
+  </ul>
+  <p>Ausführlich: <a href="https://github.com/WPreier/tesla-fahrtenbuch/blob/main/docs/25-eigene-ca.md">Kapitel 25 der Projektdokumentation</a>.</p>
+</main>
+<footer>
+  <a href="https://tfb.ppc.at/impressum/">Impressum</a><a href="https://tfb.ppc.at/datenschutz/">Datenschutz</a>
+</footer>
+</body>
+</html>

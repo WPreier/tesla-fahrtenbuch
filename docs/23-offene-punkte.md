@@ -1,6 +1,6 @@
 # 23 Offene Punkte
 
-Stand 0.4.1. Erledigte Punkte bleiben mit Ergebnis stehen.
+Stand 0.5.0. Erledigte Punkte bleiben mit Ergebnis stehen.
 
 | Nr. | Frage | Vorschlag | Wer | Status |
 |---|---|---|---|---|
@@ -28,7 +28,7 @@ Stand 0.4.1. Erledigte Punkte bleiben mit Ergebnis stehen.
 | O-22 | Qualifizierter Zeitstempel: welcher Anbieter, Kosten? | eigener TSA-Vertrag, `fb-zeitstempel` | Wolfgang | offen |
 | O-23 | Eigener Rust-Empfänger für Telemetrie statt Teslas Go-Programm? | frühestens nach einem Jahr stabilen Protokolls | später | offen |
 | O-24 | Repository bleibt öffentlich? | ja, enthält keine Geheimnisse und keine internen Adressen | Wolfgang | **erledigt 0.3.0:** öffentlich |
-| O-25 | Telemetrie über sedat: TLS-Durchleitung nach SNI (Weg A) oder Client-Zertifikat plus WebSocket (Weg B) in sedat ergänzen? | Weg A in sedat; bis dahin Weg C | Wolfgang (sedat) | offen; Auftrag an sedat formuliert (siehe [04](04-architektur.md#telemetrie-und-sedat)) |
+| O-25 | Telemetrie über sedat: TLS-Durchleitung nach SNI (Weg A) oder Client-Zertifikat plus WebSocket (Weg B) in sedat ergänzen? | Weg A in sedat; bis dahin Weg C | Wolfgang (sedat) | **erledigt 0.5.0:** Weg A in sedat 0.3.2 (`[[passthrough]]`, Roadmap P18); Eintrag für `tm.tfb.ppc.at` in [deploy/sedat/tfb.toml](../deploy/sedat/tfb.toml) |
 | O-26 | Gibt es einen Betriebsrat? | bestimmt Betriebsvereinbarung oder Einzelzustimmung | Wolfgang | **erledigt 0.2.1:** kein Betriebsrat; Zustimmung aller Fahrer nach § 10 AVRAG liegt vor, Privatfahrten werden mit aufgezeichnet |
 | O-27 | Fahrer-Check-in: NFC-Aufkleber in allen 5 Fahrzeugen? | ja, plus PIN auf der Fahrzeug-Seite | Wolfgang | **erledigt 0.3.0:** jedes Fahrzeug hat einen Stammfahrer; ohne andere Angabe fährt er; NFC und PIN melden einen anderen Fahrer für eine Fahrt an und kennzeichnen sie als beruflich ([09](09-anmeldung-zugriffsschutz.md#fahrer-check-in), [06](06-fahrtenbuch-logik.md#korrekturen-und-monatsabschluss)) |
 | O-28 | Fahrtenschreiber-Export: gibt es ein Auswerteprogramm, das Fremddaten im Anhang-IC-Aufbau einliest? | JSON/CSV/PDF zuerst | Umsetzung S4 | offen |

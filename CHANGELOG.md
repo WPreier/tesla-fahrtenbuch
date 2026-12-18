@@ -2,6 +2,12 @@
 
 Alle Änderungen am Plan. Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen nach [Semantic Versioning](https://semver.org/lang/de/) mit der Bedeutung aus [Kapitel 00](docs/00-uebersicht.md#versionierung).
 
+## [0.5.0] – 2026-12-18
+
+- **Inbetriebnahme Teil 1** in `deploy/`: DNS-Einträge mit CAA (keine öffentliche CA für `tm.tfb.ppc.at`), Ausschnitte für seda und sedat, Erzeugung des App-Schlüssels, Texte für den Antrag auf developer.tesla.com, Abrechnungslimit, Registrierung für die Region EU.
+- Statische Seiten in `site/`: `tfb.ppc.at` mit Startseite, Impressum und Datenschutzerklärung; `ca.tfb.ppc.at` als öffentliche Seite der eigenen CA.
+- O-25 erledigt: SNI-Durchleitung ist in sedat 0.3.2 umgesetzt.
+
 ## [0.4.1] – 2026-12-18
 
 - Lohnverrechnung: LV-Meldung am Monatsende, Änderungen bis zum Abschluss über individuelle Aufrollung, nicht automatisiert; Anzeige der Abweichung je Fahrer (O-16 teilweise erledigt).

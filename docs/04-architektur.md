@@ -65,7 +65,7 @@ Die Fahrzeuge bauen eine WebSocket-Verbindung mit **Client-Zertifikat** auf; der
 | **B** Client-Zertifikat prüfen (Tesla-CA), Fahrzeug-Kennung als Kopfzeile weitergeben, WebSocket durchreichen | mTLS vom Client, WebSocket | dann eigener Empfänger in Rust statt fleet-telemetry (O-23) |
 | **C** Ausnahme: fleet-telemetry auf eigener IP oder eigenem Port ohne sedat | nichts | Übergang, bis A oder B in sedat fertig ist |
 
-**Auftrag an sedat (Weg A), Stand 0.2.1.** sedat 0.3.1 terminiert TLS in `src/tls/mod.rs` und behandelt `Upgrade` als Hop-by-Hop-Kopf (`src/proxy/forward.rs`), WebSocket geht also heute nicht durch. Gebraucht wird:
+**Umgesetzt in sedat 0.3.2 (Roadmap P18), Stand 0.5.0.** Ursprünglicher Auftrag (Weg A): sedat 0.3.1 terminiert TLS in `src/tls/mod.rs` und behandelt `Upgrade` als Hop-by-Hop-Kopf (`src/proxy/forward.rs`), WebSocket geht also heute nicht durch. Gebraucht wird:
 
 1. Neue Konfiguration `[[passthrough]]` mit exaktem SNI-Namen und Upstream `127.0.0.1:<port>`; ClientHello vor rustls lesen, SNI auswerten, bei Treffer die rohe TCP-Verbindung samt gelesener Bytes an den Upstream weiterreichen.
 2. Kein ACME, keine Sicherheitsköpfe, keine HTTP-Regeln für diesen Namen; Ratenbegrenzung, Allow-/Denylist, IP-Sperren, Verbindungs- und Leerlaufgrenzen und Audit (Verbindung auf, zu, Bytes) gelten weiter.

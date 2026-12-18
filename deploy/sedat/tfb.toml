@@ -1,0 +1,29 @@
+# Ausschnitt für die sedat-Konfiguration bei Malama (sedat ab 0.3.2).
+# In die bestehende sedat.toml übernehmen.
+
+# [acme] – die bestehende Liste um diese zwei Namen ergänzen.
+# tm.tfb.ppc.at gehört NICHT hierher: dort terminiert fleet-telemetry selbst
+# mit dem Zertifikat der eigenen CA (docs/25-eigene-ca.md).
+#   domains = [ …, "tfb.ppc.at", "ca.tfb.ppc.at" ]
+
+[[routes.hosts]]
+host = "tfb.ppc.at"
+[[routes.hosts.paths]]
+prefix = "/"
+upstream = "http://127.0.0.1:8031"      # seda, Site tfb
+# ab Modulwoche 5 zusätzlich:
+# [[routes.hosts.paths]]
+# prefix = "/api"
+# upstream = "http://127.0.0.1:8040"    # fb-api
+
+[[routes.hosts]]
+host = "ca.tfb.ppc.at"
+[[routes.hosts.paths]]
+prefix = "/"
+upstream = "http://127.0.0.1:8032"      # seda, Site tfbca
+
+# Telemetrie der Fahrzeuge: unverändert durchreichen (O-25, ab Modulwoche 3,
+# sobald fleet-telemetry läuft).
+# [[passthrough]]
+# sni = "tm.tfb.ppc.at"
+# upstream = "127.0.0.1:4443"

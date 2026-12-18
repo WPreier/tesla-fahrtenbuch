@@ -8,15 +8,15 @@
 
 | Kennung | Aufgabe | Wer |
 |---|---|---|
-| V-01 | Tesla-Entwicklerkonto, App beantragen (Zweck, Scopes, Domain, Datenschutzerklärung) | Wolfgang |
-| V-02 | Domain und Namen festlegen (O-01), öffentlicher Schlüssel unter `/.well-known/` | Wolfgang |
+| V-01 | Tesla-Entwicklerkonto, App beantragen (Zweck, Scopes, Domain, Datenschutzerklärung); Anleitung und Texte in [deploy/README.md](../deploy/README.md) | Wolfgang |
+| V-02 | DNS für `tfb.ppc.at`, `ca.tfb.ppc.at`, `tm.tfb.ppc.at`; Site in seda mit Impressum, Datenschutz und öffentlichem Schlüssel unter `/.well-known/` ([deploy/](../deploy/README.md)) | Wolfgang |
 | V-03 | Fragen an KMB (O-14 bis O-16) | Wolfgang, KMB |
 | V-04 | Mitarbeiter fahren: Einzelzustimmungen liegen vor (kein Betriebsrat, O-26 erledigt); DSFA **vor** Inbetriebnahme fertigstellen | Wolfgang |
 | V-05 | Zwei Standorte vorbereiten: Malama und Büro, WireGuard dazwischen; AVV Wolfgang Preier (Einzelunternehmen) – Malama IT GmbH abschließen | Wolfgang |
 | V-06 | Heimladen messen: Wallbox/Zähler klären (O-11) | Wolfgang |
 | V-07 | Abrechnungslimit bei Tesla setzen | Wolfgang |
 | V-08 | Postfach für Belege anlegen | Wolfgang |
-| V-09 | sedat: TLS-Durchleitung nach SNI für die Telemetrie (O-25, Weg A) | Wolfgang (sedat) |
+| V-09 | sedat: TLS-Durchleitung nach SNI für die Telemetrie (O-25, Weg A) – **erledigt** in sedat 0.3.2 | Wolfgang (sedat) |
 | V-10 | 5 NFC-Aufkleber beschaffen, PIN-Verteilung an die Fahrer planen | Wolfgang |
 
 ## Stufe 1: Fahrtenbuch (6 Modulwochen)

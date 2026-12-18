@@ -1,0 +1,18 @@
+; Einträge für die Zone ppc.at (Platzhalter in spitzen Klammern ersetzen).
+; Alle drei Namen zeigen auf sedat bei Malama.
+
+tfb.ppc.at.        3600  IN  A      <Malama-IPv4>
+tfb.ppc.at.        3600  IN  AAAA   <Malama-IPv6>
+ca.tfb.ppc.at.     3600  IN  A      <Malama-IPv4>
+ca.tfb.ppc.at.     3600  IN  AAAA   <Malama-IPv6>
+tm.tfb.ppc.at.     300   IN  A      <Malama-IPv4>
+tm.tfb.ppc.at.     300   IN  AAAA   <Malama-IPv6>
+
+; CAA: Web-Namen nur von Let's Encrypt; für tm.tfb.ppc.at darf keine
+; öffentliche CA ausstellen (dort gilt nur die eigene CA, ADR-020).
+tfb.ppc.at.        3600  IN  CAA    0 issue "letsencrypt.org"
+tfb.ppc.at.        3600  IN  CAA    0 issuewild ";"
+tm.tfb.ppc.at.     3600  IN  CAA    0 issue ";"
+
+; Kurze TTL für tm.tfb.ppc.at, damit die Umschaltung aufs Büro (docs/21)
+; schnell greift; bei Bedarf auch für tfb.ppc.at auf 300 senken.

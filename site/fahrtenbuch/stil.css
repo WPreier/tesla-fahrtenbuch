@@ -1,0 +1,37 @@
+/* PPC Fahrtenbuch – gemeinsamer Stil der statischen Seiten (kein JavaScript, keine externen Quellen) */
+:root {
+  --text: #1d2430;
+  --leise: #5b6676;
+  --linie: #dfe4ea;
+  --flaeche: #f6f8fa;
+  --akzent: #2f5d8a;
+  --breite: 46rem;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --text: #e6eaef; --leise: #a3adba; --linie: #333b46; --flaeche: #1b2028; --akzent: #8fb6dd; }
+  body { background: #12161c; }
+}
+* { box-sizing: border-box; }
+html { font-size: 106%; }
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  line-height: 1.6;
+  color: var(--text);
+}
+header, main, footer { max-width: var(--breite); margin: 0 auto; padding: 0 1.25rem; }
+header { padding-top: 2.5rem; padding-bottom: 1rem; border-bottom: 1px solid var(--linie); }
+header .marke { font-weight: 650; font-size: 1.15rem; letter-spacing: .01em; color: var(--text); text-decoration: none; }
+header .zusatz { display: block; color: var(--leise); font-size: .9rem; }
+main { padding-top: 1.5rem; padding-bottom: 3rem; }
+h1 { font-size: 1.7rem; line-height: 1.25; margin: .5rem 0 1rem; }
+h2 { font-size: 1.15rem; margin: 2rem 0 .5rem; }
+p, ul, table { margin: 0 0 1rem; }
+a { color: var(--akzent); }
+table { border-collapse: collapse; width: 100%; font-size: .95rem; }
+th, td { text-align: left; vertical-align: top; padding: .45rem .6rem; border-bottom: 1px solid var(--linie); }
+th { background: var(--flaeche); font-weight: 600; }
+.hinweis { background: var(--flaeche); border-left: 3px solid var(--akzent); padding: .75rem 1rem; }
+code { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: .9em; overflow-wrap: anywhere; }
+footer { border-top: 1px solid var(--linie); padding-top: 1rem; padding-bottom: 2.5rem; color: var(--leise); font-size: .9rem; }
+footer a { margin-right: 1rem; }
