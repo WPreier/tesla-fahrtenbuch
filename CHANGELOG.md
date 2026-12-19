@@ -2,6 +2,20 @@
 
 Alle Änderungen am Plan. Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen nach [Semantic Versioning](https://semver.org/lang/de/) mit der Bedeutung aus [Kapitel 00](docs/00-uebersicht.md#versionierung).
 
+## Versionen und Commits
+
+Jede Fassung ist ein Commit auf `main`. Tags `vX.Y.Z` werden auf diese Commits gesetzt.
+
+| Fassung | Commit | Inhalt |
+|---|---|---|
+| 0.5.0 | `5e0f0a1` | Inbetriebnahme Teil 1: Website, App-Schlüssel, Tesla-Antrag |
+| 0.4.1 | `86651ef` | Sachbezug per Aufrollung |
+| 0.4.0 | `206c1a5` | eigene Offline-CA, `tm.tfb.ppc.at`, Monatsabschluss am 15. |
+| 0.3.0 | `be03932` | Stammfahrer, Änderungen bis zum Monatsabschluss, Domain |
+| 0.2.1 | `f77a1ea` | Malama, Betriebsrat, Rechtsform, Auftrag an sedat |
+| 0.2.0 | `5242a63` | Code kopiert statt eingebunden, CRA von Anfang an |
+| 0.1.0 | `982aebf` | Vorab-Plan |
+
 ## [0.5.0] – 2026-12-18
 
 - **Inbetriebnahme Teil 1** in `deploy/`: DNS-Einträge mit CAA (keine öffentliche CA für `tm.tfb.ppc.at`), Ausschnitte für seda und sedat, Erzeugung des App-Schlüssels, Texte für den Antrag auf developer.tesla.com, Abrechnungslimit, Registrierung für die Region EU.
