@@ -23,6 +23,7 @@ Jede Fassung ist ein Commit auf `main`. Tags `vX.Y.Z` werden auf diese Commits g
 - Neu: `fb-site` erzeugt `site/` aus `texte/`; `fb-texte` liefert die Meldungen von `fb-verify` und `fb-signer` auf Deutsch und Englisch (`FB_LANG=en`).
 - Betreiberangaben für Impressum und Datenschutz stehen nur noch in `texte/angaben.json`.
 - Englische Projektübersicht [README.en.md](README.en.md).
+- `Cargo.lock` eingecheckt, damit jeder Bau dieselben Abhängigkeiten verwendet.
 - Behoben: Die Tests von `fb-journal` und `fb-verify` ließen sich nicht übersetzen, weil der Pfad zu den Testvektoren noch auf PPCShop zeigte; breite Tabellen ragten am Handy über den Rand.
 
 ## [0.5.0] – 2026-12-18
