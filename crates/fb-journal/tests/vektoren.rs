@@ -6,7 +6,7 @@ use fb_journal::kette::{self, BruchArt, Gespeichert};
 use fb_journal::vektoren::{self, Vektordatei, hex32};
 
 fn laden() -> Vektordatei {
-    let text = include_str!("../../../journal/vektoren-v1.json");
+    let text = include_str!("../../../testdaten/journal-vektoren-v1.json");
     serde_json::from_str(text).expect("Vektordatei lesbar")
 }
 

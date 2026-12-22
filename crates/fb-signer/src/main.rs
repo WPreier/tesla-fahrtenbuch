@@ -7,6 +7,7 @@
 //! fb-signer geheimnis
 //!     neues Client-Geheimnis (32 Bytes, hex) für clients.json und die App-VM
 //! ```
+//! Sprache der Meldungen: `FB_LANG=en` oder nach `LANG` (Kapitel 26).
 //! Zwecke: journal, seitenmanifest, buerf, release.
 
 use std::io::Read;
@@ -14,8 +15,10 @@ use std::process::ExitCode;
 
 use fb_siegel::{Schluesselpaar, Siegelkoerper, Zweck};
 use fb_signer::Signierer;
+use fb_texte::text;
 
 fn main() -> ExitCode {
+    fb_texte::aus_umgebung();
     let a: Vec<String> = std::env::args().skip(1).collect();
     let ergebnis = match a.iter().map(String::as_str).collect::<Vec<_>>().as_slice() {
         ["--version"] => {
@@ -28,7 +31,7 @@ fn main() -> ExitCode {
             dienst(adresse, clients, ordner, geheim)
         }
         ["geheimnis"] => geheimnis(),
-        _ => Err("Aufruf: fb-signer schluessel-erzeugen <id> <zweck> <ordner> | siegeln <geheim.json> <zustandsordner> | dienst <adresse> <clients.json> <zustandsordner> <geheim.json>... | geheimnis".into()),
+        _ => Err(text("signer.aufruf", &[])),
     };
     match ergebnis {
         Ok(()) => ExitCode::SUCCESS,
@@ -41,18 +44,21 @@ fn main() -> ExitCode {
 
 fn erzeugen(id: &str, zweck: &str, ordner: &str) -> Result<(), String> {
     let zweck: Zweck = serde_json::from_value(serde_json::Value::String(zweck.into()))
-        .map_err(|_| format!("unbekannter Zweck {zweck}"))?;
+        .map_err(|_| text("signer.zweck", &[("zweck", &zweck)]))?;
     let paar = Schluesselpaar::erzeugen(id, zweck)?;
     let dir = std::path::Path::new(ordner);
     std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
     let geheim = dir.join(format!("{id}.geheim.json"));
     if geheim.exists() {
-        return Err(format!("{} gibt es schon", geheim.display()));
+        return Err(text("signer.gibt_es", &[("datei", &geheim.display())]));
     }
     schreiben_0600(&geheim, paar.als_json_geheim().as_bytes())?;
     let oeff = serde_json::to_string_pretty(&paar.oeffentlich()?).map_err(|e| e.to_string())?;
     std::fs::write(dir.join(format!("{id}.oeffentlich.json")), oeff).map_err(|e| e.to_string())?;
-    eprintln!("Schlüssel {id} angelegt in {ordner}");
+    eprintln!(
+        "{}",
+        text("signer.angelegt", &[("id", &id), ("ordner", &ordner)])
+    );
     Ok(())
 }
 
@@ -75,8 +81,8 @@ fn schreiben_0600(p: &std::path::Path, b: &[u8]) -> Result<(), String> {
 }
 
 fn siegeln(geheim: &str, ordner: &str) -> Result<(), String> {
-    let text = std::fs::read_to_string(geheim).map_err(|e| format!("{geheim}: {e}"))?;
-    let paar = Schluesselpaar::aus_json(&text)?;
+    let inhalt = std::fs::read_to_string(geheim).map_err(|e| format!("{geheim}: {e}"))?;
+    let paar = Schluesselpaar::aus_json(&inhalt)?;
     let mut ein = String::new();
     std::io::stdin()
         .read_to_string(&mut ein)
@@ -108,8 +114,14 @@ fn dienst(adresse: &str, clients: &str, ordner: &str, geheim: &[&str]) -> Result
     }
     let d = fb_signer::dienst::Dienst::neu(signierer, clients)?;
     eprintln!(
-        "fb-signer {} lauscht auf {adresse}",
-        env!("CARGO_PKG_VERSION")
+        "{}",
+        text(
+            "signer.lauscht",
+            &[
+                ("version", &env!("CARGO_PKG_VERSION")),
+                ("adresse", &adresse)
+            ]
+        )
     );
     d.laufen(adresse)
 }

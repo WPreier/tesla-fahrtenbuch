@@ -24,6 +24,7 @@ Jede Entscheidung mit Kontext, Entscheidung, Folgen. Status: **angenommen** (gil
 | [ADR-018](#adr-018-fahrer-check-in) | Fahrer-Check-in | angenommen (0.2.0), geändert 0.3.0 |
 | [ADR-019](#adr-019-änderbar-bis-zum-monatsabschluss) | Änderbar bis zum Monatsabschluss | angenommen (0.3.0), geändert 0.4.0 |
 | [ADR-020](#adr-020-eigene-offline-ca-für-die-telemetrie) | Eigene Offline-CA für die Telemetrie | angenommen (0.4.0) |
+| [ADR-021](#adr-021-mehrsprachige-oberflächen) | Mehrsprachige Oberflächen | angenommen (0.5.1) |
 
 ## ADR-001 Eigenbau statt Fork
 
@@ -145,3 +146,9 @@ Jede Entscheidung mit Kontext, Entscheidung, Folgen. Status: **angenommen** (gil
 **Kontext:** Die Fahrzeuge vertrauen genau der Root im Feld `ca` ihrer Telemetrie-Konfiguration; öffentliche Zertifikate laufen ab 2027 nur noch 100 bzw. 64 Tage und erscheinen in Certificate-Transparency-Logs.
 **Entscheidung:** Eigene CA `ca.tfb.ppc.at`, versteckt und ohne Netz im Büro, Root-Schlüssel auf Hardware-Schlüsseln; sie signiert die Serverzertifikate für `tm.tfb.ppc.at` je Standort. Öffentlich sind nur Root, Sperrliste und Richtlinie über seda. Programme `fb-ca` (offline) und `fb-zert` (Server) im Repository.
 **Folgen:** Fahrzeugkonfiguration ändert sich nur bei neuer Root; jährliche Erneuerung per USB-Stick; ein Vorfall am Root-Schlüssel braucht eine neue Konfiguration für alle Fahrzeuge ([25](../docs/25-eigene-ca.md)).
+
+## ADR-021 Mehrsprachige Oberflächen
+
+**Kontext:** Alle Oberflächen sollen auf Deutsch und Englisch vorliegen und auf die übrigen großen EU-Sprachen vorbereitet sein. seda liefert nur Dateien aus, die Seiten kommen ohne JavaScript aus, und Python ist ausgeschlossen (N-09).
+**Entscheidung (0.5.1):** Texte liegen je Sprache als JSON in `texte/`, getrennt vom Aufbau. `fb-site` (Rust) erzeugt daraus alle Seiten vorab; `fb-texte` liefert die Meldungen der Programme. Deutsch ist maßgeblich und behält seine Adressen, Englisch ist der Ersatz für fehlende Übersetzungen, immer für den ganzen Seiteninhalt.
+**Folgen:** `site/` wird nicht mehr von Hand geändert; Betreiberangaben stehen nur noch in `texte/angaben.json`; jede Textänderung braucht einen Neubau, den ein Test erzwingt. Details in [Kapitel 26](../docs/26-sprachen.md).

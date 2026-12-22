@@ -52,6 +52,10 @@ Der Fahrzeug-Browser ist Chromium-basiert und wird mit Software-Updates laufend 
 
 Regeln: keine Analyse-SDKs, keine Werbe-ID, Push ohne Personendaten, Daten nur im Schlüsselbund bzw. Keystore, Kontolöschung in der App, Datenschutzangaben in den Stores, Domain-Verknüpfung für Passkeys über `apple-app-site-association` und `assetlinks.json`.
 
+## Sprachen
+
+Web-Client, Fahrzeug-Seite und Apps verwenden die Sprachliste aus [texte/sprachen.json](../texte/sprachen.json) und legen ihre Texte wie die Website in `texte/` ab, nie im Programmcode. Deutsch und Englisch sind Pflicht für jedes Release; fehlt ein Text in einer anderen Sprache, erscheint Englisch. Nach der Anmeldung gilt die Sprache aus dem Benutzerprofil, davor die Browsersprache. Exporte für Finanzamt und KMB bleiben deutsch. Details in [Kapitel 26](26-sprachen.md).
+
 ## Barrierefreiheit
 
 WCAG 2.2 AA: Tastaturbedienung, Kontrast, Beschriftungen, keine Information nur über Farbe, Prüfung mit axe-core in der CI ([20](20-tests-qualitaet.md)).

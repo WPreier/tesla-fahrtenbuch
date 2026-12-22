@@ -8,6 +8,7 @@ Jede Fassung ist ein Commit auf `main`. Tags `vX.Y.Z` werden auf diese Commits g
 
 | Fassung | Commit | Inhalt |
 |---|---|---|
+| 0.5.1 | siehe Tag | Oberflächen auf Englisch und in 20 weiteren EU-Sprachen |
 | 0.5.0 | `5e0f0a1` | Inbetriebnahme Teil 1: Website, App-Schlüssel, Tesla-Antrag |
 | 0.4.1 | `86651ef` | Sachbezug per Aufrollung |
 | 0.4.0 | `206c1a5` | eigene Offline-CA, `tm.tfb.ppc.at`, Monatsabschluss am 15. |
@@ -15,6 +16,14 @@ Jede Fassung ist ein Commit auf `main`. Tags `vX.Y.Z` werden auf diese Commits g
 | 0.2.1 | `f77a1ea` | Malama, Betriebsrat, Rechtsform, Auftrag an sedat |
 | 0.2.0 | `5242a63` | Code kopiert statt eingebunden, CRA von Anfang an |
 | 0.1.0 | `982aebf` | Vorab-Plan |
+
+## [0.5.1] – 2026-12-22
+
+- **Mehrsprachige Oberflächen (ADR-021, Kapitel 26):** `tfb.ppc.at` und `ca.tfb.ppc.at` vollständig auf Deutsch und Englisch, dazu Startseite, Impressum und CA-Seite in 20 weiteren EU-Sprachen; die Datenschutzerklärung zeigt dort vorerst die englische Übersetzung. Sprachauswahl auf jeder Seite, `hreflang`-Verweise, deutsche Adressen unverändert.
+- Neu: `fb-site` erzeugt `site/` aus `texte/`; `fb-texte` liefert die Meldungen von `fb-verify` und `fb-signer` auf Deutsch und Englisch (`FB_LANG=en`).
+- Betreiberangaben für Impressum und Datenschutz stehen nur noch in `texte/angaben.json`.
+- Englische Projektübersicht [README.en.md](README.en.md).
+- Behoben: Die Tests von `fb-journal` und `fb-verify` ließen sich nicht übersetzen, weil der Pfad zu den Testvektoren noch auf PPCShop zeigte; breite Tabellen ragten am Handy über den Rand.
 
 ## [0.5.0] – 2026-12-18
 

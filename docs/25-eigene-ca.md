@@ -62,7 +62,7 @@ Jede Aktion ist ein Eintrag im Ausstellungsjournal (Hash-Kette aus `fb-journal`)
 
 | Schritt | Programm |
 |---|---|
-| Root-Zertifikat, Sperrliste, Fingerabdrücke und Richtlinie in die seda-Site von `ca.tfb.ppc.at` schreiben | `fb-zert veroeffentlichen <paket>` |
+| Root-Zertifikat, Sperrliste, Fingerabdrücke und Richtlinie in die seda-Site von `ca.tfb.ppc.at` schreiben | `fb-zert veroeffentlichen <paket>`; füllt die Stellen `<!--FB-ZERT:…-->` in **jeder** Sprachfassung (`index.html` und `*/index.html`, [26](26-sprachen.md)) |
 | Root in die Telemetrie-Konfiguration der Fahrzeuge eintragen und auf `synced: true` warten | `fb-fleet telemetrie-konfiguration` (nur beim ersten Mal, bei neuer Root oder neuem Fahrzeug) |
 | Ereignis `TELEMETRIE_KONFIGURIERT` mit Root-Fingerabdruck ins Journal | `fb-fleet` |
 

@@ -66,7 +66,7 @@ impl Schluesselpaar {
     /// Erzeugt ein neues Paar aus dem Zufallsgenerator von AWS-LC.
     pub fn erzeugen(id: &str, zweck: Zweck) -> Result<Self, String> {
         if id.is_empty() || !id.chars().all(|c| c.is_ascii_alphanumeric() || c == '-') {
-            return Err("Schlüssel-ID: nur Buchstaben, Ziffern und Bindestrich".into());
+            return Err(fb_texte::text("siegel.id", &[]));
         }
         let mut ed_seed = [0u8; 32];
         let mut ml_seed = [0u8; 32];
@@ -88,7 +88,7 @@ impl Schluesselpaar {
             hex::decode(s)
                 .map_err(|e| e.to_string())?
                 .try_into()
-                .map_err(|_| "Seed muss 32 Bytes haben".to_string())
+                .map_err(|_| fb_texte::text("siegel.seed", &[]))
         };
         let p = Self {
             id: d.id,

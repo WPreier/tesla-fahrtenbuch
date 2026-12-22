@@ -44,7 +44,7 @@ Jede Anforderung hat eine Kennung, eine Stufe ([00](00-uebersicht.md#stufen)) un
 | N-05 | Verfügbarkeit des Empfangs: 99 % im Monat; Ausfälle puffert das Fahrzeug | Probe |
 | N-06 | Datenhaltung in der EU, eigene Server oder Malama | Betrieb |
 | N-07 | Keine Fremddienste für Adressen, Karten, Analyse | Prüfung der Abhängigkeiten |
-| N-08 | Sprache Deutsch, Oberfläche barrierearm nach WCAG 2.2 AA | Prüfung mit axe-core |
+| N-08 | Oberflächen auf Deutsch (maßgeblich) und Englisch, vorbereitet für 20 weitere EU-Sprachen ([26](26-sprachen.md)); barrierearm nach WCAG 2.2 AA | Tests T-SPR, Prüfung mit axe-core |
 | N-09 | Rust für eigene Dienste, JavaScript nur im Browser, kein Python und kein PHP | Code-Review |
 | N-10 | Wiederherstellung aus Sicherung in unter 4 Stunden, Datenverlust höchstens 5 Minuten | Wiederherstellungsprobe |
 | N-11 | Aufbewahrung 7 Jahre lesbar und prüfbar, auch nach Wechsel der Software | Archivformat PDF/A, CSV, JSON |
