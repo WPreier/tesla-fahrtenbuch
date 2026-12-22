@@ -8,7 +8,7 @@ Jede Fassung ist ein Commit auf `main`. Tags `vX.Y.Z` werden auf diese Commits g
 
 | Fassung | Commit | Inhalt |
 |---|---|---|
-| 0.5.1 | siehe Tag | Oberflächen auf Englisch und in 20 weiteren EU-Sprachen |
+| 0.5.1 | `c5a38f7` | Oberflächen auf Englisch und in 20 weiteren EU-Sprachen |
 | 0.5.0 | `5e0f0a1` | Inbetriebnahme Teil 1: Website, App-Schlüssel, Tesla-Antrag |
 | 0.4.1 | `86651ef` | Sachbezug per Aufrollung |
 | 0.4.0 | `206c1a5` | eigene Offline-CA, `tm.tfb.ppc.at`, Monatsabschluss am 15. |
