@@ -1,0 +1,77 @@
+{
+  "kennung": "T-FAHRT-03",
+  "beschreibung": "Tiefgarage 3 Stunden ohne Netz, Puffer durch Neustart verloren: dazwischen 6,2 km ohne Aufzeichnung.",
+  "start": "2026-11-16T07:00:00+01:00",
+  "fahrzeuge": [
+    {
+      "vin": "XP7YGTEST00000001",
+      "name": "Testwagen 1",
+      "km_stand_m": 43123400,
+      "ladestand_e2": 8000,
+      "ort": {
+        "lat_e6": 47355300,
+        "lon_e6": 16351200
+      },
+      "zuhause": {
+        "lat_e6": 47355300,
+        "lon_e6": 16351200
+      },
+      "firma": {
+        "lat_e6": 47284500,
+        "lon_e6": 16206700
+      },
+      "ablauf": [
+        {
+          "tun": "parken",
+          "sekunden": 60
+        },
+        {
+          "tun": "fahren",
+          "nach": {
+            "lat_e6": 48210000,
+            "lon_e6": 16363400
+          },
+          "meter": 110000,
+          "kmh": 100
+        },
+        {
+          "tun": "parken",
+          "sekunden": 1200
+        },
+        {
+          "tun": "fahren",
+          "nach": {
+            "lat_e6": 47811900,
+            "lon_e6": 16241300
+          },
+          "meter": 6200,
+          "kmh": 40
+        },
+        {
+          "tun": "parken",
+          "sekunden": 9500
+        },
+        {
+          "tun": "fahren",
+          "nach": {
+            "lat_e6": 47355300,
+            "lon_e6": 16351200
+          },
+          "meter": 60000,
+          "kmh": 80
+        },
+        {
+          "tun": "parken",
+          "sekunden": 300
+        }
+      ],
+      "funkloecher": [
+        {
+          "ab_s": 4100,
+          "dauer_s": 10800,
+          "neustart": true
+        }
+      ]
+    }
+  ]
+}

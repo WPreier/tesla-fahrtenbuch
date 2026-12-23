@@ -1,0 +1,57 @@
+{
+  "kennung": "T-FAHRT-04",
+  "beschreibung": "Ampel: 40 Sekunden in P ergeben zwei Fahrten.",
+  "start": "2026-11-16T07:00:00+01:00",
+  "fahrzeuge": [
+    {
+      "vin": "XP7YGTEST00000001",
+      "name": "Testwagen 1",
+      "km_stand_m": 43123400,
+      "ladestand_e2": 8000,
+      "ort": {
+        "lat_e6": 47355300,
+        "lon_e6": 16351200
+      },
+      "zuhause": {
+        "lat_e6": 47355300,
+        "lon_e6": 16351200
+      },
+      "firma": {
+        "lat_e6": 47284500,
+        "lon_e6": 16206700
+      },
+      "ablauf": [
+        {
+          "tun": "parken",
+          "sekunden": 60
+        },
+        {
+          "tun": "fahren",
+          "nach": {
+            "lat_e6": 47290100,
+            "lon_e6": 16202000
+          },
+          "meter": 9000,
+          "kmh": 50
+        },
+        {
+          "tun": "parken",
+          "sekunden": 40
+        },
+        {
+          "tun": "fahren",
+          "nach": {
+            "lat_e6": 47284500,
+            "lon_e6": 16206700
+          },
+          "meter": 9400,
+          "kmh": 50
+        },
+        {
+          "tun": "parken",
+          "sekunden": 600
+        }
+      ]
+    }
+  ]
+}

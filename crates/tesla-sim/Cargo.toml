@@ -1,0 +1,28 @@
+[package]
+name = "tesla-sim"
+description = "Simulator für Fleet API und Fleet Telemetry mit simulierter Zeit (docs/20). Nur für Tests."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+publish = false
+
+[dependencies]
+fb-uhr.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+jiff = { workspace = true, features = ["serde"] }
+uuid.workspace = true
+prost.workspace = true
+flatbuffers.workspace = true
+tungstenite.workspace = true
+rustls.workspace = true
+rcgen.workspace = true
+tiny_http.workspace = true
+
+[dev-dependencies]
+ureq.workspace = true
+
+[lints]
+workspace = true

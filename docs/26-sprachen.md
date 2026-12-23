@@ -28,12 +28,12 @@ Zahlen: [Liste der Sprachen Europas nach Sprecherzahl](https://en.wikipedia.org/
 | `tfb.ppc.at` Startseite, Impressum | vollständig | vollständig |
 | `ca.tfb.ppc.at` | vollständig | vollständig |
 | `tfb.ppc.at` Datenschutzerklärung | vollständig | Rahmen und Hinweis übersetzt, Inhalt auf Englisch mit Verweis auf die deutsche Fassung |
-| Meldungen von `fb-verify` und `fb-signer` | vollständig | Englisch |
+| Meldungen von `fb-verify`, `fb-signer` und `fb-ledger` | vollständig | Englisch |
 | Web-Client, Fahrzeug-Seite, Apps ([14](14-apps-oberflaechen.md)) | gibt es noch nicht; sie verwenden von Anfang an dieselbe Sprachliste und dieselbe Ablage | wie links |
 
 Die Übersetzungen hat Claude erstellt. Sie sind **nicht von Muttersprachlern oder juristisch geprüft**. Deshalb steht auf jedem übersetzten Rechtstext, dass die deutsche Fassung maßgeblich ist, und deshalb ist die Datenschutzerklärung nur auf Deutsch und Englisch ausformuliert.
 
-Deutsch bleiben: die Projektdokumentation in `docs/`, `adr/`, `cra/`, die Vorlagen in `vorlagen/`, Namen im Quelltext sowie alles, was andere Programme lesen (JSON-Felder, Befehlsnamen, Protokolldateien, Anmeldefehler des Signierdienstes).
+Deutsch bleiben: die Projektdokumentation in `docs/`, `adr/`, `cra/`, die Vorlagen in `vorlagen/`, Namen im Quelltext sowie alles, was andere Programme lesen (JSON-Felder, Befehlsnamen, Protokolldateien, Anmeldefehler des Signierdienstes) und `tesla-sim`, das nur in der Entwicklung läuft.
 
 ## Ablage
 

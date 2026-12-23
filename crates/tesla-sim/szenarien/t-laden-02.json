@@ -1,0 +1,51 @@
+{
+  "kennung": "T-LADEN-02",
+  "beschreibung": "Gratis-Sitzung am Supercharger: keine Rechnung, kein Fehler.",
+  "start": "2026-11-16T07:00:00+01:00",
+  "fahrzeuge": [
+    {
+      "vin": "XP7YGTEST00000001",
+      "name": "Testwagen 1",
+      "km_stand_m": 43123400,
+      "ladestand_e2": 4000,
+      "ort": {
+        "lat_e6": 47355300,
+        "lon_e6": 16351200
+      },
+      "zuhause": {
+        "lat_e6": 47355300,
+        "lon_e6": 16351200
+      },
+      "firma": {
+        "lat_e6": 47284500,
+        "lon_e6": 16206700
+      },
+      "ablauf": [
+        {
+          "tun": "parken",
+          "sekunden": 60
+        },
+        {
+          "tun": "fahren",
+          "nach": {
+            "lat_e6": 47811900,
+            "lon_e6": 16241300
+          },
+          "meter": 62000,
+          "kmh": 90
+        },
+        {
+          "tun": "laden",
+          "ladeart": "supercharger",
+          "watt": 100000,
+          "wh": 25000,
+          "ort_name": "Wiener Neustadt, Austria"
+        },
+        {
+          "tun": "parken",
+          "sekunden": 600
+        }
+      ]
+    }
+  ]
+}

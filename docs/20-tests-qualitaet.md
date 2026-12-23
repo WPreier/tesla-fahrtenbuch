@@ -9,13 +9,33 @@
 | Einheit | Zustandsmaschine, Hash-Kette, Rechnungserkennung, Rechtestufen | `cargo test`, `proptest` |
 | Eigenschaften | „km-Stand nie rückwärts“, „jede Fahrt hat ein Ende“, „Journal-Neuaufbau ergibt dieselben Sichten“ | `proptest` |
 | Wiedergabe | echte Rohsignale einer Woche (anonymisiert) erneut einspielen, Ergebnis gegen Erwartung | eigener Player, Testuhr `fb-uhr` |
-| Simulator | `tesla-sim`: Fleet API (OAuth, Ladehistorie, Rechnungen, Befehle mit Limits und Fehlern) und Telemetrie-Sender mit mTLS | Rust, Muster ShopTest |
-| Datenbank | Trigger, Rollen, Event-Trigger, Migration vor/zurück | testcontainers mit PostgreSQL |
+| Simulator | `tesla-sim`: Fleet API (OAuth, Ladehistorie, Rechnungen, Befehle mit Limits und Fehlern) und Telemetrie-Sender mit mTLS | [tesla-sim](../crates/tesla-sim/README.md) (seit 0.6.0), geprüft gegen Teslas `fleet-telemetry` |
+| Datenbank | Trigger, Rollen, Event-Trigger, Migration vor/zurück | Wegwerf-Cluster über `FB_TEST_DATABASE_URL`, in der CI Pflicht |
 | Oberfläche | Hauptabläufe, Fahrzeug-Seite, Barrierefreiheit | Playwright, axe-core |
 | Sicherheit | Anmeldung, Rechte, Befehlsstufen, CSRF, Header | eigene Angriffsproben, OWASP ZAP |
 | Fuzzing | Protobuf-Decoder, PDF-Prüfung, CSV/BMD, IMAP, Clockify-Webhook | `cargo-fuzz` |
 | Export | Fahrtenbuch-PDF und CSV gegen Goldene Dateien, PDF/A-Prüfung mit veraPDF | Golden Tests |
 | Last | 10 Fahrzeuge × 1 Jahr Signale in 1 Stunde einspielen | `goose` |
+
+## Prüfung bei jeder Änderung
+
+Die CI ([pruefung.yml](../.github/workflows/pruefung.yml)) läuft bei jedem Pull Request, nach jeder Übernahme in `main` und jeden Montag:
+
+| Lauf | Inhalt |
+|---|---|
+| Tests | Format, Clippy ohne Warnungen, alle Tests mit PostgreSQL und Teslas `fleet-telemetry`, Abgleich von `site/` mit den Texten |
+| Bau unter Windows | der ganze Workspace lässt sich übersetzen; Tests laufen dort nicht |
+| Lizenzen, Schwachstellen, SBOM | `cargo deny`, OSV, Stückliste als Artefakt `sbom` |
+
+Übernommen wird nur, wenn alle drei grün sind. Am eigenen Rechner:
+
+```sh
+export FB_TEST_DATABASE_URL="host=/pfad/zum/socket user=postgres"   # Wegwerf-Cluster
+export FLEET_TELEMETRY_BIN=/pfad/fleet-telemetry                    # siehe crates/tesla-sim/README.md
+cargo test --workspace --locked
+```
+
+Ohne diese Variablen werden die betroffenen Tests übersprungen; ohne Datenbank gilt das nur außerhalb der CI.
 
 ## Pflichtszenarien
 

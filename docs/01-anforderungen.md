@@ -39,7 +39,7 @@ Jede Anforderung hat eine Kennung, eine Stufe ([00](00-uebersicht.md#stufen)) un
 |---|---|---|
 | N-01 | Unveränderlichkeit: UPDATE und DELETE im Journal scheitern auch für Administratoren | Test T-JOU-01 |
 | N-02 | Nachweisbarkeit: jeder Export prüfbar gegen Journal und öffentliches Siegel | Prüfprogramm |
-| N-03 | Vollständigkeit: kein Verlust bei Funkloch bis 40 Minuten; darüber Lückenfahrt | Wiedergabetest |
+| N-03 | Vollständigkeit: kein Verlust bei Funkloch bis 40 Minuten; danach, solange der Puffer reicht ([03](03-tesla-schnittstellen.md#fleet-telemetry)), sonst Lückenfahrt | Wiedergabetest |
 | N-04 | Kosten: Tesla-Gebühren je Fahrzeug unter dem monatlichen Rabatt | Monatsbericht |
 | N-05 | Verfügbarkeit des Empfangs: 99 % im Monat; Ausfälle puffert das Fahrzeug | Probe |
 | N-06 | Datenhaltung in der EU, eigene Server oder Malama | Betrieb |

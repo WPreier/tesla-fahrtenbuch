@@ -11,4 +11,4 @@
 | 5 | angewandte Normen und Spezifikationen | OWASP ASVS 5.0 Stufe 2; RFC 8785, 9162, 3161; FIPS 204; harmonisierte Normen zum CRA, sobald veröffentlicht |
 | 6 | Prüfberichte | je Release unter `cra/berichte/<version>/` |
 | 7 | EU-Konformitätserklärung | [konformitaetserklaerung-entwurf.md](konformitaetserklaerung-entwurf.md) |
-| 8 | SBOM (auf Verlangen der Marktüberwachung) | je Release |
+| 8 | SBOM (auf Verlangen der Marktüberwachung) | je Release; schon jetzt CycloneDX aus jedem CI-Lauf (Artefakt `sbom`) |

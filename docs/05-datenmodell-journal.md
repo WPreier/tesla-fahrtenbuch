@@ -46,16 +46,27 @@
 | `EXPORT_ERSTELLT` | `fb-export` | Art, Zeitraum, Hash, Signatur |
 | `STAMMDATEN_GEAENDERT` | Verwaltung | Tabelle, alt, neu |
 | `ZUGANG_GEAENDERT` | Verwaltung | Benutzer, Rolle, Passkey hinzugefügt/entfernt |
+| `VERMERK` | Verwaltung | Bezug, Text; die einzige Art, die sich auf einen abgeschlossenen Monat beziehen darf |
+| `SCHLUESSEL_VERNICHTET` | Verwaltung nach Fristende | Mandant, Jahr, Grund |
 
 ## Hash-Vertrag
 
-Grundlage ist `fb-journal` (Kopie von `ppc-journal`, [HERKUNFT](../crates/HERKUNFT.md)): kanonisches JSON nach RFC 8785, Kette und Merkle-Baum nach RFC 9162. Für das Fahrtenbuch wird der Vertrag als eigene Version `fb/1` erweitert: `hash = SHA-256(prev_hash ‖ kanon(kopf) ‖ SHA-256(nutzlast_chiffrat))`, damit der Hash das Chiffrat abdeckt ([Löschen](#löschen-trotz-unveränderlichkeit-adr-007)). Testvektoren des Ursprungs liegen in [testdaten/](../testdaten/journal-vektoren-v1.json); für `fb/1` entstehen eigene. Das unabhängige Prüfprogramm ist `fb-verify`, erweitert um die Fahrtenbuch-Regeln (lückenloser km-Stand, keine Fahrt ohne Ende, jede Fahrt mit Fahrer, kein Ereignis zu einem abgeschlossenen Monat, Koordinaten nie geändert).
+Grundlage ist `fb-journal` (Kopie von `ppc-journal`, [HERKUNFT](../crates/HERKUNFT.md)): kanonisches JSON nach RFC 8785, Kette und Merkle-Baum nach RFC 9162. Für das Fahrtenbuch wird der Vertrag als eigene Version `fb/1` erweitert: `hash = SHA-256(prev_hash ‖ kanon(kopf) ‖ SHA-256(nutzlast_chiffrat))`, damit der Hash das Chiffrat abdeckt ([Löschen](#löschen-trotz-unveränderlichkeit-adr-007)). Testvektoren: [fb/1](../testdaten/journal-vektoren-fb1.json), dazu die des [Ursprungs](../testdaten/journal-vektoren-v1.json).
+
+| Teil | Festlegung in `fb/1` |
+|---|---|
+| Kopf | `belege`, `bezug`, `event_id`, `mandant`, `monat`, `schema`, `seq`, `typ`, `v`, `zeit_us`. **Keine Personendaten:** Person, Fahrzeug und Ort stehen nur im verschlüsselten Inhalt |
+| Chiffrat | 24 Byte Nonce ‖ XChaCha20-Poly1305 ‖ Prüfwert; als Zusatzdaten sind `bezug`, `event_id`, `mandant`, `monat`, `schema`, `typ` und `v` gebunden, damit kein Inhalt unter einen anderen Kopf geschoben werden kann |
+| Datenschlüssel | je Mandant und Jahr (aus `monat`), mit dem Hauptschlüssel verschlüsselt in `journal.jahresschluessel` |
+| Zahlen | nur ganze Zahlen (Meter, Wattstunden, Cent); Gleitkomma wird abgelehnt |
+
+Das unabhängige Prüfprogramm ist `fb-verify`. Es prüft heute Kette, doppelte Ereignisse, Bezüge und dass nichts zu einem abgeschlossenen Monat dazukommt; mit der Fahrterkennung kommen die übrigen Fahrtenbuch-Regeln dazu (lückenloser km-Stand, keine Fahrt ohne Ende, jede Fahrt mit Fahrer, kein Ereignis zu einem abgeschlossenen Monat, Koordinaten nie geändert).
 
 ## Schutz in der Datenbank
 
 Wie in ShopPlan Kap. 06 auf PostgreSQL getestet:
 
-- Rollen: `fb_ledger` (nur INSERT ins Journal), `fb_core` (lesen), `fb_verify` (lesen), `fb_migrate` (Eigentümer, ohne Login).
+- Rollen: `fb_ledger` (darf nur die Funktion `journal.buchen` aufrufen, kein direktes INSERT), `fb_core` (lesen), `fb_verify` (lesen), `fb_migrate` (Eigentümer, ohne Login).
 - Trigger verhindern UPDATE, DELETE und TRUNCATE auch für Superuser.
 - Event-Trigger blockieren DDL und DROP im Schema `journal`, außer mit gesetztem Migrations-Schalter.
 - Bekannte Grenze: Ein Superuser kann das Schutz-Schema selbst entfernen. Das fällt über das nächste Siegel und das öffentliche Transparenz-Log auf.
@@ -68,6 +79,8 @@ Das Journal darf nie geändert werden, personenbezogene Daten müssen nach Ablau
 2. Der Hash deckt das Chiffrat ab, nicht den Klartext. Die Kette bleibt also prüfbar, auch wenn der Klartext nicht mehr lesbar ist.
 3. Die Datenschlüssel liegen verschlüsselt unter einem Hauptschlüssel im TPM bzw. HSM.
 4. Nach Ende der Frist (7 Jahre ab Ende des Kalenderjahres, länger bei offenem Verfahren) wird der Jahresschlüssel vernichtet; das ist selbst ein Journal-Ereignis.
+   Die Datenbank lehnt das vor Ablauf der 7 Jahre ab.
+   **Sicherungen beachten:** Ein vernichteter Schlüssel steckt noch in älteren Sicherungen und bis zum nächsten `VACUUM` in den Datenbankdateien. Endgültig gelöscht ist erst, wenn auch die letzte Sicherung mit diesem Schlüssel abgelaufen ist; die Aufbewahrung von pgBackRest muss deshalb begrenzt sein.
 5. Exporte im WORM-Speicher haben dieselbe Frist als Object-Lock-Dauer und laufen danach ab.
 
 ## Siegel und Datenschutz

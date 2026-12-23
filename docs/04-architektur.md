@@ -24,7 +24,7 @@
 | `vehicle-command`-Proxy | Go (Tesla) | Befehle und Telemetrie-Konfiguration signieren | App-Schlüssel `prime256v1` | nur `fb-befehl` |
 | Mosquitto | C | lokaler Bus zwischen Empfänger und `fb-ingest` | Passwort je Teilnehmer | nur Loopback |
 | `fb-ingest` | Rust | Rohsignale, Zustandsmaschine, Fahrt- und Ladeereignisse | – | intern |
-| `fb-ledger` | Rust (aus `fb-journal`, Vorlage `uebernahme/ppc-db`) | einziger Schreiber des Journals | – | intern |
+| `fb-ledger` | Rust (aus `fb-journal` und `ppc-db`), **fertig seit 0.6.0** | einziger Schreiber des Journals | – | intern |
 | `fb-signer` | Rust (Kopie `ppc-signer`) | signiert Siegel und Exporte in erwarteter Form | Ed25519 + ML-DSA-65 | Unix-Socket |
 | `fb-ca` | Rust, offline | Root `ca.tfb.ppc.at`, signiert Serverzertifikate für `tm.tfb.ppc.at`, Sperrliste, Ausstellungsjournal ([25](25-eigene-ca.md)) | Hardware-Schlüssel | nie, eigener Rechner ohne Netz im Büro |
 | `fb-zert` | Rust | Schlüssel und Antrag, Zertifikat prüfen und einspielen, Ablauf überwachen, Root und Sperrliste nach seda | – | lokal je Telemetrie-Server |

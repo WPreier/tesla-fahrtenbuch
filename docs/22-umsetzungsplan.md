@@ -23,8 +23,8 @@
 
 | MW | Inhalt | Ergebnis |
 |---|---|---|
-| 1 | Kopierte Crates `fb-*` bauen und testen, Datenbank und Migrationen (Vorlage `uebernahme/ppc-db`), Journal `fb/1` mit Verschlüsselung je Jahr, CI mit `cargo deny`, OSV und SBOM, CRA-Unterlagen erster Stand | Journal-Tests grün, erstes versiegeltes CRA-Paket |
-| 2 | `tesla-sim` (Fleet API und Telemetrie-Sender), OAuth und Token-Verwaltung in `fb-fleet` | Anmeldung am Simulator und an Tesla |
+| 1 | Kopierte Crates `fb-*` bauen und testen, Datenbank und Migrationen (aus `ppc-db`), Journal `fb/1` mit Verschlüsselung je Jahr, CI mit `cargo deny`, OSV und SBOM, CRA-Unterlagen erster Stand | Journal-Tests grün **(erledigt mit 0.6.0)**, erstes versiegeltes CRA-Paket (offen) |
+| 2 | `tesla-sim` (Fleet API und Telemetrie-Sender), OAuth und Token-Verwaltung in `fb-fleet` | Simulator **erledigt mit 0.6.0**; Anmeldung am Simulator und an Tesla offen |
 | 3 | eigene CA mit `fb-ca` und `fb-zert` ([25](25-eigene-ca.md)), fleet-telemetry und Proxy aufsetzen, Schlüssel koppeln, Konfiguration, `fb-ingest` speichert Rohsignale | **echte Daten laufen ein** |
 | 4 | Zustandsmaschine Fahrten, Lückenfahrten, Wiedergabetests | Fahrten erkannt |
 | 5 | `fb-geo`, Geozonen, Web-Client in seda, `fb-api` hinter sedat, Passkeys, **Fahrer-Check-in**, Zweck setzen, Erinnerungen über M-Con | Alltag im Browser, jede Fahrt mit Fahrer |

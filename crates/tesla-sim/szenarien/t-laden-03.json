@@ -1,0 +1,51 @@
+{
+  "kennung": "T-LADEN-03",
+  "beschreibung": "Heimladen: Fahrzeug und Wallbox melden denselben Ladevorgang, 33 kWh aus dem Netz.",
+  "start": "2026-11-16T07:00:00+01:00",
+  "fahrzeuge": [
+    {
+      "vin": "XP7YGTEST00000001",
+      "name": "Testwagen 1",
+      "km_stand_m": 43123400,
+      "ladestand_e2": 3000,
+      "ort": {
+        "lat_e6": 47284500,
+        "lon_e6": 16206700
+      },
+      "zuhause": {
+        "lat_e6": 47355300,
+        "lon_e6": 16351200
+      },
+      "firma": {
+        "lat_e6": 47284500,
+        "lon_e6": 16206700
+      },
+      "ablauf": [
+        {
+          "tun": "parken",
+          "sekunden": 60
+        },
+        {
+          "tun": "fahren",
+          "nach": {
+            "lat_e6": 47355300,
+            "lon_e6": 16351200
+          },
+          "meter": 18400,
+          "kmh": 60
+        },
+        {
+          "tun": "laden",
+          "ladeart": "wallbox",
+          "watt": 11000,
+          "wh": 33000,
+          "ort_name": "Zuhause"
+        },
+        {
+          "tun": "parken",
+          "sekunden": 600
+        }
+      ]
+    }
+  ]
+}

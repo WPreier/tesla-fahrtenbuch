@@ -63,7 +63,7 @@ Details und Modulwochen in [22](22-umsetzungsplan.md).
 | **Plan** (dieses Repository, Datei `VERSION`) | `MAJOR.MINOR.PATCH` | PATCH = Korrekturen und Klarstellungen; MINOR = neue Kapitel, Entscheidungen, Anforderungen; MAJOR = freigegebener Plan. **1.0.0** = Freigabe zur Umsetzung. |
 | **Software** (später, je Programm) | SemVer, Tag `vX.Y.Z` | MINOR = neue Funktion, PATCH = Fehlerbehebung; Release-Klassen wie in ShopPlan Kap. 36 (berührter Bereich bestimmt die Pflichttests) |
 | **Formate** | eigene Versionsnummer im Datensatz | Journal-Ereignis `v1`, Siegel `v1`, Export `fahrtenbuch/1`, API `/v1/` – nie stillschweigend ändern, neue Version parallel |
-| **Datenbankschema** | fortlaufende Migrationen mit Rückwärtsskript | Vorlage in `uebernahme/ppc-db` |
+| **Datenbankschema** | fortlaufende Migrationen mit Rückwärtsskript | `migrationen/`, ausgeführt von `fb-ledger migrieren` |
 
 Jede Änderung: neue Nummer in `VERSION`, Eintrag im [CHANGELOG](../CHANGELOG.md), Commit mit dieser Nummer. Entscheidungen bekommen eine ADR in [adr/](../adr/), offene Fragen eine Kennung `O-xx` in [23](23-offene-punkte.md).
 

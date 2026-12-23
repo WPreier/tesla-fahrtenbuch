@@ -18,9 +18,9 @@ Alle Ursprünge stehen unter Apache-2.0 mit demselben Urheber (Wolfgang Preier, 
 | `fb-netz` | PPCShop `crates/ppc-netz` | wie oben | TLS 1.3 mit X25519MLKEM768 für ausgehende Verbindungen |
 | `fb-log` | ppc-sealservice `crates/seal-log` | Commit `6e3fa92`, 18.12.2026, Version 0.3.0 | **lokales** Transparenz-Log (RFC 9162, C2SP tlog-tiles und tlog-checkpoint) für die Tageswurzeln des Fahrtenbuchs |
 
-Änderungen bei der Übernahme: Paketnamen `ppc-*` → `fb-*`, Rust-Pfade `ppc_*` → `fb_*`, `seal-log` → `fb-log`, Beschreibung um die Herkunft ergänzt. Sonst unverändert. Seit 0.5.1 kommen die Meldungen von `fb-verify`, `fb-siegel` und `fb-signer` aus `fb-texte` (deutscher Wortlaut unverändert, [Kapitel 26](../docs/26-sprachen.md)), und die Tests von `fb-journal` und `fb-verify` lesen die Vektoren aus `testdaten/`. Eigene Crates ohne Ursprung: `fb-site`, `fb-texte`. Testvektoren des Journals liegen in [testdaten/journal-vektoren-v1.json](../testdaten/journal-vektoren-v1.json).
+Änderungen bei der Übernahme: Paketnamen `ppc-*` → `fb-*`, Rust-Pfade `ppc_*` → `fb_*`, `seal-log` → `fb-log`, Beschreibung um die Herkunft ergänzt. Sonst unverändert. Seit 0.5.1 kommen die Meldungen von `fb-verify`, `fb-siegel` und `fb-signer` aus `fb-texte` (deutscher Wortlaut unverändert, [Kapitel 26](../docs/26-sprachen.md)), und die Tests von `fb-journal` und `fb-verify` lesen die Vektoren aus `testdaten/`. Eigene Crates ohne Ursprung: `fb-site`, `fb-texte`, `tesla-sim`. `fb-ledger` ist aus Teilen von `ppc-db` entstanden (Commit `c2865aa`). Testvektoren des Journals liegen in [testdaten/journal-vektoren-v1.json](../testdaten/journal-vektoren-v1.json).
 
-**Bauen:** In der Planungsumgebung gab es keinen Zugriff auf crates.io; geprüft ist nur, dass die Manifeste gültig sind (`cargo metadata`). Erster Schritt in Modulwoche 1: `cargo build`, `cargo test`, `cargo deny check`.
+**Bauen:** Seit 0.6.0 baut und testet die CI den ganzen Workspace bei jeder Änderung, mit `cargo deny`, OSV und SBOM ([pruefung.yml](../.github/workflows/pruefung.yml)).
 
 ## Vorlagen zum Anpassen (nicht im Workspace)
 
@@ -29,7 +29,7 @@ Unter [uebernahme/](../uebernahme/) liegen Dateien, die in ihrem Ursprung an Sho
 | Ordner | Ursprung | Dateien | Wird zu |
 |---|---|---|---|
 | `ppc-admin` | PPCShop `crates/ppc-admin/src` | `webauthn.rs`, `cbor.rs`, `b64.rs`, `stufe.rs` | Passkey-Anmeldung und Stufen in `fb-api` (MW 5) |
-| `ppc-db` | PPCShop `crates/ppc-db/src` | `migration.rs`, `verbindung.rs`, `journal.rs`, `siegel.rs`, `protokoll.rs` | Datenbankzugang, Migrationen, Journal-Schreiber `fb-ledger` (MW 1) |
+| `ppc-db` | PPCShop `crates/ppc-db/src` | `siegel.rs`, `protokoll.rs` | Tagessiegel und Exporte (MW 6); `migration.rs`, `verbindung.rs` und `journal.rs` sind seit 0.6.0 angepasst in `fb-ledger` eingebaut |
 | `ppc-docgen` | PPCShop `crates/ppc-docgen/src` | `pdf.rs`, `ablage.rs` | PDF/A-3b-Export in `fb-export` (MW 6) |
 | `seal-api` | ppc-sealservice `crates/seal-api/src` | `anmeldung.rs`, `dienst.rs`, `konfig.rs`, `signatur.rs`, `speicher.rs` | lokaler Siegeldienst `fb-siegeldienst` (MW 6) |
 

@@ -3,6 +3,7 @@
 //! * [`kanon`]: kanonisches JSON nach RFC 8785 mit den Inhaltsregeln aus Kap. 40
 //!   (keine Gleitkommazahlen; Beträge und Mengen als Zeichenketten).
 //! * [`hash`]: Hash-Vertrag Ereignis-Version 1.
+//! * [`fb1`]: Hash-Vertrag `fb/1` des Fahrtenbuchs über das Chiffrat (docs/05).
 //! * [`kette`]: Prüfung der Hash-Kette (lückenlose `seq`, richtige Vorgänger).
 //! * [`merkle`]: Merkle-Baum über Beleg-Hashes wie RFC 9162.
 //! * [`vektoren`]: Lesen und Prüfen der Testvektoren `journal/vektoren-v1.json`.
@@ -10,6 +11,7 @@
 //! Die Datenbankfunktion `journal.buchen()` rechnet denselben Hash in SQL;
 //! `fb-verify` rechnet ihn ein drittes Mal mit eigenem, getrennt geschriebenem Code.
 
+pub mod fb1;
 pub mod hash;
 pub mod kanon;
 pub mod kette;
