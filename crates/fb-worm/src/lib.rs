@@ -13,8 +13,8 @@
 //! * Jede Ablage trägt `x-amz-checksum-sha256`, der Speicher prüft den Inhalt.
 //! * Nach der Ablage wird mit `HEAD` geprüft, dass Modus und Frist gesetzt sind.
 
-use hmac::{Hmac, Mac};
 use fb_netz::ureq::Agent;
+use hmac::{Hmac, Mac};
 use sha2::{Digest, Sha256};
 
 type HmacSha256 = Hmac<Sha256>;

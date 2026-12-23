@@ -8,6 +8,7 @@ Jede Fassung ist ein Commit auf `main`. Tags `vX.Y.Z` werden auf diese Commits g
 
 | Fassung | Commit | Inhalt |
 |---|---|---|
+| 0.6.0 | `HASH` | Datenbank, verschlüsseltes Journal, Tesla-Simulator, CI |
 | 0.5.1 | `c5a38f7` | Oberflächen auf Englisch und in 20 weiteren EU-Sprachen |
 | 0.5.0 | `5e0f0a1` | Inbetriebnahme Teil 1: Website, App-Schlüssel, Tesla-Antrag |
 | 0.4.1 | `86651ef` | Sachbezug per Aufrollung |
@@ -16,6 +17,18 @@ Jede Fassung ist ein Commit auf `main`. Tags `vX.Y.Z` werden auf diese Commits g
 | 0.2.1 | `f77a1ea` | Malama, Betriebsrat, Rechtsform, Auftrag an sedat |
 | 0.2.0 | `5242a63` | Code kopiert statt eingebunden, CRA von Anfang an |
 | 0.1.0 | `982aebf` | Vorab-Plan |
+
+## [0.6.0] – 2026-12-23
+
+Modulwoche 1 und der Simulator aus Modulwoche 2; beides braucht keinen Zugang zu Tesla.
+
+- **Journal `fb/1`** ([Kapitel 05](docs/05-datenmodell-journal.md)): Inhalt je Mandant und Jahr verschlüsselt, Hash-Kette über das Chiffrat, Schlüssel nach der Frist vernichtbar. Neues Programm `fb-ledger` (migrieren, buchen, exportieren, Schlüssel vernichten), Migration 0001 mit Rückwärtsskript, Testvektoren in `testdaten/`.
+- `fb-verify kette` prüft `fb/1` mit eigenem Code, auch auf Ereignisse zu abgeschlossenen Monaten.
+- Neue Ereignisarten `VERMERK` und `SCHLUESSEL_VERNICHTET`. `fb_ledger` darf nur die Funktion `journal.buchen` aufrufen, nicht selbst einfügen.
+- **`tesla-sim`** ([README](crates/tesla-sim/README.md)): Fleet API mit Anmeldung, Ladehistorie, Rechnungen, Befehlen, Limits und Störungen; Telemetrie-Sender mit mTLS für T-FAHRT-01 bis 06 und T-LADEN-01 bis 03. Geprüft gegen Teslas `fleet-telemetry` 0.10.2.
+- **CI** bei jeder Änderung: Format, Clippy, Tests mit PostgreSQL und Teslas Telemetrie-Server, Bau unter Windows, `cargo deny`, OSV, SBOM.
+- Berichtigt in Kapitel 03: Tesla liefert Kilometerstand, Reichweite und Geschwindigkeit in **Meilen**; `prefer_typed` gibt es nicht mehr; der Puffer im Fahrzeug zählt Nachrichten, nicht Minuten.
+- Noch offen aus Modulwoche 1: versiegeltes CRA-Paket (braucht ppc-sealservice), Hauptschlüssel im TPM (braucht den Server).
 
 ## [0.5.1] – 2026-12-22
 

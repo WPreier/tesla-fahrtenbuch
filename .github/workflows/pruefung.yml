@@ -1,0 +1,83 @@
+# Prüfung jeder Änderung (docs/20, docs/22 MW 1): Bau, Tests, Lizenzen,
+# bekannte Schwachstellen, Stückliste. Ohne Geheimnisse, nur Leserechte.
+name: Prüfung
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    # Montags: neue Schwachstellen fallen auch ohne Änderung am Code auf.
+    - cron: "17 4 * * 1"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pruefung-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  RUST_VERSION: "1.97.0"
+
+jobs:
+  tests:
+    name: Tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install "$RUST_VERSION" --profile minimal --component clippy,rustfmt && rustup default "$RUST_VERSION"
+      - run: cargo fmt --all --check
+      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - name: Wegwerf-Datenbank starten
+        run: |
+          pg="$(pg_config --bindir)"
+          "$pg/initdb" -D "$RUNNER_TEMP/pg" -U postgres -A trust --no-sync >/dev/null
+          "$pg/pg_ctl" -D "$RUNNER_TEMP/pg" -o "-c listen_addresses='' -k $RUNNER_TEMP" -w -l "$RUNNER_TEMP/pg.log" start
+          echo "FB_TEST_DATABASE_URL=host=$RUNNER_TEMP user=postgres" >> "$GITHUB_ENV"
+      - name: Teslas Telemetrie-Server bauen
+        run: |
+          sudo apt-get update -q && sudo apt-get install -qy --no-install-recommends libzmq3-dev
+          GOTOOLCHAIN=auto GOBIN="$RUNNER_TEMP/ft" go install github.com/teslamotors/fleet-telemetry/cmd@v0.10.2
+          echo "FLEET_TELEMETRY_BIN=$RUNNER_TEMP/ft/cmd" >> "$GITHUB_ENV"
+      - run: cargo test --workspace --locked
+      - run: cargo run --locked -p fb-site -- pruefen
+
+  windows:
+    name: Bau unter Windows
+    runs-on: windows-2025
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install $env:RUST_VERSION --profile minimal; rustup default $env:RUST_VERSION
+      - run: cargo check --workspace --all-targets --locked
+
+  lieferkette:
+    name: Lizenzen, Schwachstellen, SBOM
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install "$RUST_VERSION" --profile minimal && rustup default "$RUST_VERSION"
+      - name: Werkzeuge bauen
+        run: |
+          cargo install --locked cargo-deny@0.22.3 cargo-cyclonedx@0.5.10
+          GOTOOLCHAIN=auto GOBIN="$HOME/.cargo/bin" go install github.com/google/osv-scanner/v2/cmd/osv-scanner@v2.8.0
+      - run: cargo deny --locked check
+      - run: osv-scanner scan source --lockfile Cargo.lock
+      - name: SBOM je Crate (CycloneDX)
+        run: |
+          cargo cyclonedx --format json --all
+          mkdir sbom && find crates -name '*.cdx.json' -exec mv -t sbom {} +
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: sbom
+          path: sbom/

@@ -1,13 +1,15 @@
 //! Migrationslauf.
 //!
-//! Regeln (ShopPlan Kap. 36 "erweitern, dann aufräumen"):
+//! Übernommen aus PPCShop c2865aa `crates/ppc-db/src/migration.rs`.
+//! Regeln (erweitern, dann aufräumen):
 //! * Eine ausgelieferte Migration wird nie geändert. Der Lauf vergleicht die
 //!   SHA-256 jeder Datei mit dem Protokoll und bricht bei Abweichung ab.
 //! * Jede Migration hat ein Rückwärtsskript (`NNNN_name.zurueck.sql`).
 //! * Jede Migration läuft in einer eigenen Transaktion mit
-//!   `SET LOCAL ppc.migration = 'aktiv'`; nur dann erlauben die Event-Trigger
+//!   `SET LOCAL fb.migration = 'aktiv'`; nur dann erlauben die Event-Trigger
 //!   DDL auf den Schemas `journal` und `schutz`.
 
+use fb_texte::text;
 use postgres::{Client, Transaction};
 use sha2::{Digest, Sha256};
 
@@ -27,71 +29,15 @@ impl Migration {
 }
 
 /// Alle Migrationen in Reihenfolge.
-pub const MIGRATIONEN: &[Migration] = &[
-    Migration {
-        nummer: 1,
-        name: "journal",
-        vorwaerts: include_str!("../../../migrationen/0001_journal.sql"),
-        zurueck: include_str!("../../../migrationen/0001_journal.zurueck.sql"),
-    },
-    Migration {
-        nummer: 2,
-        name: "siegel_nummernkreise",
-        vorwaerts: include_str!("../../../migrationen/0002_siegel_nummernkreise.sql"),
-        zurueck: include_str!("../../../migrationen/0002_siegel_nummernkreise.zurueck.sql"),
-    },
-    Migration {
-        nummer: 3,
-        name: "export_admin_aktion",
-        vorwaerts: include_str!("../../../migrationen/0003_export_admin_aktion.sql"),
-        zurueck: include_str!("../../../migrationen/0003_export_admin_aktion.zurueck.sql"),
-    },
-    Migration {
-        nummer: 4,
-        name: "belegnummer_zahlungsreferenz",
-        vorwaerts: include_str!("../../../migrationen/0004_belegnummer_zahlungsreferenz.sql"),
-        zurueck: include_str!("../../../migrationen/0004_belegnummer_zahlungsreferenz.zurueck.sql"),
-    },
-    Migration {
-        nummer: 5,
-        name: "zeitstempel",
-        vorwaerts: include_str!("../../../migrationen/0005_zeitstempel.sql"),
-        zurueck: include_str!("../../../migrationen/0005_zeitstempel.zurueck.sql"),
-    },
-    Migration {
-        nummer: 6,
-        name: "compliance_typen",
-        vorwaerts: include_str!("../../../migrationen/0006_compliance_typen.sql"),
-        zurueck: include_str!("../../../migrationen/0006_compliance_typen.zurueck.sql"),
-    },
-    Migration {
-        nummer: 7,
-        name: "katalog_preis",
-        vorwaerts: include_str!("../../../migrationen/0007_katalog_preis.sql"),
-        zurueck: include_str!("../../../migrationen/0007_katalog_preis.zurueck.sql"),
-    },
-    Migration {
-        nummer: 8,
-        name: "lager_kompat_aufgaben",
-        vorwaerts: include_str!("../../../migrationen/0008_lager_kompat_aufgaben.sql"),
-        zurueck: include_str!("../../../migrationen/0008_lager_kompat_aufgaben.zurueck.sql"),
-    },
-    Migration {
-        nummer: 9,
-        name: "belege",
-        vorwaerts: include_str!("../../../migrationen/0009_belege.sql"),
-        zurueck: include_str!("../../../migrationen/0009_belege.zurueck.sql"),
-    },
-    Migration {
-        nummer: 10,
-        name: "admin_zugang",
-        vorwaerts: include_str!("../../../migrationen/0010_admin_zugang.sql"),
-        zurueck: include_str!("../../../migrationen/0010_admin_zugang.zurueck.sql"),
-    },
-];
+pub const MIGRATIONEN: &[Migration] = &[Migration {
+    nummer: 1,
+    name: "journal",
+    vorwaerts: include_str!("../../../migrationen/0001_journal.sql"),
+    zurueck: include_str!("../../../migrationen/0001_journal.zurueck.sql"),
+}];
 
-/// Schlüssel der Advisory-Sperre für Migrationen ('PPCM').
-const SPERRE: i64 = 0x5050_434D;
+/// Schlüssel der Advisory-Sperre für Migrationen ('FBMG').
+const SPERRE: i64 = 0x4642_4D47;
 
 #[derive(Debug)]
 pub enum MigrationsFehler {
@@ -110,23 +56,18 @@ pub enum MigrationsFehler {
 
 impl std::fmt::Display for MigrationsFehler {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
+        f.write_str(&match self {
             Self::Datenbank(e) => match e.as_db_error() {
-                Some(d) => write!(f, "Datenbank: {}", d.message()),
-                None => write!(f, "Datenbank: {e}"),
+                Some(d) => text("ledger.db", &[("fehler", &d.message())]),
+                None => text("ledger.db", &[("fehler", &e)]),
             },
-            Self::Veraendert { nummer, name } => {
-                write!(
-                    f,
-                    "Migration {nummer:04} {name} wurde nach dem Anwenden verändert"
-                )
-            }
-            Self::Unbekannt(n) => write!(
-                f,
-                "Migration {n:04} ist in der Datenbank, aber nicht in diesem Programm"
+            Self::Veraendert { nummer, name } => text(
+                "ledger.m_veraendert",
+                &[("nummer", &nummer), ("name", &name)],
             ),
-            Self::NichtsZurueckzunehmen => write!(f, "keine Migration zum Zurücknehmen"),
-        }
+            Self::Unbekannt(n) => text("ledger.m_unbekannt", &[("nummer", &n)]),
+            Self::NichtsZurueckzunehmen => text("ledger.m_nichts", &[]),
+        })
     }
 }
 
@@ -203,13 +144,13 @@ pub fn migrieren_mit(c: &mut Client, liste: &[Migration]) -> Result<Lauf, Migrat
 
 fn einzeln(tx: &mut Transaction<'_>, m: &Migration) -> Result<(), postgres::Error> {
     let mut sp = tx.transaction()?;
-    sp.batch_execute("SET LOCAL ppc.migration = 'aktiv'")?;
+    sp.batch_execute("SET LOCAL fb.migration = 'aktiv'")?;
     sp.batch_execute(m.vorwaerts)?;
     sp.execute(
         "INSERT INTO migration.protokoll (nummer, name, sha256) VALUES ($1, $2, $3)",
         &[&m.nummer, &m.name, &m.pruefsumme()],
     )?;
-    sp.batch_execute("SET LOCAL ppc.migration = ''")?;
+    sp.batch_execute("SET LOCAL fb.migration = ''")?;
     sp.commit()
 }
 
@@ -230,7 +171,7 @@ pub fn zuruecknehmen_mit(c: &mut Client, liste: &[Migration]) -> Result<i32, Mig
         .iter()
         .find(|m| m.nummer == nummer)
         .ok_or(MigrationsFehler::Unbekannt(nummer))?;
-    tx.batch_execute("SET LOCAL ppc.migration = 'aktiv'")?;
+    tx.batch_execute("SET LOCAL fb.migration = 'aktiv'")?;
     tx.batch_execute(m.zurueck)?;
     tx.execute(
         "DELETE FROM migration.protokoll WHERE nummer = $1",

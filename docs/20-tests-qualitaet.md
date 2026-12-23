@@ -9,8 +9,8 @@
 | Einheit | Zustandsmaschine, Hash-Kette, Rechnungserkennung, Rechtestufen | `cargo test`, `proptest` |
 | Eigenschaften | „km-Stand nie rückwärts“, „jede Fahrt hat ein Ende“, „Journal-Neuaufbau ergibt dieselben Sichten“ | `proptest` |
 | Wiedergabe | echte Rohsignale einer Woche (anonymisiert) erneut einspielen, Ergebnis gegen Erwartung | eigener Player, Testuhr `fb-uhr` |
-| Simulator | `tesla-sim`: Fleet API (OAuth, Ladehistorie, Rechnungen, Befehle mit Limits und Fehlern) und Telemetrie-Sender mit mTLS | Rust, Muster ShopTest |
-| Datenbank | Trigger, Rollen, Event-Trigger, Migration vor/zurück | testcontainers mit PostgreSQL |
+| Simulator | `tesla-sim`: Fleet API (OAuth, Ladehistorie, Rechnungen, Befehle mit Limits und Fehlern) und Telemetrie-Sender mit mTLS | [tesla-sim](../crates/tesla-sim/README.md) (seit 0.6.0), geprüft gegen Teslas `fleet-telemetry` |
+| Datenbank | Trigger, Rollen, Event-Trigger, Migration vor/zurück | Wegwerf-Cluster über `FB_TEST_DATABASE_URL`, in der CI Pflicht |
 | Oberfläche | Hauptabläufe, Fahrzeug-Seite, Barrierefreiheit | Playwright, axe-core |
 | Sicherheit | Anmeldung, Rechte, Befehlsstufen, CSRF, Header | eigene Angriffsproben, OWASP ZAP |
 | Fuzzing | Protobuf-Decoder, PDF-Prüfung, CSV/BMD, IMAP, Clockify-Webhook | `cargo-fuzz` |

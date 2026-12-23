@@ -1,0 +1,45 @@
+{
+  "kennung": "T-FAHRT-05",
+  "beschreibung": "Jede dritte Nachricht kommt doppelt: trotzdem nur eine Fahrt.",
+  "start": "2026-11-16T07:00:00+01:00",
+  "fahrzeuge": [
+    {
+      "vin": "XP7YGTEST00000001",
+      "name": "Testwagen 1",
+      "km_stand_m": 43123400,
+      "ladestand_e2": 8000,
+      "ort": {
+        "lat_e6": 47355300,
+        "lon_e6": 16351200
+      },
+      "zuhause": {
+        "lat_e6": 47355300,
+        "lon_e6": 16351200
+      },
+      "firma": {
+        "lat_e6": 47284500,
+        "lon_e6": 16206700
+      },
+      "ablauf": [
+        {
+          "tun": "parken",
+          "sekunden": 60
+        },
+        {
+          "tun": "fahren",
+          "nach": {
+            "lat_e6": 47284500,
+            "lon_e6": 16206700
+          },
+          "meter": 18400,
+          "kmh": 60
+        },
+        {
+          "tun": "parken",
+          "sekunden": 300
+        }
+      ],
+      "doppelt_jede": 3
+    }
+  ]
+}

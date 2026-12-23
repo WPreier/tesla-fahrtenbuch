@@ -15,10 +15,12 @@ members = [
     "crates/fb-log",
     "crates/fb-site",
     "crates/fb-texte",
+    "crates/fb-ledger",
+    "crates/tesla-sim",
 ]
 
 [workspace.package]
-version = "0.5.1"
+version = "0.6.0"
 edition = "2024"
 license = "Apache-2.0"
 repository = "https://github.com/WPreier/tesla-fahrtenbuch"
@@ -46,6 +48,14 @@ x509-cert = "0.2"
 x509-tsp = "0.1"
 const-oid = { version = "0.9", features = ["db"] }
 hmac = "0.12"
+postgres = { version = "0.19", features = ["with-uuid-1"] }
+chacha20poly1305 = "0.11"
+getrandom = "0.4"
+zeroize = "1"
+prost = "0.14"
+flatbuffers = "26"
+tungstenite = { version = "0.30", default-features = false, features = ["handshake"] }
+rcgen = { version = "0.14", default-features = false, features = ["aws_lc_rs", "pem"] }
 fb-uhr = { path = "crates/fb-uhr" }
 fb-journal = { path = "crates/fb-journal" }
 fb-verify = { path = "crates/fb-verify" }
@@ -56,6 +66,7 @@ fb-zeitstempel = { path = "crates/fb-zeitstempel" }
 fb-worm = { path = "crates/fb-worm" }
 fb-log = { path = "crates/fb-log" }
 fb-texte = { path = "crates/fb-texte" }
+fb-ledger = { path = "crates/fb-ledger" }
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

@@ -428,3 +428,5 @@ recht/texte/
 
 # Rust
 /target/
+/sbom/
+*.cdx.json

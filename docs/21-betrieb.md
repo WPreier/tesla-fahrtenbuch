@@ -33,6 +33,16 @@ Schritt-für-Schritt-Anleitung entsteht in der Umsetzung als `docs/installation.
 
 Der Start eines Dienstes wird verweigert, wenn ein Geheimnis fehlt oder einen Beispielwert hat (sichere Grundeinstellung, [13](13-cra-produktrecht.md)).
 
+### Hauptschlüssel und Journal
+
+1. Auf dem Server im Arbeitsspeicher erzeugen: `fb-ledger hauptschluessel /dev/shm/hauptschluessel` (überschreibt nie eine vorhandene Datei).
+2. **Zwei Sicherungskopien** auf die Sicherheitsschlüssel im Tresor legen und eine davon probeweise zurücklesen. Ohne Hauptschlüssel ist der Inhalt des Journals für immer verloren.
+3. An das TPM binden: `systemd-creds encrypt --with-key=tpm2 --name=hauptschluessel /dev/shm/hauptschluessel /etc/fb/hauptschluessel.cred`, danach die Datei in `/dev/shm` löschen.
+4. In der Unit: `LoadCredentialEncrypted=hauptschluessel:/etc/fb/hauptschluessel.cred`. `fb-ledger` liest ihn aus `$CREDENTIALS_DIRECTORY`.
+5. Datenbank anlegen: `FB_DATABASE_URL="host=/run/postgresql dbname=fahrtenbuch" fb-ledger migrieren`. Verbindungen über das Netz lehnt das Programm ab.
+
+Schritt 3 und 4 sind noch nicht auf echter Hardware geprüft.
+
 ## Sicherung
 
 | Was | Wie | Wohin | Takt |

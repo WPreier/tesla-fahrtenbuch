@@ -77,7 +77,12 @@ Region für Österreich: `https://fleet-api.prd.eu.vn.cloud.tesla.com`. Token-Au
 | Verbindung | Fahrzeug baut mTLS auf; der Server prüft das Fahrzeugzertifikat und die VIN gegen eine Positivliste |
 | Felder | Liste in [tesla/telemetrie-felder.md](../tesla/telemetrie-felder.md); nur was gebraucht wird (Tesla-Vorgabe: Datenminimierung) |
 | Takt | Position 10 s während der Fahrt, sonst bei Änderung; Werte werden nur bei Änderung gesendet |
-| Zustellung | `delivery_policy = latest`: Fahrzeug sendet unbestätigte Daten erneut, puffert rund 5.000 Nachrichten (etwa 40 Minuten) |
+| Zustellung | `delivery_policy = latest`: Fahrzeug sendet unbestätigte Daten erneut, puffert 5.000 Nachrichten. Mit unserer Konfiguration sind das im Simulator rund 370 Nachrichten je Fahrstunde, der Puffer reicht also rechnerisch über 13 Stunden; bis zur Messung am echten Fahrzeug wird weiter mit 40 Minuten geplant. Bei einem Neustart kann er verloren gehen (Annahme) |
+| Einheiten | `Odometer` und `EstBatteryRange` in **Meilen**, `VehicleSpeed` in Meilen je Stunde, auch in Europa; Reifendruck in bar, Energie in kWh. Umrechnung: 1 Meile = 1,609344 km |
+| Ungültige Werte | `DestinationName` und `DestinationLocation` ohne Navigationsziel sowie `ChargingCableType` ohne Kabel kommen als „ungültig“, nicht leer |
+| Ladeenergie | `DCChargingEnergyIn` misst an der Batterie, bei AC und DC; `ACChargingEnergyIn` am Ladegerät, nur bei AC |
+| VIN | Der Server überschreibt die VIN im Inhalt mit der aus dem Fahrzeugzertifikat; eine gefälschte VIN kommt also nie durch (geprüft, T-FAHRT-06). Die Positivliste bleibt Aufgabe von `fb-ingest` |
+| Typen | Alle Werte kommen typisiert; die frühere Option `prefer_typed` gibt es nicht mehr |
 | Gleichzeitig | bis zu fünf Drittanbieter-Apps je Fahrzeug |
 | Standort | braucht Scope `vehicle_location`; bei geteiltem Zugriff mit `hide_private` liefert Tesla 403 |
 | Server-Software | Teslas `fleet-telemetry` (Go, Apache-2.0), weiter über MQTT oder ZeroMQ an `fb-ingest` ([04](04-architektur.md)) |

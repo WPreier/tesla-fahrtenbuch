@@ -2,7 +2,7 @@
 //!
 //! ```text
 //! fb-verify vektoren testdaten/journal-vektoren-v1.json
-//! fb-verify kette export.jsonl
+//! fb-verify kette export.jsonl        (Fahrtenbuch fb/1 oder Vertrag v1, wird erkannt)
 //! fb-verify siegel <siegelordner> export.jsonl <schluessel.oeffentlich.json>...
 //! ```
 //!
@@ -37,6 +37,15 @@ fn main() -> ExitCode {
             return ExitCode::from(2);
         }
     };
+    if art == "kette" && fb_verify::fb1::erkannt(&inhalt) {
+        return match fb_verify::fb1::jsonl_lesen(&inhalt) {
+            Ok(z) => ausgeben(fb_verify::fb1::pruefen(&z)),
+            Err(e) => {
+                eprintln!("{pfad}: {e}");
+                ExitCode::from(2)
+            }
+        };
+    }
     let zeilen = match art {
         "vektoren" => fb_verify::vektoren_lesen(&inhalt),
         _ => fb_verify::jsonl_lesen(&inhalt),
@@ -48,7 +57,11 @@ fn main() -> ExitCode {
             return ExitCode::from(2);
         }
     };
-    match fb_verify::kette_pruefen(&zeilen) {
+    ausgeben(fb_verify::kette_pruefen(&zeilen))
+}
+
+fn ausgeben(ergebnis: Result<fb_verify::Bericht, fb_verify::Befund>) -> ExitCode {
+    match ergebnis {
         Ok(b) => {
             println!(
                 "{}",

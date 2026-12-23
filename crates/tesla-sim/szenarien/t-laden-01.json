@@ -1,0 +1,65 @@
+{
+  "kennung": "T-LADEN-01",
+  "beschreibung": "Supercharger mit Rechnung: 40 kWh zu 0,52 EUR.",
+  "start": "2026-11-16T07:00:00+01:00",
+  "fahrzeuge": [
+    {
+      "vin": "XP7YGTEST00000001",
+      "name": "Testwagen 1",
+      "km_stand_m": 43123400,
+      "ladestand_e2": 4000,
+      "ort": {
+        "lat_e6": 47355300,
+        "lon_e6": 16351200
+      },
+      "zuhause": {
+        "lat_e6": 47355300,
+        "lon_e6": 16351200
+      },
+      "firma": {
+        "lat_e6": 47284500,
+        "lon_e6": 16206700
+      },
+      "ablauf": [
+        {
+          "tun": "parken",
+          "sekunden": 60
+        },
+        {
+          "tun": "fahren",
+          "nach": {
+            "lat_e6": 47811900,
+            "lon_e6": 16241300
+          },
+          "meter": 62000,
+          "kmh": 90
+        },
+        {
+          "tun": "laden",
+          "ladeart": "supercharger",
+          "watt": 120000,
+          "wh": 40000,
+          "ort_name": "Wiener Neustadt, Austria",
+          "cent_je_kwh": 52
+        },
+        {
+          "tun": "parken",
+          "sekunden": 60
+        },
+        {
+          "tun": "fahren",
+          "nach": {
+            "lat_e6": 48210000,
+            "lon_e6": 16363400
+          },
+          "meter": 52000,
+          "kmh": 100
+        },
+        {
+          "tun": "parken",
+          "sekunden": 600
+        }
+      ]
+    }
+  ]
+}

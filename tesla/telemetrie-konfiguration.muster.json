@@ -8,7 +8,6 @@
     "port": 443,
     "ca": "-----BEGIN CERTIFICATE-----\n<vollständige Kette des Server-Zertifikats>\n-----END CERTIFICATE-----\n",
     "delivery_policy": "latest",
-    "prefer_typed": true,
     "exp": 1830297600,
     "fields": {
       "Gear": {

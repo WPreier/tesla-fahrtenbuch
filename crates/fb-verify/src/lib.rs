@@ -4,6 +4,9 @@
 //! durch denselben Fehler im Prüfweg verdeckt wird. Jeder (Steuerberatung,
 //! Betriebsprüfung, Kunde) kann das Programm mit einer Journal-Kopie ausführen.
 //!
+//! Das Fahrtenbuch verwendet den Vertrag `fb/1` ([`fb1`]); der übernommene Vertrag v1
+//! bleibt für die Siegel und die alten Vektoren.
+//!
 //! Eingabe ist eine Liste von Ereignissen mit den Feldern des Hash-Vertrags v1.
 //! Weitere Felder werden ignoriert, damit neuere Exporte lesbar bleiben.
 
@@ -12,6 +15,7 @@ use serde::Deserialize;
 use serde_json::Value;
 use sha2::{Digest, Sha256};
 
+pub mod fb1;
 pub mod siegel;
 
 /// Ein Ereignis, wie es ein Export oder die Vektordatei liefert.
