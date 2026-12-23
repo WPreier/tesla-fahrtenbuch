@@ -8,7 +8,7 @@ Jede Fassung ist ein Commit auf `main`. Tags `vX.Y.Z` werden auf diese Commits g
 
 | Fassung | Commit | Inhalt |
 |---|---|---|
-| 0.7.1 | `HASH` | Anleitung zur Fahrterkennung |
+| 0.7.1 | `c15f4c2` | Anleitung zur Fahrterkennung |
 | 0.7.0 | `cff71ab` | Fahrterkennung mit Lückenfahrten |
 | 0.6.1 | `3cc8af4` | Prüfung bei jeder Änderung beschrieben |
 | 0.6.0 | `b13685e` | Datenbank, verschlüsseltes Journal, Tesla-Simulator, CI |
