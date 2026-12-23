@@ -283,6 +283,12 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "be95d4a884358a21a199689323c29e9256b4a1b315e22f183d155422041d3a9a"
 
 [[package]]
+name = "core_detect"
+version = "1.0.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "7f8f80099a98041a3d1622845c271458a2d73e688351bf3cb999266764b81d48"
+
+[[package]]
 name = "cpufeatures"
 version = "0.2.17"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -510,8 +516,24 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "4443176a9f2c162692bd3d352d745ef9413eec5782a80d8fd6f8a1ac692a07f7"
 
 [[package]]
+name = "fb-fahrt"
+version = "0.7.0"
+dependencies = [
+ "fb-ledger",
+ "fb-verify",
+ "jiff",
+ "postgres",
+ "proptest",
+ "prost",
+ "serde",
+ "serde_json",
+ "tesla-sim",
+ "uuid",
+]
+
+[[package]]
 name = "fb-journal"
-version = "0.6.1"
+version = "0.7.0"
 dependencies = [
  "hex",
  "jiff",
@@ -523,7 +545,7 @@ dependencies = [
 
 [[package]]
 name = "fb-ledger"
-version = "0.6.1"
+version = "0.7.0"
 dependencies = [
  "chacha20poly1305",
  "fb-journal",
@@ -541,7 +563,7 @@ dependencies = [
 
 [[package]]
 name = "fb-log"
-version = "0.6.1"
+version = "0.7.0"
 dependencies = [
  "base64 0.22.1",
  "hex",
@@ -550,7 +572,7 @@ dependencies = [
 
 [[package]]
 name = "fb-netz"
-version = "0.6.1"
+version = "0.7.0"
 dependencies = [
  "rustls",
  "ureq",
@@ -558,7 +580,7 @@ dependencies = [
 
 [[package]]
 name = "fb-siegel"
-version = "0.6.1"
+version = "0.7.0"
 dependencies = [
  "aws-lc-rs",
  "fb-journal",
@@ -571,7 +593,7 @@ dependencies = [
 
 [[package]]
 name = "fb-signer"
-version = "0.6.1"
+version = "0.7.0"
 dependencies = [
  "fb-netz",
  "fb-siegel",
@@ -587,7 +609,7 @@ dependencies = [
 
 [[package]]
 name = "fb-site"
-version = "0.6.1"
+version = "0.7.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -595,21 +617,21 @@ dependencies = [
 
 [[package]]
 name = "fb-texte"
-version = "0.6.1"
+version = "0.7.0"
 dependencies = [
  "serde_json",
 ]
 
 [[package]]
 name = "fb-uhr"
-version = "0.6.1"
+version = "0.7.0"
 dependencies = [
  "jiff",
 ]
 
 [[package]]
 name = "fb-verify"
-version = "0.6.1"
+version = "0.7.0"
 dependencies = [
  "ed25519-dalek",
  "fb-texte",
@@ -622,7 +644,7 @@ dependencies = [
 
 [[package]]
 name = "fb-worm"
-version = "0.6.1"
+version = "0.7.0"
 dependencies = [
  "fb-netz",
  "hex",
@@ -633,7 +655,7 @@ dependencies = [
 
 [[package]]
 name = "fb-zeitstempel"
-version = "0.6.1"
+version = "0.7.0"
 dependencies = [
  "aws-lc-rs",
  "cmpv2",
@@ -1282,6 +1304,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "proptest"
+version = "1.12.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "b8530004ccb15eae51c7e40009fbe317f341f804db54dc033eec1c50be28cfa0"
+dependencies = [
+ "bitflags",
+ "chacha20",
+ "core_detect",
+ "num-traits",
+ "rand",
+ "rand_xorshift",
+ "regex-syntax",
+ "unarray",
+]
+
+[[package]]
 name = "prost"
 version = "0.14.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1337,6 +1375,15 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "63b8176103e19a2643978565ca18b50549f6101881c443590420e4dc998a3c69"
 
 [[package]]
+name = "rand_xorshift"
+version = "0.5.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "60aa6af80be32871323012e02e6e65f8a7cc7890931ae421d217ad8fe0df2ccf"
+dependencies = [
+ "rand_core",
+]
+
+[[package]]
 name = "rcgen"
 version = "0.14.12"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1358,6 +1405,12 @@ checksum = "ed2bf2547551a7053d6fdfafda3f938979645c44812fbfcda098faae3f1a362d"
 dependencies = [
  "bitflags",
 ]
+
+[[package]]
+name = "regex-syntax"
+version = "0.8.12"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "d902046e6a28a1e4c3cab97258a0ce11e994903f01c2d97a9447a0b3df85f4f6"
 
 [[package]]
 name = "ring"
@@ -1662,7 +1715,7 @@ dependencies = [
 
 [[package]]
 name = "tesla-sim"
-version = "0.6.1"
+version = "0.7.0"
 dependencies = [
  "fb-uhr",
  "flatbuffers",
@@ -1842,6 +1895,12 @@ name = "typenum"
 version = "1.20.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "b6f5e870be6c3b371b77fe0ee0bafb859fa4964b4404c27de1d380043c4dda20"
+
+[[package]]
+name = "unarray"
+version = "0.1.4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "eaea85b334db583fe3274d12b4cd1880032beab409c0d774be044d4480ab9a94"
 
 [[package]]
 name = "unicode-bidi"

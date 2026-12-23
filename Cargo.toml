@@ -16,11 +16,12 @@ members = [
     "crates/fb-site",
     "crates/fb-texte",
     "crates/fb-ledger",
+    "crates/fb-fahrt",
     "crates/tesla-sim",
 ]
 
 [workspace.package]
-version = "0.6.1"
+version = "0.7.0"
 edition = "2024"
 license = "Apache-2.0"
 repository = "https://github.com/WPreier/tesla-fahrtenbuch"
@@ -66,6 +67,9 @@ fb-zeitstempel = { path = "crates/fb-zeitstempel" }
 fb-worm = { path = "crates/fb-worm" }
 fb-log = { path = "crates/fb-log" }
 fb-texte = { path = "crates/fb-texte" }
+fb-fahrt = { path = "crates/fb-fahrt" }
+tesla-sim = { path = "crates/tesla-sim" }
+proptest = { version = "1", default-features = false, features = ["std"] }
 fb-ledger = { path = "crates/fb-ledger" }
 
 [workspace.lints.rust]

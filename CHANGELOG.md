@@ -8,6 +8,7 @@ Jede Fassung ist ein Commit auf `main`. Tags `vX.Y.Z` werden auf diese Commits g
 
 | Fassung | Commit | Inhalt |
 |---|---|---|
+| 0.7.0 | `HASH` | Fahrterkennung mit Lückenfahrten |
 | 0.6.1 | `3cc8af4` | Prüfung bei jeder Änderung beschrieben |
 | 0.6.0 | `b13685e` | Datenbank, verschlüsseltes Journal, Tesla-Simulator, CI |
 | 0.5.1 | `c5a38f7` | Oberflächen auf Englisch und in 20 weiteren EU-Sprachen |
@@ -18,6 +19,13 @@ Jede Fassung ist ein Commit auf `main`. Tags `vX.Y.Z` werden auf diese Commits g
 | 0.2.1 | `f77a1ea` | Malama, Betriebsrat, Rechtsform, Auftrag an sedat |
 | 0.2.0 | `5242a63` | Code kopiert statt eingebunden, CRA von Anfang an |
 | 0.1.0 | `982aebf` | Vorab-Plan |
+
+## [0.7.0] – 2026-12-23
+
+- **Fahrterkennung `fb-fahrt`** ([Kapitel 06](docs/06-fahrtenbuch-logik.md#fahrterkennung)), Kern aus Modulwoche 4: Beginn, Ende, Strecke, Energie und Navigationsziel jeder Fahrt, Lückenfahrten, Vorschlag zum Zusammenführen nach kurzem Halt, Positivliste der Fahrzeuge.
+- T-FAHRT-01 bis 06 erfüllt, dazu Eigenschaftstests mit zufälligen Fahrten und Funklöchern: Kein Kilometer geht verloren, jede Fahrt hat ein Ende, Neustart und doppelte Nachrichten ändern nichts. Ein Test führt vom simulierten Fahrzeug bis ins verschlüsselte Journal und zu `fb-verify`.
+- Kapitel 06 genauer: Nachlauf nach dem Parken, Parken im Funkloch, unmögliche Kilometerstände, Monat einer Fahrt.
+- Noch offen: der Dienst `fb-ingest`, der die Nachrichten vom Telemetrie-Server holt und Rohsignale speichert.
 
 ## [0.6.1] – 2026-12-23
 
