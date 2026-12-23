@@ -6,11 +6,12 @@
 //! Datenbank. Der Hauptschlüssel kommt als Datei vom Betriebssystem, im
 //! Betrieb als systemd-Credential, das an das TPM gebunden ist (docs/21).
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use chacha20poly1305::aead::{Aead, KeyInit, Payload};
 use chacha20poly1305::{XChaCha20Poly1305, XNonce};
 use fb_texte::text;
+use hmac::{Hmac, Mac};
 use postgres::GenericClient;
 use sha2::{Digest, Sha256};
 use zeroize::{Zeroize, Zeroizing};
@@ -19,7 +20,8 @@ use crate::Fehler;
 
 const NONCE: usize = 24;
 
-type Schluessel = Zeroizing<[u8; 32]>;
+/// 32 Bytes, die beim Freigeben überschrieben werden.
+pub type Schluessel = Zeroizing<[u8; 32]>;
 
 /// Schützt die Jahresschlüssel. Gibt seinen Inhalt nie aus.
 pub struct Hauptschluessel {
@@ -80,6 +82,29 @@ impl Hauptschluessel {
         hex::decode_to_slice(inhalt.trim(), &mut *bytes)
             .map_err(|_| text("ledger.hex", &[("datei", &zeige)]))?;
         Self::neu(*bytes)
+    }
+
+    /// Datei aus `FB_HAUPTSCHLUESSEL` oder das systemd-Credential
+    /// `hauptschluessel` (docs/21).
+    pub fn aus_umgebung() -> Result<Self, String> {
+        let pfad = match std::env::var_os("FB_HAUPTSCHLUESSEL") {
+            Some(p) => PathBuf::from(p),
+            None => match std::env::var_os("CREDENTIALS_DIRECTORY") {
+                Some(d) => Path::new(&d).join("hauptschluessel"),
+                None => return Err(text("ledger.umgebung", &[("name", &"FB_HAUPTSCHLUESSEL")])),
+            },
+        };
+        Self::aus_datei(&pfad)
+    }
+
+    /// Eigener Schlüssel für einen Zweck außerhalb des Journals
+    /// (HMAC-SHA-256). Verrät weder den Hauptschlüssel noch andere Zwecke.
+    pub fn ableiten(&self, zweck: &str) -> Schluessel {
+        let mut m = <Hmac<Sha256> as Mac>::new_from_slice(&*self.schluessel)
+            .unwrap_or_else(|_| unreachable!("HMAC nimmt jede Schlüssellänge"));
+        m.update(b"fb-ableitung/1\0");
+        m.update(zweck.as_bytes());
+        Zeroizing::new(m.finalize().into_bytes().into())
     }
 
     /// Kennung zum Vergleichen, verrät nichts über den Schlüssel.

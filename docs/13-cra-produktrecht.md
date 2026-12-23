@@ -27,7 +27,7 @@ Kategorie: Standard (nicht in Anhang III/IV) → Konformitätsbewertung durch de
 | Risikobewertung (Art. 13 Abs. 2) | Bedrohungsmodell, je Release aktualisiert | [cra/risikobewertung.md](../cra/risikobewertung.md) |
 | Anhang I Teil I (Eigenschaften) | Matrix je Anforderung mit Nachweis | [cra/anhang-i-matrix.md](../cra/anhang-i-matrix.md) |
 | Anhang I Teil II (Schwachstellen) | SBOM, CVD, Advisories, kostenlose Sicherheitsupdates | [cra/schwachstellen.md](../cra/schwachstellen.md), [SECURITY.md](../SECURITY.md) |
-| Sorgfalt bei Fremdkomponenten (Art. 13 Abs. 5) | Kopierte `fb-*`-Crates, Teslas Go-Programme, crates.io-Abhängigkeiten, Mosquitto, PostgreSQL bewertet | [cra/komponenten.md](../cra/komponenten.md) |
+| Sorgfalt bei Fremdkomponenten (Art. 13 Abs. 5) | Kopierte `fb-*`-Crates, Teslas Go-Programme, crates.io-Abhängigkeiten, PostgreSQL bewertet | [cra/komponenten.md](../cra/komponenten.md) |
 | Supportzeitraum (Art. 13 Abs. 8) | mindestens 5 Jahre ab Inverkehrbringen, öffentlich genannt | [cra/supportzeitraum.md](../cra/supportzeitraum.md) |
 | Meldepflichten (Art. 14) | Ablauf mit Rollen und Fristen, Übung einmal im Jahr | [cra/schwachstellen.md](../cra/schwachstellen.md#meldung-an-enisa) |
 | Technische Dokumentation (Anhang VII) | Gliederung mit Verweisen auf die Kapitel | [cra/technische-dokumentation.md](../cra/technische-dokumentation.md) |

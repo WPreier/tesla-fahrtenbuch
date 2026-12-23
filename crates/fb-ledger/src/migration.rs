@@ -29,12 +29,20 @@ impl Migration {
 }
 
 /// Alle Migrationen in Reihenfolge.
-pub const MIGRATIONEN: &[Migration] = &[Migration {
-    nummer: 1,
-    name: "journal",
-    vorwaerts: include_str!("../../../migrationen/0001_journal.sql"),
-    zurueck: include_str!("../../../migrationen/0001_journal.zurueck.sql"),
-}];
+pub const MIGRATIONEN: &[Migration] = &[
+    Migration {
+        nummer: 1,
+        name: "journal",
+        vorwaerts: include_str!("../../../migrationen/0001_journal.sql"),
+        zurueck: include_str!("../../../migrationen/0001_journal.zurueck.sql"),
+    },
+    Migration {
+        nummer: 2,
+        name: "roh",
+        vorwaerts: include_str!("../../../migrationen/0002_roh.sql"),
+        zurueck: include_str!("../../../migrationen/0002_roh.zurueck.sql"),
+    },
+];
 
 /// Schlüssel der Advisory-Sperre für Migrationen ('FBMG').
 const SPERRE: i64 = 0x4642_4D47;

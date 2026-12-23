@@ -1,0 +1,17 @@
+{
+  "host": "127.0.0.1",
+  "port": 4443,
+  "log_level": "info",
+  "json_log_enable": true,
+  "namespace": "tfb",
+  "records": { "V": ["redis"] },
+  "reliable_ack_sources": { "V": "redis" },
+  "redis": {
+    "addrs": ["/run/fb-ingest/bus.sock"],
+    "publish_vin_topics": true
+  },
+  "tls": {
+    "server_cert": "/etc/fb/telemetrie/server.pem",
+    "server_key": "/run/credentials/fleet-telemetry.service/server.key"
+  }
+}

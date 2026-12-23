@@ -43,6 +43,22 @@ Der Start eines Dienstes wird verweigert, wenn ein Geheimnis fehlt oder einen Be
 
 Schritt 3 und 4 sind noch nicht auf echter Hardware geprüft.
 
+### Empfang der Fahrzeugdaten
+
+1. Gruppe und Benutzer: `groupadd --system fb-bus`, `useradd --system --gid fb-bus --no-create-home fb_ingest` (Name wie die Datenbankrolle, damit PostgreSQL ihn am Socket erkennt).
+2. `/etc/fb/ingest.env` anlegen, Rechte `0600`, Eigentümer root:
+
+   ```sh
+   FB_DATABASE_URL="host=/run/postgresql user=fb_ingest dbname=fahrtenbuch"
+   FB_MANDANT=ppc
+   FB_INGEST_VINS=<VIN>,<VIN>
+   ```
+
+3. [deploy/fleet-telemetry/config.json](../deploy/fleet-telemetry/config.json) nach `/etc/fb/telemetrie/`, dazu Zertifikat und Schlüssel aus `fb-zert` ([25](25-eigene-ca.md)).
+4. Die beiden Units aus [deploy/systemd/](../deploy/systemd/) einspielen und starten. `journalctl -u fb-ingest` zeigt „bereit“ mit der Zahl der Fahrzeuge.
+
+Zeilen mit `ALARM` gehören in die Überwachung ([Bedeutung](../crates/fb-ingest/README.md#meldungen)). `fb-ingest` und `fb-ledger` dürfen jederzeit neu gestartet werden; die Fahrzeuge senden Unbestätigtes erneut. Die Units sind mit `systemd-analyze` geprüft, aber noch nicht auf dem Server gelaufen.
+
 ## Sicherung
 
 | Was | Wie | Wohin | Takt |

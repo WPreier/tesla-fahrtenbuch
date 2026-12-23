@@ -17,11 +17,12 @@ members = [
     "crates/fb-texte",
     "crates/fb-ledger",
     "crates/fb-fahrt",
+    "crates/fb-ingest",
     "crates/tesla-sim",
 ]
 
 [workspace.package]
-version = "0.7.1"
+version = "0.8.0"
 edition = "2024"
 license = "Apache-2.0"
 repository = "https://github.com/WPreier/tesla-fahrtenbuch"

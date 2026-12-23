@@ -47,6 +47,9 @@ Ohne diese Variablen werden die betroffenen Tests übersprungen; ohne Datenbank 
 | T-FAHRT-04 | Ampel in P für 40 s | zwei Fahrten, Vorschlag zum Zusammenführen |
 | T-FAHRT-05 | doppelte Nachrichten | keine doppelte Fahrt |
 | T-FAHRT-06 | gefälschte VIN | abgelehnt, Alarm |
+| T-EMPF-01 | Datenbank fällt aus | keine Bestätigung ans Fahrzeug, danach vollständig |
+| T-EMPF-02 | `fb-ingest` stürzt mitten im Empfang ab | nichts verloren, nichts doppelt |
+| T-EMPF-03 | Fahrt zu einem abgeschlossenen Monat | zurückgestellt, Alarm, folgende Nachrichten laufen weiter |
 | T-LADEN-01 | Supercharger mit Rechnung | Ladevorgang, Sitzung, PDF zugeordnet |
 | T-LADEN-02 | Gratis-Sitzung | Vermerk, kein Fehler |
 | T-LADEN-03 | Heimladen mit Wallbox-Daten | kWh aus Netz, Bewertung mit BMF-Satz |

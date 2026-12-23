@@ -22,9 +22,8 @@
 | sedat | Rust (eigenes Projekt, betrieben) | Eingang :443, TLS 1.3 mit `X25519MLKEM768`, Routing, Ratenbegrenzung | Web-TLS-Schlüssel | öffentlich |
 | `fleet-telemetry` | Go (Tesla) | Empfang der Fahrzeugdaten mit mTLS | Telemetrie-TLS-Schlüssel | öffentlich, nur Fahrzeuge ([unten](#telemetrie-und-sedat)) |
 | `vehicle-command`-Proxy | Go (Tesla) | Befehle und Telemetrie-Konfiguration signieren | App-Schlüssel `prime256v1` | nur `fb-befehl` |
-| Mosquitto | C | lokaler Bus zwischen Empfänger und `fb-ingest` | Passwort je Teilnehmer | nur Loopback |
-| `fb-ingest` | Rust | Rohsignale, Fahrt- und Ladeereignisse; Zustandsmaschine in `fb-fahrt` (**fertig seit 0.7.0**) | – | intern |
-| `fb-ledger` | Rust (aus `fb-journal` und `ppc-db`), **fertig seit 0.6.0** | einziger Schreiber des Journals | – | intern |
+| `fb-ingest` | Rust, **seit 0.8.0** | nimmt Nachrichten von `fleet-telemetry` an, speichert Rohsignale, bucht Fahrten (Zustandsmaschine `fb-fahrt`); Ladeereignisse folgen in MW 7 ([README](../crates/fb-ingest/README.md)) | Hauptschlüssel | Unix-Socket, nur `fleet-telemetry` |
+| `fb-ledger` | Rust (aus `fb-journal` und `ppc-db`), **fertig seit 0.6.0** | einziger Schreibweg ins Journal, als Programm und als Bibliothek in `fb-ingest` | Hauptschlüssel | intern |
 | `fb-signer` | Rust (Kopie `ppc-signer`) | signiert Siegel und Exporte in erwarteter Form | Ed25519 + ML-DSA-65 | Unix-Socket |
 | `fb-ca` | Rust, offline | Root `ca.tfb.ppc.at`, signiert Serverzertifikate für `tm.tfb.ppc.at`, Sperrliste, Ausstellungsjournal ([25](25-eigene-ca.md)) | Hardware-Schlüssel | nie, eigener Rechner ohne Netz im Büro |
 | `fb-zert` | Rust | Schlüssel und Antrag, Zertifikat prüfen und einspielen, Ablauf überwachen, Root und Sperrliste nach seda | – | lokal je Telemetrie-Server |
@@ -86,7 +85,7 @@ Umschalten per DNS (kurze TTL) und Hochstufen der Replica; die Fahrzeuge puffern
 
 ## Datenflüsse
 
-1. **Fahrdaten:** Fahrzeug → fleet-telemetry (mTLS) → MQTT → `fb-ingest` → Rohsignal + Journal-Ereignis über `fb-ledger` → Sichten.
+1. **Fahrdaten:** Fahrzeug → fleet-telemetry (mTLS) → Unix-Socket → `fb-ingest` → Rohsignal, Zustand und Journal-Ereignis in **einer** Transaktion → Bestätigung ans Fahrzeug; daraus die Sichten.
 2. **Supercharger:** `fb-fleet` holt täglich Ladehistorie und PDFs → `fb-belege` → WORM → Journal → Zuordnung.
 3. **Fremdbelege:** Mail-Postfach → `fb-belege` → WORM → Journal.
 4. **Bedienung:** Browser/App/Fahrzeug-Browser → sedat → seda (Client) bzw. `fb-api` → Journal bzw. `fb-befehl` → Proxy → Fleet API → Fahrzeug.
@@ -98,7 +97,7 @@ Umschalten per DNS (kurze TTL) und Hochstufen der Replica; die Fahrzeuge puffern
 
 | Bereich | Wahl |
 |---|---|
-| Dienste | Rust 2024, `tokio`, `axum`, `sqlx` bzw. `postgres`, `prost`, `rumqttc`, `rustls` mit `aws-lc-rs` |
+| Dienste | Rust 2024, `tokio`, `axum`, `sqlx` bzw. `postgres`, `prost`, `rustls` mit `aws-lc-rs` |
 | Kopierte Crates | `fb-journal`, `fb-siegel`, `fb-signer`, `fb-zeitstempel`, `fb-worm`, `fb-verify`, `fb-uhr`, `fb-netz`, `fb-log` |
 | Passkeys | eigener WebAuthn-Teil aus `uebernahme/ppc-admin` (keine fremde Bibliothek nötig) |
 | PDF | Typst, PDF/A-3b, nach `uebernahme/ppc-docgen` |

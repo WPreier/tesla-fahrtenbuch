@@ -9,7 +9,9 @@
 | `journal` | `ereignis` | jedes fachliche Ereignis, `prev_hash`, `hash` | nie | nie (Inhalt per Schlüssellöschung, siehe unten) |
 | `journal` | `siegel` | Tagessiegel | nie | nie |
 | `journal` | `jahresschluessel` | verschlüsselte Datenschlüssel je Jahr und Mandant | nie | Schlüssel nach Frist vernichten |
-| `roh` | `signal` | Telemetrie-Nachricht im Original, Monatspartition | nie | ganze Partition nach 90 Tagen |
+| `roh` | `signal` | Telemetrie-Nachricht im Original, verschlüsselt, Monatspartition | nie | nach 90 Tagen |
+| `roh` | `zustand` | Zustand der Fahrterkennung, verschlüsselt, eine Zeile | mit jeder Nachricht | – |
+| `roh` | `zurueckgestellt` | Buchungen, die das Journal abgelehnt hat ([unten](#zurückgestellte-buchungen)), verschlüsselt | nie | nach Klärung durch die Verwaltung (Werkzeug folgt) |
 | `fahrt` | `fahrt`, `reise` | Sicht aus dem Journal | Neuaufbau | mit dem Journal |
 | `fahrt` | `position` | GPS-Spur je Fahrt | nie | nach 90 Tagen |
 | `laden` | `ladevorgang`, `messpunkt` | Sicht bzw. Messwerte | Neuaufbau / nie | Messpunkte nach 2 Jahren |
@@ -66,10 +68,14 @@ Das unabhängige Prüfprogramm ist `fb-verify`. Es prüft heute Kette, doppelte 
 
 Wie in ShopPlan Kap. 06 auf PostgreSQL getestet:
 
-- Rollen: `fb_ledger` (darf nur die Funktion `journal.buchen` aufrufen, kein direktes INSERT), `fb_core` (lesen), `fb_verify` (lesen), `fb_migrate` (Eigentümer, ohne Login).
+- Rollen: `fb_ledger` (darf nur die Funktion `journal.buchen` aufrufen, kein direktes INSERT), `fb_ingest` (dieselbe Funktion, aber nur für Fahrt-, Lücken- und Ladeereignisse; dazu Schema `roh`), `fb_core` (lesen), `fb_verify` (lesen), `fb_migrate` (Eigentümer, ohne Login).
 - Trigger verhindern UPDATE, DELETE und TRUNCATE auch für Superuser.
 - Event-Trigger blockieren DDL und DROP im Schema `journal`, außer mit gesetztem Migrations-Schalter.
 - Bekannte Grenze: Ein Superuser kann das Schutz-Schema selbst entfernen. Das fällt über das nächste Siegel und das öffentliche Transparenz-Log auf.
+
+## Zurückgestellte Buchungen
+
+Meldet ein Fahrzeug eine Fahrt zu einem Monat, der schon abgeschlossen ist (es war dann über zwei Wochen ohne Netz), lehnt das Journal sie ab. `fb-ingest` legt sie nach `roh.zurueckgestellt`, meldet einen Alarm und arbeitet weiter; sonst hielte diese eine Nachricht alle folgenden Fahrten auf. Die Verwaltung klärt den Fall mit einem `VERMERK`.
 
 ## Löschen trotz Unveränderlichkeit (ADR-007)
 

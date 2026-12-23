@@ -8,6 +8,7 @@ Jede Fassung ist ein Commit auf `main`. Tags `vX.Y.Z` werden auf diese Commits g
 
 | Fassung | Commit | Inhalt |
 |---|---|---|
+| 0.8.0 | `HASH` | Empfangsdienst für die Fahrzeugdaten |
 | 0.7.1 | `c15f4c2` | Anleitung zur Fahrterkennung |
 | 0.7.0 | `cff71ab` | Fahrterkennung mit Lückenfahrten |
 | 0.6.1 | `3cc8af4` | Prüfung bei jeder Änderung beschrieben |
@@ -20,6 +21,15 @@ Jede Fassung ist ein Commit auf `main`. Tags `vX.Y.Z` werden auf diese Commits g
 | 0.2.1 | `f77a1ea` | Malama, Betriebsrat, Rechtsform, Auftrag an sedat |
 | 0.2.0 | `5242a63` | Code kopiert statt eingebunden, CRA von Anfang an |
 | 0.1.0 | `982aebf` | Vorab-Plan |
+
+## [0.8.0] – 2026-12-23
+
+- **Empfangsdienst `fb-ingest`** ([README](crates/fb-ingest/README.md)), Teil von Modulwoche 3: nimmt die Nachrichten von Teslas `fleet-telemetry` an, speichert sie verschlüsselt und bucht erkannte Fahrten ins Journal. Das Fahrzeug bekommt die Bestätigung erst, wenn alles in einer Transaktion gespeichert ist; bei jeder Störung sendet es erneut.
+- **Architektur geändert ([ADR-022](adr/README.md#adr-022-direkte-annahme-ohne-bus)):** kein MQTT-Broker. Teslas MQTT-Ausgang lässt die Messzeit weg, Fahrten aus einem Funkloch wären damit falsch. `fb-ingest` nimmt die Daten über einen Unix-Socket direkt an, Mosquitto entfällt.
+- Migration 0002: Schema `roh` (Rohsignale mit Löschung nach 90 Tagen, Zustand, zurückgestellte Buchungen) und Rolle `fb_ingest`, die nur Fahrt-, Lücken- und Ladeereignisse buchen darf.
+- Getestet mit Teslas Server und PostgreSQL: Datenbankausfall, Absturz mitten im Empfang, doppelte und unlesbare Nachrichten, fremde Fahrzeuge, abgeschlossener Monat (T-EMPF-01 bis 03).
+- Units für systemd und Konfiguration für `fleet-telemetry` in `deploy/`; Einrichtung in [Kapitel 21](docs/21-betrieb.md#empfang-der-fahrzeugdaten).
+- Noch offen: echte Fahrzeuge (Tesla-Freigabe), Ladevorgänge aus den Signalen, Werkzeug für zurückgestellte Buchungen.
 
 ## [0.7.1] – 2026-12-23
 

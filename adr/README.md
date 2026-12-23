@@ -7,7 +7,7 @@ Jede Entscheidung mit Kontext, Entscheidung, Folgen. Status: **angenommen** (gil
 | [ADR-001](#adr-001-eigenbau-statt-fork) | Eigenbau statt Fork von TeslaMate | angenommen |
 | [ADR-002](#adr-002-nur-offizielle-tesla-schnittstellen) | Nur offizielle Tesla-Schnittstellen | angenommen |
 | [ADR-003](#adr-003-rust-und-wiederverwendung) | Rust und Wiederverwendung der `ppc-*`-Bibliotheken | **ersetzt** durch ADR-013 |
-| [ADR-004](#adr-004-teslas-go-programme-und-lokaler-bus) | Teslas Go-Programme zuerst, lokaler MQTT-Bus | vorgeschlagen |
+| [ADR-004](#adr-004-teslas-go-programme-und-lokaler-bus) | Teslas Go-Programme zuerst, lokaler MQTT-Bus | vorgeschlagen, Bus **ersetzt** durch ADR-022 |
 | [ADR-005](#adr-005-journal-als-einzige-wahrheit) | Journal als einzige Wahrheit, Sichten neu berechenbar | angenommen |
 | [ADR-006](#adr-006-adressen-und-karten-selbst) | Adressen und Karten ohne Fremddienst | vorgeschlagen |
 | [ADR-007](#adr-007-löschen-über-jahresschlüssel) | Löschen über Jahresschlüssel | vorgeschlagen |
@@ -25,6 +25,7 @@ Jede Entscheidung mit Kontext, Entscheidung, Folgen. Status: **angenommen** (gil
 | [ADR-019](#adr-019-änderbar-bis-zum-monatsabschluss) | Änderbar bis zum Monatsabschluss | angenommen (0.3.0), geändert 0.4.0 |
 | [ADR-020](#adr-020-eigene-offline-ca-für-die-telemetrie) | Eigene Offline-CA für die Telemetrie | angenommen (0.4.0) |
 | [ADR-021](#adr-021-mehrsprachige-oberflächen) | Mehrsprachige Oberflächen | angenommen (0.5.1) |
+| [ADR-022](#adr-022-direkte-annahme-ohne-bus) | Direkte Annahme ohne Bus | vorgeschlagen (0.8.0) |
 
 ## ADR-001 Eigenbau statt Fork
 
@@ -50,6 +51,7 @@ Jede Entscheidung mit Kontext, Entscheidung, Folgen. Status: **angenommen** (gil
 **Kontext:** Der Telemetrie-Empfänger muss mit dem Protokoll Schritt halten; Tesla pflegt `fleet-telemetry` und `vehicle-command`.
 **Entscheidung:** Beide Programme aus fixierten Commits selbst bauen; Weitergabe der Telemetrie über einen lokalen MQTT-Broker (nur Loopback, Passwort je Teilnehmer).
 **Folgen:** zwei Go-Programme im Betrieb; Neubau bei jedem Go-Sicherheitsupdate. Alternative ZeroMQ über Unix-Socket bleibt möglich.
+**Ersetzt (0.8.0):** Die Go-Programme bleiben; statt des MQTT-Brokers nimmt `fb-ingest` die Nachrichten selbst an (ADR-022).
 
 ## ADR-005 Journal als einzige Wahrheit
 
@@ -152,3 +154,17 @@ Jede Entscheidung mit Kontext, Entscheidung, Folgen. Status: **angenommen** (gil
 **Kontext:** Alle Oberflächen sollen auf Deutsch und Englisch vorliegen und auf die übrigen großen EU-Sprachen vorbereitet sein. seda liefert nur Dateien aus, die Seiten kommen ohne JavaScript aus, und Python ist ausgeschlossen (N-09).
 **Entscheidung (0.5.1):** Texte liegen je Sprache als JSON in `texte/`, getrennt vom Aufbau. `fb-site` (Rust) erzeugt daraus alle Seiten vorab; `fb-texte` liefert die Meldungen der Programme. Deutsch ist maßgeblich und behält seine Adressen, Englisch ist der Ersatz für fehlende Übersetzungen, immer für den ganzen Seiteninhalt.
 **Folgen:** `site/` wird nicht mehr von Hand geändert; Betreiberangaben stehen nur noch in `texte/angaben.json`; jede Textänderung braucht einen Neubau, den ein Test erzwingt. Details in [Kapitel 26](../docs/26-sprachen.md).
+
+## ADR-022 Direkte Annahme ohne Bus
+
+**Kontext:** Beim Bau von `fb-ingest` wurden die Ausgänge von `fleet-telemetry` 0.10.2 im Quelltext geprüft.
+
+| Ausgang | Befund |
+|---|---|
+| MQTT | sendet jedes Feld einzeln, nur mit dem Wert, **ohne Messzeit**. Nachgelieferte Daten aus einem Funkloch bekämen die Ankunftszeit; Fahrten wären falsch |
+| ZeroMQ | sendet die ganze Nachricht, bestätigt sie dem Fahrzeug aber auch, wenn niemand zuhört; bei einem Neustart gehen Fahrten verloren |
+| Redis | sendet die ganze Nachricht und bestätigt sie mit `reliable_ack_sources` erst nach der Antwort der Gegenseite |
+| Kafka, Kinesis, Pub/Sub | eigener Cluster bzw. fremde Cloud |
+
+**Entscheidung (0.8.0):** `fleet-telemetry` benutzt den Redis-Ausgang, die Gegenseite ist aber kein Redis, sondern `fb-ingest` selbst. Es versteht die zwei nötigen Befehle (`PING`, `PUBLISH`) auf einem Unix-Socket und antwortet erst, wenn Rohsignal, Zustand und Buchung in einer Transaktion gespeichert sind. Mosquitto entfällt.
+**Folgen:** ein Fremdprogramm und ein Passwort weniger; Zwischenspeicher bei Störungen ist allein das Fahrzeug (Puffer siehe [Kapitel 03](../docs/03-tesla-schnittstellen.md)); fällt `fb-ingest` aus, startet auch `fleet-telemetry` nicht neu. Bei jeder neuen Version von `fleet-telemetry` muss der durchgehende Test bestehen; er läuft in der CI. Für Home Assistant (S5) bräuchte es später einen eigenen, gefilterten Ausgang.
