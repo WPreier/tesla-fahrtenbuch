@@ -17,6 +17,26 @@
 | Export | Fahrtenbuch-PDF und CSV gegen Goldene Dateien, PDF/A-Prüfung mit veraPDF | Golden Tests |
 | Last | 10 Fahrzeuge × 1 Jahr Signale in 1 Stunde einspielen | `goose` |
 
+## Prüfung bei jeder Änderung
+
+Die CI ([pruefung.yml](../.github/workflows/pruefung.yml)) läuft bei jedem Pull Request, nach jeder Übernahme in `main` und jeden Montag:
+
+| Lauf | Inhalt |
+|---|---|
+| Tests | Format, Clippy ohne Warnungen, alle Tests mit PostgreSQL und Teslas `fleet-telemetry`, Abgleich von `site/` mit den Texten |
+| Bau unter Windows | der ganze Workspace lässt sich übersetzen; Tests laufen dort nicht |
+| Lizenzen, Schwachstellen, SBOM | `cargo deny`, OSV, Stückliste als Artefakt `sbom` |
+
+Übernommen wird nur, wenn alle drei grün sind. Am eigenen Rechner:
+
+```sh
+export FB_TEST_DATABASE_URL="host=/pfad/zum/socket user=postgres"   # Wegwerf-Cluster
+export FLEET_TELEMETRY_BIN=/pfad/fleet-telemetry                    # siehe crates/tesla-sim/README.md
+cargo test --workspace --locked
+```
+
+Ohne diese Variablen werden die betroffenen Tests übersprungen; ohne Datenbank gilt das nur außerhalb der CI.
+
 ## Pflichtszenarien
 
 | Kennung | Szenario | Erwartung |

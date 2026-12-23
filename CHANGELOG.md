@@ -8,6 +8,7 @@ Jede Fassung ist ein Commit auf `main`. Tags `vX.Y.Z` werden auf diese Commits g
 
 | Fassung | Commit | Inhalt |
 |---|---|---|
+| 0.6.1 | `HASH` | Prüfung bei jeder Änderung beschrieben |
 | 0.6.0 | `b13685e` | Datenbank, verschlüsseltes Journal, Tesla-Simulator, CI |
 | 0.5.1 | `c5a38f7` | Oberflächen auf Englisch und in 20 weiteren EU-Sprachen |
 | 0.5.0 | `5e0f0a1` | Inbetriebnahme Teil 1: Website, App-Schlüssel, Tesla-Antrag |
@@ -17,6 +18,10 @@ Jede Fassung ist ein Commit auf `main`. Tags `vX.Y.Z` werden auf diese Commits g
 | 0.2.1 | `f77a1ea` | Malama, Betriebsrat, Rechtsform, Auftrag an sedat |
 | 0.2.0 | `5242a63` | Code kopiert statt eingebunden, CRA von Anfang an |
 | 0.1.0 | `982aebf` | Vorab-Plan |
+
+## [0.6.1] – 2026-12-23
+
+- Kapitel 20 beschreibt die Prüfung bei jeder Änderung und den Testlauf am eigenen Rechner. Der erste CI-Lauf von 0.6.0 war unter Linux und Windows ohne Fehler.
 
 ## [0.6.0] – 2026-12-23
 
