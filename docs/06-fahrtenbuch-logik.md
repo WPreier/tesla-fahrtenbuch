@@ -8,14 +8,22 @@
 
 | Schritt | Regel |
 |---|---|
-| Beginn | `Gear` wechselt von P oder „kein Gang“ auf D, R oder N. Beginnwerte = letzte bekannte Zeit, Position, km-Stand und Ladestand vor dem Wechsel. |
+| Beginn | `Gear` wechselt auf D, R oder N. Zeit = Zeit des Wechsels; Position, km-Stand und Ladestand = letzter bekannter Stand davor. „Kein Gang“ (Fahrzeug schläft) ist weder Beginn noch Ende. |
 | Unterwegs | Position etwa alle 10 s, km-Stand bei Änderung, Energie aus `LifetimeEnergyUsed`, Ziel aus `DestinationName`/`DestinationLocation`, falls Navigation aktiv. |
-| Ende | `Gear` auf P; oder keine Daten über 15 Minuten und danach Stillstand am selben Ort. |
+| Ende | `Gear` auf P. Weil km-Stand und Position nur alle 10 s und die Energie nur alle 60 s kommen, zählen Werte bis 70 s nach P noch zur Fahrt; kommt gar nichts mehr, wird sie nach 5 Minuten abgeschlossen. |
+| Parken fehlt in den Daten | Nach mehr als 15 Minuten Pause meldet sich das Fahrzeug geparkt zurück: höchstens 0,5 km weiter = Ende beim letzten Lebenszeichen, sonst dort Ende und Rest als Lückenfahrt. Beides ist als `ohne_parken` gekennzeichnet. |
 | Distanz | km-Stand Ende minus Beginn, auf 0,1 km. |
 | Kontrolle | km-Stand am Beginn muss dem Ende der Vorfahrt entsprechen (Toleranz 0,5 km), sonst Lückenfahrt. |
 | Kurze Halte | Jeder Halt in P beendet die Fahrt. Halte unter 2 Minuten (Ampel in P, Rangieren) werden als Vorschlag zum Zusammenführen markiert, nie automatisch. |
-| Doppelte Nachrichten | Idempotenz über Signal-Zeitstempel und VIN; das Fahrzeug sendet unbestätigte Daten erneut. |
+| Doppelte Nachrichten | Idempotenz über Signal-Zeitstempel und VIN; das Fahrzeug sendet unbestätigte Daten erneut. Die Kennung jedes Ereignisses folgt aus VIN und Messzeit, dieselbe Fahrt lässt sich nie zweimal buchen. |
+| Unmögliche Werte | km-Stand rückwärts oder schneller als 360 km/h: Wert verworfen, Hinweis. Messzeit mehr als 5 Minuten in der Zukunft: Nachricht abgelehnt. |
+| Fremde VIN | nicht auf der Positivliste: abgelehnt, Alarm |
+| Monat | Beginn und Ende gehören zum Monat des Beginns (österreichische Zeit), eine Lückenfahrt zum Monat, in dem sie bemerkt wurde. |
 | Fahrer | Fahrer = Person, die beim Fahrtbeginn beim Fahrzeug angemeldet war ([Check-in](09-anmeldung-zugriffsschutz.md#fahrer-check-in)) und dann beruflich; sonst der Stammfahrer des Fahrzeugs und privat. |
+
+Umgesetzt in `fb-fahrt` (seit 0.7.0). Ansehen: `cargo run -p fb-fahrt --example fahrten -- T-FAHRT-03`.
+
+**Grenzen:** Gerechnet wird nach der Messzeit. Kommt eine Nachricht an, die älter ist als schon verarbeitete, wird sie nicht mehr eingeordnet, sondern nur gemeldet; ob echte Fahrzeuge die Reihenfolge immer einhalten, ist mit den ersten echten Daten zu prüfen. Bewegungen bis 0,5 km ohne Aufzeichnung ergeben keine Lückenfahrt; sie bleiben als Unterschied zwischen Ende und nächstem Beginn sichtbar. Adresse und Geozone ergänzt später `fb-geo`.
 
 ## Lücken
 
