@@ -1,0 +1,21 @@
+  <h1>{{ca.h1}}</h1>
+  <p>{{ca.p1}}</p>
+
+  <h2>{{ca.root.h}}</h2>
+  <table>
+    <tr><th>{{ca.datei}}</th><td><a href="/root.pem">root.pem</a></td></tr>
+    <tr><th>SHA-256</th><td><code><!--FB-ZERT:ROOT-SHA256-->{{ca.eintrag}}<!--/FB-ZERT--></code></td></tr>
+    <tr><th>{{ca.gueltig}}</th><td><!--FB-ZERT:ROOT-GUELTIG-->–<!--/FB-ZERT--></td></tr>
+    <tr><th>{{ca.beschr}}</th><td>{{ca.beschr.wert}}</td></tr>
+  </table>
+
+  <h2>{{ca.sperr.h}}</h2>
+  <p><a href="/root.crl">root.crl</a>, {{ca.sperr.naechste}} <!--FB-ZERT:CRL-NAECHSTE-->–<!--/FB-ZERT-->.</p>
+
+  <h2>{{ca.richt.h}}</h2>
+  <ul>
+    <li>{{ca.richt.1}}</li>
+    <li>{{ca.richt.2}}</li>
+    <li>{{ca.richt.3}}</li>
+  </ul>
+  <p>{{ca.mehr}}</p>

@@ -1,6 +1,6 @@
 # 23 Offene Punkte
 
-Stand 0.5.0. Erledigte Punkte bleiben mit Ergebnis stehen.
+Stand 0.5.1. Erledigte Punkte bleiben mit Ergebnis stehen.
 
 | Nr. | Frage | Vorschlag | Wer | Status |
 |---|---|---|---|---|

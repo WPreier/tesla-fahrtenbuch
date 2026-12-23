@@ -8,6 +8,7 @@
 //! einem Journal-Export und den öffentlichen Schlüsseln.
 
 use ed25519_dalek::{Signature as EdSignatur, Verifier, VerifyingKey as EdSchluessel};
+use fb_texte::text;
 use ml_dsa::{EncodedVerifyingKey, MlDsa65, Signature as MlSignatur, VerifyingKey as MlSchluessel};
 use serde::Deserialize;
 use serde_json::Value;
@@ -42,14 +43,14 @@ pub struct SiegelBericht {
 fn feld_u64(v: &Value, k: &str, nr: u64) -> Result<u64, Befund> {
     v.get(k).and_then(Value::as_u64).ok_or(Befund {
         seq: nr,
-        text: format!("Siegel: Feld {k} fehlt"),
+        text: text("verify.s.feld", &[("feld", &k)]),
     })
 }
 
 fn feld_text<'a>(v: &'a Value, k: &str, nr: u64) -> Result<&'a str, Befund> {
     v.get(k).and_then(Value::as_str).ok_or(Befund {
         seq: nr,
-        text: format!("Siegel: Feld {k} fehlt"),
+        text: text("verify.s.feld", &[("feld", &k)]),
     })
 }
 
@@ -66,28 +67,28 @@ pub fn signierbytes(koerper: &Value) -> Option<Vec<u8>> {
 
 /// Prüft beide Signaturen eines Siegels. Beide müssen gültig sein.
 pub fn signaturen_pruefen(s: &Siegeldatei, k: &Schluessel) -> Result<(), String> {
-    let bytes = signierbytes(&s.siegel).ok_or("Siegelkörper nicht kanonisierbar")?;
+    let bytes = signierbytes(&s.siegel).ok_or_else(|| text("verify.s.koerper", &[]))?;
     let h = |t: &str| hex::decode(t).map_err(|e| e.to_string());
 
     let ed_pub: [u8; 32] = h(&k.ed25519)?
         .try_into()
-        .map_err(|_| "Ed25519-Schlüssel: 32 Bytes")?;
+        .map_err(|_| text("verify.s.ed_schl", &[]))?;
     let ed_sig: [u8; 64] = h(&s.ed25519)?
         .try_into()
-        .map_err(|_| "Ed25519-Signatur: 64 Bytes")?;
+        .map_err(|_| text("verify.s.ed_sig", &[]))?;
     EdSchluessel::from_bytes(&ed_pub)
         .map_err(|e| e.to_string())?
         .verify(&bytes, &EdSignatur::from_bytes(&ed_sig))
-        .map_err(|_| "Ed25519-Signatur ungültig".to_string())?;
+        .map_err(|_| text("sig.ed_ungueltig", &[]))?;
 
     let ml_pub = h(&k.ml_dsa_65)?;
     let enc = EncodedVerifyingKey::<MlDsa65>::try_from(ml_pub.as_slice())
-        .map_err(|_| "ML-DSA-65-Schlüssel: 1952 Bytes".to_string())?;
+        .map_err(|_| text("verify.s.ml_schl", &[]))?;
     let vk = MlSchluessel::<MlDsa65>::decode(&enc);
     let sig = MlSignatur::<MlDsa65>::try_from(h(&s.ml_dsa_65)?.as_slice())
-        .map_err(|_| "ML-DSA-65-Signatur: falsches Format".to_string())?;
+        .map_err(|_| text("verify.s.ml_sig", &[]))?;
     if !vk.verify_with_context(&bytes, &[], &sig) {
-        return Err("ML-DSA-65-Signatur ungültig".into());
+        return Err(text("sig.ml_ungueltig", &[]));
     }
     Ok(())
 }
@@ -131,31 +132,32 @@ pub fn pruefen(
     for s in siegel {
         let k = &s.siegel;
         let nr = feld_u64(k, "nr", vorher_nr + 1)?;
-        let f = |text: String| Befund {
+        let f = |t: String| Befund {
             seq: nr,
-            text: format!("Siegel {nr}: {text}"),
+            text: text("verify.s.befund", &[("nr", &nr), ("text", &t)]),
         };
         if feld_text(k, "art", nr)? != "PPC-SIEGEL" || feld_u64(k, "version", nr)? != 1 {
-            return Err(f("unbekannte Art oder Version".into()));
+            return Err(f(text("verify.s.art", &[])));
         }
         if nr != vorher_nr + 1 {
-            return Err(f(format!("folgt auf Siegel {vorher_nr}")));
+            return Err(f(text("verify.s.folge", &[("vorher", &vorher_nr)])));
         }
         let von = feld_u64(k, "von_seq", nr)?;
         let bis = feld_u64(k, "bis_seq", nr)?;
         if von != vorher_bis + 1 || bis < von {
-            return Err(f(format!(
-                "Bereich {von}..{bis} schließt nicht an {vorher_bis} an"
+            return Err(f(text(
+                "verify.s.bereich",
+                &[("von", &von), ("bis", &bis), ("vorher", &vorher_bis)],
             )));
         }
         if feld_text(k, "vorgaenger", nr)? != vorher_hash {
-            return Err(f("Vorgänger-Hash passt nicht".into()));
+            return Err(f(text("verify.s.vorgaenger", &[])));
         }
         let id = feld_text(k, "schluessel", nr)?;
         let schl = schluessel
             .iter()
             .find(|x| x.id == id && x.zweck == "journal")
-            .ok_or_else(|| f(format!("Schlüssel {id} unbekannt")))?;
+            .ok_or_else(|| f(text("verify.s.schluessel", &[("id", &id)])))?;
         signaturen_pruefen(s, schl).map_err(f)?;
 
         let bereich: Vec<&Zeile> = export
@@ -163,14 +165,14 @@ pub fn pruefen(
             .filter(|z| z.seq >= von && z.seq <= bis)
             .collect();
         if bereich.len() as u64 != bis - von + 1 {
-            return Err(f("Export deckt den Bereich nicht ab".into()));
+            return Err(f(text("verify.s.export", &[])));
         }
         let letzter = bereich
             .last()
             .map(|z| z.hash.to_ascii_lowercase())
             .unwrap_or_default();
         if feld_text(k, "letzter_hash", nr)? != letzter {
-            return Err(f(format!("letzter_hash passt nicht zu seq {bis}")));
+            return Err(f(text("verify.s.letzter", &[("seq", &bis)])));
         }
         let mut blaetter = Vec::new();
         for z in &bereich {
@@ -181,9 +183,9 @@ pub fn pruefen(
         if feld_u64(k, "anzahl_belege", nr)? != blaetter.len() as u64
             || feld_text(k, "merkle_wurzel", nr)? != hex::encode(merkle_wurzel(&blaetter))
         {
-            return Err(f("Merkle-Wurzel über die Belege passt nicht".into()));
+            return Err(f(text("verify.s.merkle", &[])));
         }
-        let bytes = signierbytes(k).ok_or_else(|| f("nicht kanonisierbar".into()))?;
+        let bytes = signierbytes(k).ok_or_else(|| f(text("verify.s.kanon", &[])))?;
         vorher_hash = hex::encode(Sha256::digest(&bytes));
         vorher_nr = nr;
         vorher_bis = bis;

@@ -40,12 +40,15 @@ pub enum Ablehnung {
 impl std::fmt::Display for Ablehnung {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Self::FalscherZweck(z) => {
-                write!(f, "Schlüssel ist für {z:?}, nicht für Journal-Siegel")
+            Self::FalscherZweck(z) => f.write_str(&fb_texte::text(
+                "signer.falscher_zweck",
+                &[("zweck", &format!("{z:?}"))],
+            )),
+            Self::Form(e) => f.write_str(&fb_texte::text("signer.form", &[("fehler", &e)])),
+            Self::Anschluss(e) => {
+                f.write_str(&fb_texte::text("signer.anschluss", &[("fehler", &e)]))
             }
-            Self::Form(e) => write!(f, "abgelehnt, Form: {e}"),
-            Self::Anschluss(e) => write!(f, "abgelehnt, kein Anschluss an das letzte Siegel: {e}"),
-            Self::Speicher(e) => write!(f, "Zustand/Protokoll: {e}"),
+            Self::Speicher(e) => f.write_str(&fb_texte::text("signer.speicher", &[("fehler", &e)])),
         }
     }
 }
@@ -126,16 +129,22 @@ impl Signierer {
             ),
         };
         if k.nr != nr {
-            return Err(Ablehnung::Anschluss(format!("nr {} statt {nr}", k.nr)));
+            return Err(Ablehnung::Anschluss(fb_texte::text(
+                "signer.statt",
+                &[("feld", &"nr"), ("ist", &k.nr), ("soll", &nr)],
+            )));
         }
         if k.von_seq != von {
-            return Err(Ablehnung::Anschluss(format!(
-                "von_seq {} statt {von}",
-                k.von_seq
+            return Err(Ablehnung::Anschluss(fb_texte::text(
+                "signer.statt",
+                &[("feld", &"von_seq"), ("ist", &k.von_seq), ("soll", &von)],
             )));
         }
         if k.vorgaenger != vorgaenger {
-            return Err(Ablehnung::Anschluss("vorgaenger passt nicht".into()));
+            return Err(Ablehnung::Anschluss(fb_texte::text(
+                "signer.vorgaenger",
+                &[],
+            )));
         }
         let s = fb_siegel::signieren(k, &self.paar).map_err(|e| Ablehnung::Form(e.to_string()))?;
         self.protokollieren(&s)?;
@@ -190,17 +199,13 @@ fn form_pruefen(k: &Siegelkoerper) -> Result<(), Ablehnung> {
         return Err(Ablehnung::Form("art/version".into()));
     }
     if k.bis_seq < k.von_seq {
-        return Err(Ablehnung::Form("bis_seq vor von_seq".into()));
+        return Err(Ablehnung::Form(fb_texte::text("signer.bis_von", &[])));
     }
     if !hex64(&k.letzter_hash) || !hex64(&k.merkle_wurzel) || !hex64(&k.vorgaenger) {
-        return Err(Ablehnung::Form(
-            "Hashes müssen 64 Hex-Zeichen (klein) sein".into(),
-        ));
+        return Err(Ablehnung::Form(fb_texte::text("signer.hex", &[])));
     }
     if k.erstellt.parse::<jiff::Timestamp>().is_err() {
-        return Err(Ablehnung::Form(
-            "erstellt ist kein RFC-3339-Zeitpunkt".into(),
-        ));
+        return Err(Ablehnung::Form(fb_texte::text("signer.erstellt", &[])));
     }
     Ok(())
 }

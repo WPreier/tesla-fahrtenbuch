@@ -7,14 +7,15 @@
 | [dns/tfb.ppc.at.zone](dns/tfb.ppc.at.zone) | DNS-Einträge mit CAA |
 | [seda/tfb.toml](seda/tfb.toml) | zwei statische Sites in seda (`tfb`, `tfbca`) |
 | [sedat/tfb.toml](sedat/tfb.toml) | Routen und ACME-Namen in sedat, Durchleitung für später |
-| [../site/fahrtenbuch/](../site/fahrtenbuch/) | Startseite, Impressum, Datenschutzerklärung |
+| [../site/fahrtenbuch/](../site/fahrtenbuch/) | Startseite, Impressum, Datenschutzerklärung in 22 Sprachen, erzeugt aus [../texte/](../texte/) ([Kapitel 26](../docs/26-sprachen.md)) |
 | [../site/ca/](../site/ca/) | öffentliche Seite der eigenen CA (wird in MW 3 befüllt) |
 
 ## Schritt 1: Platzhalter ausfüllen (10 Minuten)
 
-In `site/fahrtenbuch/impressum/index.html` und `site/fahrtenbuch/datenschutz/index.html` stehen alle offenen Angaben zwischen `<!--AUSFUELLEN:…-->` und `<!--/AUSFUELLEN-->`: E-Mail, Telefon, UID, Gewerbewortlaut und GISA-Zahl, Fachgruppe, Gewerbebehörde (vorgeschlagen: BH Oberpullendorf, bitte prüfen), Datum der Datenschutzerklärung und Aufbewahrung der Server-Protokolle. Danach darf keine eckige Klammer mehr sichtbar sein:
+Alle offenen Angaben stehen einmal in [texte/angaben.json](../texte/angaben.json) und gelten für alle Sprachen; die Seiten unter `site/` nicht von Hand ändern. Einzutragen sind: E-Mail, Telefon, UID, Gewerbewortlaut und GISA-Zahl, Fachgruppe, Gewerbebehörde (vorgeschlagen: BH Oberpullendorf, bitte prüfen), Datum der Datenschutzerklärung und Aufbewahrung der Server-Protokolle in Tagen. Danach die Seiten neu erzeugen; es darf keine eckige Klammer mehr sichtbar sein:
 
 ```sh
+cargo run -p fb-site -- bauen
 grep -rn 'AUSFUELLEN' site/fahrtenbuch | grep '\['
 ```
 
@@ -56,6 +57,7 @@ Dateien kopieren, keine Symlinks: seda lehnt Symlinks im Inhaltsverzeichnis ab. 
 curl -sI https://tfb.ppc.at/ | head -1
 curl -s  https://tfb.ppc.at/.well-known/appspecific/com.tesla.3p.public-key.pem | openssl ec -pubin -noout && echo Schlüssel ok
 curl -sI https://tfb.ppc.at/impressum/ | head -1; curl -sI https://tfb.ppc.at/datenschutz/ | head -1
+curl -sI https://tfb.ppc.at/en/ | head -1
 curl -sI https://ca.tfb.ppc.at/ | head -1
 ```
 

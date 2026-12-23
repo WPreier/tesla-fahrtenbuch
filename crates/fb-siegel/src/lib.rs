@@ -15,6 +15,7 @@
 use aws_lc_rs::signature::{
     self, Ed25519KeyPair, KeyPair, ML_DSA_65, ML_DSA_65_SIGNING, UnparsedPublicKey,
 };
+use fb_texte::text;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
@@ -72,15 +73,13 @@ pub enum SiegelFehler {
 impl std::fmt::Display for SiegelFehler {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Self::Format(e) => write!(f, "Siegelformat: {e}"),
-            Self::Ed25519 => write!(f, "Ed25519-Signatur ungültig"),
-            Self::MlDsa65 => write!(f, "ML-DSA-65-Signatur ungültig"),
-            Self::FalscherSchluessel { erwartet, siegel } => {
-                write!(
-                    f,
-                    "Siegel nennt Schlüssel {siegel}, geprüft wird mit {erwartet}"
-                )
-            }
+            Self::Format(e) => f.write_str(&text("siegel.format", &[("fehler", &e)])),
+            Self::Ed25519 => f.write_str(&text("sig.ed_ungueltig", &[])),
+            Self::MlDsa65 => f.write_str(&text("sig.ml_ungueltig", &[])),
+            Self::FalscherSchluessel { erwartet, siegel } => f.write_str(&text(
+                "siegel.falscher",
+                &[("siegel", &siegel), ("erwartet", &erwartet)],
+            )),
         }
     }
 }
@@ -94,8 +93,8 @@ impl Siegelkoerper {
             return Err(SiegelFehler::Format("art/version".into()));
         }
         let wert = serde_json::to_value(self).map_err(|e| SiegelFehler::Format(e.to_string()))?;
-        let kanon = fb_journal::kanon::kanonisch(&wert)
-            .map_err(|e| SiegelFehler::Format(e.to_string()))?;
+        let kanon =
+            fb_journal::kanon::kanonisch(&wert).map_err(|e| SiegelFehler::Format(e.to_string()))?;
         let mut b = Vec::with_capacity(DOMAENE.len() + kanon.len());
         b.extend_from_slice(DOMAENE);
         b.extend_from_slice(&kanon);

@@ -72,11 +72,11 @@ impl Dienst {
         let mut c = HashMap::new();
         for k in clients.clients {
             let g = hex::decode(&k.geheimnis_hex)
-                .map_err(|_| format!("{}: Geheimnis nicht hex", k.id))?;
+                .map_err(|_| fb_texte::text("signer.nicht_hex", &[("id", &k.id)]))?;
             if g.len() < GEHEIMNIS_MIN {
-                return Err(format!(
-                    "{}: Geheimnis kürzer als {GEHEIMNIS_MIN} Bytes",
-                    k.id
+                return Err(fb_texte::text(
+                    "signer.kurz",
+                    &[("id", &k.id), ("min", &GEHEIMNIS_MIN)],
                 ));
             }
             c.insert(k.id, (g, k.zwecke));

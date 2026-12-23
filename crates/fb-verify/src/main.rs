@@ -1,16 +1,20 @@
 //! Aufruf:
 //!
 //! ```text
-//! fb-verify vektoren journal/vektoren-v1.json
+//! fb-verify vektoren testdaten/journal-vektoren-v1.json
 //! fb-verify kette export.jsonl
 //! fb-verify siegel <siegelordner> export.jsonl <schluessel.oeffentlich.json>...
 //! ```
 //!
+//! Sprache der Meldungen: `FB_LANG=en` oder nach `LANG` (Kapitel 26).
 //! Rückgabewert 0 = in Ordnung, 1 = Bruch gefunden, 2 = Aufruf- oder Lesefehler.
 
 use std::process::ExitCode;
 
+use fb_texte::text;
+
 fn main() -> ExitCode {
+    fb_texte::aus_umgebung();
     let args: Vec<String> = std::env::args().skip(1).collect();
     if args.first().map(String::as_str) == Some("siegel") && args.len() >= 4 {
         return siegel(&args[1], &args[2], &args[3..]);
@@ -22,13 +26,11 @@ fn main() -> ExitCode {
             return ExitCode::SUCCESS;
         }
         _ => {
-            eprintln!(
-                "Aufruf: fb-verify vektoren <datei.json> | kette <export.jsonl> | siegel <ordner> <export.jsonl> <schluessel.json>..."
-            );
+            eprintln!("{}", text("verify.aufruf", &[]));
             return ExitCode::from(2);
         }
     };
-    let text = match std::fs::read_to_string(pfad) {
+    let inhalt = match std::fs::read_to_string(pfad) {
         Ok(t) => t,
         Err(e) => {
             eprintln!("{pfad}: {e}");
@@ -36,8 +38,8 @@ fn main() -> ExitCode {
         }
     };
     let zeilen = match art {
-        "vektoren" => fb_verify::vektoren_lesen(&text),
-        _ => fb_verify::jsonl_lesen(&text),
+        "vektoren" => fb_verify::vektoren_lesen(&inhalt),
+        _ => fb_verify::jsonl_lesen(&inhalt),
     };
     let zeilen = match zeilen {
         Ok(z) => z,
@@ -49,8 +51,15 @@ fn main() -> ExitCode {
     match fb_verify::kette_pruefen(&zeilen) {
         Ok(b) => {
             println!(
-                "OK: {} Ereignisse, letzte seq {}, letzter Hash {}",
-                b.anzahl, b.letzte_seq, b.letzter_hash
+                "{}",
+                text(
+                    "verify.kette_ok",
+                    &[
+                        ("anzahl", &b.anzahl),
+                        ("seq", &b.letzte_seq),
+                        ("hash", &b.letzter_hash)
+                    ]
+                )
             );
             ExitCode::SUCCESS
         }
@@ -89,9 +98,9 @@ fn siegel(ordner: &str, export: &str, schluessel: &[String]) -> ExitCode {
             return Ok(Err(b.to_string()));
         }
         Ok(match fb_verify::siegel::pruefen(&siegel, &zeilen, &schl) {
-            Ok(b) => Ok(format!(
-                "OK: {} Siegel, gesiegelt bis seq {}, beide Signaturen je Siegel gültig",
-                b.anzahl, b.gesiegelt_bis_seq
+            Ok(b) => Ok(text(
+                "verify.siegel_ok",
+                &[("anzahl", &b.anzahl), ("seq", &b.gesiegelt_bis_seq)],
             )),
             Err(f) => Err(f.to_string()),
         })

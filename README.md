@@ -1,8 +1,10 @@
 # tesla-fahrtenbuch
 
+**Deutsch** · [English](README.en.md)
+
 Ein elektronisches Fahrtenbuch für Tesla-Fahrzeuge, das die Daten über die offizielle **Tesla Fleet API** und **Fleet Telemetry** bezieht, jede Fahrt und jeden Ladevorgang unveränderlich aufzeichnet und daraus prüffähige Unterlagen für das österreichische Finanzamt und die Steuerberatung erzeugt. Open Source unter der [Apache License 2.0](LICENSE).
 
-**Stand: Vorab-Plan, Fassung [0.5.0](VERSION) vom 18. Dezember 2026.** Eigener Code existiert noch nicht; übernommener Code aus PPCShop und ppc-sealservice liegt als Kopie bereit ([crates/HERKUNFT.md](crates/HERKUNFT.md)). Jede Änderung am Plan bekommt eine neue Versionsnummer und einen Eintrag im [CHANGELOG](CHANGELOG.md).
+**Stand: Vorab-Plan, Fassung [0.5.1](VERSION) vom 22. Dezember 2026.** Eigenen Code gibt es bisher nur für Website und Sprachen ([Kapitel 26](docs/26-sprachen.md)); übernommener Code aus PPCShop und ppc-sealservice liegt als Kopie bereit ([crates/HERKUNFT.md](crates/HERKUNFT.md)). Jede Änderung am Plan bekommt eine neue Versionsnummer und einen Eintrag im [CHANGELOG](CHANGELOG.md).
 
 **Produkt:** PPC Fahrtenbuch – für Tesla-Fahrzeuge, unter `tfb.ppc.at`. **Hersteller:** Ing. Wolfgang Preier (Einzelunternehmen PPC, Pilgersdorf); Co-Autor: Claude (Anthropic), siehe [AUTHORS.md](AUTHORS.md).
 
@@ -59,14 +61,15 @@ Ein elektronisches Fahrtenbuch für Tesla-Fahrzeuge, das die Daten über die off
 | 23 | [Offene Punkte](docs/23-offene-punkte.md) | Entscheidungen und Klärungen |
 | 24 | [Verwendete Repositories](docs/24-repositories.md) | was kopiert, was betrieben, was über Schnittstellen genutzt wird |
 | 25 | [Eigene CA für die Telemetrie](docs/25-eigene-ca.md) | `ca.tfb.ppc.at`, Programme `fb-ca` und `fb-zert`, Abläufe |
+| 26 | [Sprachen](docs/26-sprachen.md) | 22 Sprachen für Website und Programme, Ablage der Texte, neue Sprache ergänzen |
 
 Weitere Verzeichnisse:
 
 | Verzeichnis | Inhalt |
 |---|---|
-| [adr/](adr/) | Architekturentscheidungen (ADR-001 bis ADR-020) |
+| [adr/](adr/) | Architekturentscheidungen (ADR-001 bis ADR-021) |
 | [cra/](cra/) | CRA-Dossier: Risikobewertung, Anhang-I-Matrix, Schwachstellen und Meldungen, Komponenten, Supportzeitraum, technische Dokumentation, Konformitätserklärung, Nutzerinformationen |
-| [crates/](crates/) | kopierte Rust-Crates `fb-*` mit [Herkunft](crates/HERKUNFT.md) |
+| [crates/](crates/) | kopierte Rust-Crates `fb-*` mit [Herkunft](crates/HERKUNFT.md); eigene Crates `fb-site` und `fb-texte` |
 | [uebernahme/](uebernahme/) | kopierte Vorlagen, die beim Einbau angepasst werden |
 | [migrationen/](migrationen/) | SQL-Vorlagen aus PPCShop |
 | [testdaten/](testdaten/) | Testvektoren des Journals |
@@ -74,7 +77,8 @@ Weitere Verzeichnisse:
 | [vorlagen/](vorlagen/) | Entwürfe: Datenschutzinformation, Fahrerinformation, Verarbeitungsverzeichnis, DSFA, Betriebsvereinbarung |
 | [tesla/](tesla/) | Telemetrie-Felder, OAuth-Scopes, Beispielkonfiguration |
 | [deploy/](deploy/README.md) | Inbetriebnahme: DNS, seda- und sedat-Ausschnitte, App-Schlüssel, Tesla-Antrag |
-| [site/](site/) | statische Seiten für seda: `tfb.ppc.at` (Start, Impressum, Datenschutz) und `ca.tfb.ppc.at` |
+| [texte/](texte/) | Texte aller Sprachen, Vorlagen und Betreiberangaben für die Website ([Kapitel 26](docs/26-sprachen.md)) |
+| [site/](site/) | statische Seiten für seda, aus `texte/` erzeugt: `tfb.ppc.at` (Start, Impressum, Datenschutz) und `ca.tfb.ppc.at` |
 | [diagramme/](diagramme/) | Diagramme als Graphviz-Quelle und PNG |
 
 ## Verwandte Repositories

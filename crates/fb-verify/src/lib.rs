@@ -7,6 +7,7 @@
 //! Eingabe ist eine Liste von Ereignissen mit den Feldern des Hash-Vertrags v1.
 //! Weitere Felder werden ignoriert, damit neuere Exporte lesbar bleiben.
 
+use fb_texte::text;
 use serde::Deserialize;
 use serde_json::Value;
 use sha2::{Digest, Sha256};
@@ -49,7 +50,10 @@ pub struct Befund {
 
 impl std::fmt::Display for Befund {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "BRUCH ab seq {}: {}", self.seq, self.text)
+        f.write_str(&text(
+            "verify.bruch",
+            &[("seq", &self.seq), ("text", &self.text)],
+        ))
     }
 }
 
@@ -60,7 +64,7 @@ pub fn ereignis_hash(z: &Zeile) -> Result<[u8; 32], String> {
     let uuid = uuid_bytes(&z.event_id)?;
     let prev = hex::decode(&z.prev_hash).map_err(|e| format!("prev_hash: {e}"))?;
     if prev.len() != 32 {
-        return Err("prev_hash ist nicht 32 Bytes lang".into());
+        return Err(text("verify.prev_laenge", &[]));
     }
     let mut h = Sha256::new();
     h.update(b"PPC-JOURNAL\x00\x01");
@@ -72,14 +76,14 @@ pub fn ereignis_hash(z: &Zeile) -> Result<[u8; 32], String> {
     h.update(z.zeitpunkt_us.to_be_bytes());
     feld16(&mut h, z.geschaefts_ref.as_bytes())?;
     let p = z.payload_kanon.as_bytes();
-    let n = u32::try_from(p.len()).map_err(|_| "payload_kanon zu lang".to_string())?;
+    let n = u32::try_from(p.len()).map_err(|_| text("verify.payload_lang", &[]))?;
     h.update(n.to_be_bytes());
     h.update(p);
     Ok(h.finalize().into())
 }
 
 fn feld16(h: &mut Sha256, b: &[u8]) -> Result<(), String> {
-    let n = u16::try_from(b.len()).map_err(|_| "Feld länger als 65535 Bytes".to_string())?;
+    let n = u16::try_from(b.len()).map_err(|_| text("verify.feld_lang", &[]))?;
     h.update(n.to_be_bytes());
     h.update(b);
     Ok(())
@@ -88,7 +92,7 @@ fn feld16(h: &mut Sha256, b: &[u8]) -> Result<(), String> {
 fn uuid_bytes(s: &str) -> Result<[u8; 16], String> {
     let rein: String = s.chars().filter(|c| *c != '-').collect();
     if rein.len() != 32 || s.len() != 36 {
-        return Err(format!("event_id ist keine UUID: {s}"));
+        return Err(text("verify.uuid", &[("id", &s)]));
     }
     let v = hex::decode(&rein).map_err(|e| format!("event_id: {e}"))?;
     let mut a = [0u8; 16];
@@ -103,22 +107,22 @@ pub fn kette_pruefen(zeilen: &[Zeile]) -> Result<Bericht, Befund> {
     for z in zeilen {
         let fehler = |text: String| Befund { seq: z.seq, text };
         if z.seq != vorher_seq + 1 {
-            return Err(fehler(format!("seq {} folgt auf {vorher_seq}", z.seq)));
+            return Err(fehler(text(
+                "verify.seq",
+                &[("seq", &z.seq), ("vorher", &vorher_seq)],
+            )));
         }
         if !z.prev_hash.eq_ignore_ascii_case(&vorher_hash) {
-            return Err(fehler("prev_hash ist nicht der Hash des Vorgängers".into()));
+            return Err(fehler(text("verify.prev", &[])));
         }
         if !kanonisch_pruefen(&z.payload_kanon) {
-            return Err(fehler(
-                "payload_kanon ist nicht kanonisch (RFC 8785, Kap. 40)".into(),
-            ));
+            return Err(fehler(text("verify.kanon", &[])));
         }
         let h = ereignis_hash(z).map_err(fehler)?;
         if !hex::encode(h).eq_ignore_ascii_case(&z.hash) {
-            return Err(fehler(format!(
-                "gespeicherter Hash {} passt nicht, berechnet {}",
-                z.hash,
-                hex::encode(h)
+            return Err(fehler(text(
+                "verify.hash",
+                &[("ist", &z.hash), ("soll", &hex::encode(h))],
             )));
         }
         vorher_seq = z.seq;
@@ -132,24 +136,28 @@ pub fn kette_pruefen(zeilen: &[Zeile]) -> Result<Bericht, Befund> {
 }
 
 /// Liest JSON Lines (ein Ereignis je Zeile).
-pub fn jsonl_lesen(text: &str) -> Result<Vec<Zeile>, String> {
-    text.lines()
+pub fn jsonl_lesen(inhalt: &str) -> Result<Vec<Zeile>, String> {
+    inhalt
+        .lines()
         .enumerate()
         .filter(|(_, l)| !l.trim().is_empty())
-        .map(|(i, l)| serde_json::from_str(l).map_err(|e| format!("Zeile {}: {e}", i + 1)))
+        .map(|(i, l)| {
+            serde_json::from_str(l)
+                .map_err(|e| text("verify.zeile", &[("nr", &(i + 1)), ("fehler", &e)]))
+        })
         .collect()
 }
 
 /// Liest die Vektordatei (`{"vertrag":1,"ereignisse":[…]}`).
-pub fn vektoren_lesen(text: &str) -> Result<Vec<Zeile>, String> {
+pub fn vektoren_lesen(inhalt: &str) -> Result<Vec<Zeile>, String> {
     #[derive(Deserialize)]
     struct Datei {
         vertrag: u8,
         ereignisse: Vec<Zeile>,
     }
-    let d: Datei = serde_json::from_str(text).map_err(|e| e.to_string())?;
+    let d: Datei = serde_json::from_str(inhalt).map_err(|e| e.to_string())?;
     if d.vertrag != 1 {
-        return Err(format!("Vertrag {} wird nicht unterstützt", d.vertrag));
+        return Err(text("verify.vertrag", &[("nr", &d.vertrag)]));
     }
     Ok(d.ereignisse)
 }
@@ -237,7 +245,8 @@ mod tests {
 
     #[test]
     fn vektoren_mit_eigenem_code() {
-        let z = vektoren_lesen(include_str!("../../../journal/vektoren-v1.json")).unwrap();
+        let z =
+            vektoren_lesen(include_str!("../../../testdaten/journal-vektoren-v1.json")).unwrap();
         let b = kette_pruefen(&z).unwrap();
         assert_eq!(b.anzahl, 20);
         assert_eq!(b.letzte_seq, 20);
@@ -245,7 +254,8 @@ mod tests {
 
     #[test]
     fn meldet_bruch_ab_veraenderter_stelle() {
-        let mut z = vektoren_lesen(include_str!("../../../journal/vektoren-v1.json")).unwrap();
+        let mut z =
+            vektoren_lesen(include_str!("../../../testdaten/journal-vektoren-v1.json")).unwrap();
         z[6].geschaefts_ref = "AN-2027-0002".into();
         let f = kette_pruefen(&z).unwrap_err();
         assert_eq!(f.seq, 7);
