@@ -8,6 +8,7 @@ Jede Fassung ist ein Commit auf `main`. Tags `vX.Y.Z` werden auf diese Commits g
 
 | Fassung | Commit | Inhalt |
 |---|---|---|
+| 0.7.1 | `HASH` | Anleitung zur Fahrterkennung |
 | 0.7.0 | `cff71ab` | Fahrterkennung mit Lückenfahrten |
 | 0.6.1 | `3cc8af4` | Prüfung bei jeder Änderung beschrieben |
 | 0.6.0 | `b13685e` | Datenbank, verschlüsseltes Journal, Tesla-Simulator, CI |
@@ -19,6 +20,10 @@ Jede Fassung ist ein Commit auf `main`. Tags `vX.Y.Z` werden auf diese Commits g
 | 0.2.1 | `f77a1ea` | Malama, Betriebsrat, Rechtsform, Auftrag an sedat |
 | 0.2.0 | `5242a63` | Code kopiert statt eingebunden, CRA von Anfang an |
 | 0.1.0 | `982aebf` | Vorab-Plan |
+
+## [0.7.1] – 2026-12-23
+
+- Anleitung für [fb-fahrt](crates/fb-fahrt/README.md): Verwendung, Speichern des Zustands, einstellbare Werte und wovon sie abhängen.
 
 ## [0.7.0] – 2026-12-23
 

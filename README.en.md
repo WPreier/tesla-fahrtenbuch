@@ -4,7 +4,7 @@
 
 An electronic vehicle logbook (German: *Fahrtenbuch*) for Tesla vehicles. It obtains its data through the official **Tesla Fleet API** and **Fleet Telemetry**, records every trip and every charging session immutably, and produces auditable documents for the Austrian tax office and the tax adviser. Open source under the [Apache License 2.0](LICENSE).
 
-**Status: preliminary plan, version [0.7.0](VERSION) of 23 December 2026.** The website, the language support, the verification and signing programs, the database with its encrypted journal, a Tesla simulator and trip detection exist; the running service and the user interface have not been built yet. The German documentation is authoritative; the chapters linked below are in German.
+**Status: preliminary plan, version [0.7.1](VERSION) of 23 December 2026.** The website, the language support, the verification and signing programs, the database with its encrypted journal, a Tesla simulator and trip detection exist; the running service and the user interface have not been built yet. The German documentation is authoritative; the chapters linked below are in German.
 
 **Product:** PPC Fahrtenbuch – for Tesla vehicles, at `tfb.ppc.at`. **Manufacturer:** Ing. Wolfgang Preier (sole proprietorship PPC, Pilgersdorf, Austria); co-author: Claude (Anthropic), see [AUTHORS.md](AUTHORS.md).
 
