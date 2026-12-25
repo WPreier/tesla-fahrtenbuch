@@ -8,7 +8,7 @@ Jede Fassung ist ein Commit auf `main`. Tags `vX.Y.Z` werden auf diese Commits g
 
 | Fassung | Commit | Inhalt |
 |---|---|---|
-| 0.14.0 | `HASH` | Vorschläge und Hinweise auf fehlende Angaben |
+| 0.14.0 | `d89f983` | Vorschläge und Hinweise auf fehlende Angaben |
 | 0.13.0 | `3c2868d` | Anmeldung am Tesla-Konto, bisher am Simulator |
 | 0.12.0 | `9db5dd0` | Installation auf dem Server |
 | 0.11.0 | `f07ff7b` | Monats-Fahrtenbuch als PDF und CSV |
