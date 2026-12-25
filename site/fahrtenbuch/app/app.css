@@ -1,0 +1,100 @@
+/* PPC Fahrtenbuch, Weboberfläche. Farben wie site/fahrtenbuch/stil.css. */
+:root {
+  color-scheme: light dark;
+  --text: #1d2430; --leise: #5b6676; --linie: #d5dbe3; --grund: #f6f8fa; --blatt: #fff;
+  --akzent: #2f5d8a; --auf-akzent: #fff; --offen: #8a4b00; --offen-grund: #fdf1e0; --fehler: #a3232a;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --text: #e6eaef; --leise: #a3adba; --linie: #37404c; --grund: #12161c; --blatt: #1b2028;
+    --akzent: #8fb6dd; --auf-akzent: #10151b; --offen: #f0b869; --offen-grund: #33281a; --fehler: #ff9a9a;
+  }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  margin: 0; background: var(--grund); color: var(--text); line-height: 1.45;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+header, main { max-width: 56rem; margin: 0 auto; padding: 0 max(1rem, env(safe-area-inset-left)); }
+header { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem 1.25rem; padding-top: .9rem; }
+.marke { font-weight: 650; margin-right: auto; }
+nav { display: flex; gap: 1.1rem; overflow-x: auto; order: 3; width: 100%; border-bottom: 1px solid var(--linie); }
+nav a { padding: .7rem 0; color: var(--leise); text-decoration: none; white-space: nowrap; border-bottom: 3px solid transparent; }
+nav a[aria-current] { color: var(--text); font-weight: 600; border-color: var(--akzent); }
+main { padding-top: 1.4rem; padding-bottom: 5rem; outline: none; }
+h1 { font-size: 1.5rem; margin: 0 0 1rem; line-height: 1.2; }
+h2 { font-size: 1.05rem; margin: 2rem 0 .6rem; }
+p { margin: 0 0 1rem; max-width: 40rem; }
+.leise { color: var(--leise); }
+.klein { font-size: .88rem; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button, .knopf {
+  min-height: 2.75rem; padding: .5rem 1rem; border: 1px solid var(--linie); border-radius: .5rem;
+  background: var(--blatt); cursor: pointer;
+}
+button:hover { border-color: var(--akzent); }
+button.haupt { background: var(--akzent); border-color: var(--akzent); color: var(--auf-akzent); font-weight: 600; }
+button.text { border: 0; background: none; color: var(--akzent); padding: .5rem 0; text-align: left; }
+button:disabled { opacity: .55; cursor: default; }
+:focus-visible { outline: 3px solid var(--akzent); outline-offset: 2px; }
+label { display: grid; gap: .25rem; font-size: .88rem; color: var(--leise); }
+input, select, textarea {
+  min-height: 2.75rem; width: 100%; padding: .5rem .65rem; border: 1px solid var(--linie);
+  border-radius: .5rem; background: var(--blatt); color: var(--text); font-size: 1rem;
+}
+.reihe { display: flex; flex-wrap: wrap; gap: .6rem; align-items: end; }
+.raster { display: grid; gap: .9rem; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); margin-bottom: 1rem; }
+.schmal { max-width: 24rem; }
+form.schmal { display: grid; gap: 1rem; }
+
+.monat { display: flex; align-items: center; gap: .5rem; margin-bottom: 1rem; flex-wrap: wrap; }
+.monat h1 { margin: 0; min-width: 10.5rem; text-align: center; }
+.monat .filter { margin-left: auto; min-width: 12rem; }
+.monat button { width: 2.75rem; padding: 0; }
+.summen { display: flex; flex-wrap: wrap; gap: .4rem 2rem; margin: 0 0 1.25rem; }
+.summen div { display: flex; flex-direction: column-reverse; }
+.summen dt { color: var(--leise); font-size: .85rem; }
+.summen dd { margin: 0; font-size: 1.3rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+.tag { font-size: .95rem; font-weight: 600; margin: 1.4rem 0 .4rem; }
+.fahrt { background: var(--blatt); border: 1px solid var(--linie); border-radius: .6rem; padding: .8rem 1rem; margin-bottom: .6rem; }
+.fahrt.ignoriert .weg, .fahrt.ignoriert .km { text-decoration: line-through; color: var(--leise); }
+.zeile { display: grid; grid-template-columns: 6.8rem 1fr auto; gap: .1rem 1rem; align-items: baseline; }
+.uhr, .km { font-variant-numeric: tabular-nums; }
+.km { text-align: right; font-weight: 600; white-space: nowrap; }
+.weg { overflow-wrap: anywhere; }
+.neben { grid-column: 2 / -1; color: var(--leise); font-size: .88rem; }
+.fehlt { display: inline-block; background: var(--offen-grund); color: var(--offen); border-radius: .3rem; padding: .05rem .45rem; font-size: .85rem; font-weight: 600; }
+.schnell { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: .7rem; }
+.schnell input { flex: 1 1 12rem; width: auto; }
+.wahl { display: inline-flex; border: 1px solid var(--linie); border-radius: .5rem; overflow: hidden; }
+.wahl button { border: 0; border-radius: 0; background: none; padding: .5rem .8rem; }
+.wahl button + button { border-left: 1px solid var(--linie); }
+.wahl button[aria-pressed=true] { background: var(--akzent); color: var(--auf-akzent); font-weight: 600; }
+details > summary { cursor: pointer; color: var(--akzent); padding: .55rem 0 0; font-size: .9rem; width: fit-content; }
+details[open] > summary { margin-bottom: .8rem; }
+.verlauf { list-style: none; padding: 0; margin: .3rem 0 1rem; font-size: .88rem; }
+.verlauf li { padding: .3rem 0; border-top: 1px solid var(--linie); overflow-wrap: anywhere; }
+
+.auto { display: flex; flex-wrap: wrap; gap: .3rem 1rem; align-items: center; background: var(--blatt); border: 1px solid var(--linie); border-radius: .6rem; padding: .9rem 1rem; margin-bottom: .6rem; }
+.auto > div { flex: 1 1 11rem; }
+.auto strong { display: block; font-size: 1.1rem; }
+.auto form { flex-basis: 100%; display: flex; gap: .6rem; align-items: end; margin-top: .4rem; }
+.auto form label { flex: 0 1 11rem; }
+.pin { letter-spacing: .35em; font-variant-numeric: tabular-nums; }
+.block { background: var(--blatt); border: 1px solid var(--linie); border-radius: .6rem; padding: 1rem; margin-bottom: .6rem; }
+.link { overflow-wrap: anywhere; font-family: ui-monospace, Consolas, monospace; font-size: .85rem; }
+#meldung { position: fixed; left: 50%; bottom: 1.25rem; transform: translateX(-50%); width: max-content; max-width: calc(100vw - 2rem); background: var(--text); color: var(--grund); padding: .7rem 1.1rem; border-radius: .5rem; }
+#meldung:empty { display: none; }
+#meldung.fehler { background: var(--fehler); color: var(--grund); }
+@media (max-width: 34rem) {
+  nav { gap: .75rem; font-size: .95rem; }
+  .zeile { grid-template-columns: 1fr auto; }
+  .uhr { grid-column: 1; color: var(--leise); font-size: .9rem; }
+  .weg { grid-column: 1; grid-row: 2; }
+  .km { grid-column: 2; grid-row: 1 / 3; align-self: center; }
+  .neben { grid-column: 1 / -1; }
+  .monat .filter { margin-left: 0; width: 100%; }
+  .monat h1 { flex: 1; }
+}

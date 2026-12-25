@@ -6,7 +6,7 @@
 
 | Oberfläche | Stufe | Zweck | Technik |
 |---|---|---|---|
-| Web-Client | S1 | alles: Fahrten, Zweck, Fahrer-Check-in, Belege, Exporte, Verwaltung | **statischer Client in seda** (HTML/CSS/TypeScript, gebaut zu Dateien), spricht nur mit `/api` hinter sedat |
+| Web-Client | S1 | alles: Fahrten, Zweck, Fahrer-Check-in, Belege, Exporte, Verwaltung | **statischer Client in seda** ([client/](../client/), HTML/CSS/JavaScript-Module ohne Bauwerkzeug und ohne Fremdpakete, **seit 0.10.0**), spricht nur mit `/api` hinter sedat |
 | PWA | S3 | Alltag auf dem Handy, Push-Erinnerungen | dieselbe Web-Oberfläche mit Manifest, Service Worker, Web Push (iOS ab 16.4 bei installierter PWA) |
 | Fahrzeug-Seite `/auto` | S3 | Zweck und Kunde direkt im Auto setzen | große Schaltflächen, dunkles Design, Gerätezeichen ([09](09-anmeldung-zugriffsschutz.md)) |
 | iPhone-App | S5 | Widgets, Kurzbefehle, Live-Aktivität | SwiftUI, Rust-Kern über UniFFI |

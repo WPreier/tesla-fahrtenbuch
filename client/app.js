@@ -1,0 +1,571 @@
+// Weboberfläche des Fahrtenbuchs (docs/14). Ein statischer Client: seda liefert
+// ihn aus, alle Daten kommen über /api von fb-api. Ohne Fremdquellen.
+
+import { anlegen, nachweisen } from "./passkey.js";
+
+const ZONE = "Europe/Vienna";
+let T = {};
+let sprache = "de";
+let ich = null;
+let fahrzeuge = [];
+let personen = [];
+
+// ---- Hilfen ----
+
+const t = (k, werte = {}) =>
+  (T[k] ?? k).replace(/\{(\w+)\}/g, (_, n) => werte[n] ?? "");
+
+/** Baut ein Element. Texte landen immer als Text, nie als HTML. */
+function h(name, attribute = {}, ...kinder) {
+  const e = document.createElement(name);
+  for (const [k, w] of Object.entries(attribute)) {
+    if (k.startsWith("on")) e.addEventListener(k.slice(2), w);
+    else if (k === "value" || k === "checked" || k === "disabled" || k === "hidden") e[k] = w;
+    else if (w !== null && w !== undefined && w !== false) e.setAttribute(k, w === true ? "" : w);
+  }
+  e.append(...kinder.flat().filter((x) => x !== null && x !== undefined && x !== false));
+  return e;
+}
+
+const land = () => (sprache === "de" ? "de-AT" : "en-GB");
+const datum = (iso, form) =>
+  new Intl.DateTimeFormat(land(), { timeZone: ZONE, ...form }).format(new Date(iso));
+const uhr = (iso) => datum(iso, { hour: "2-digit", minute: "2-digit" });
+const tag = (iso) => datum(iso, { weekday: "long", day: "numeric", month: "long" });
+const zeitpunkt = (iso) => datum(iso, { dateStyle: "short", timeStyle: "short" });
+const km = (m, stellen = 1) =>
+  m === null || m === undefined ? "–"
+    : `${new Intl.NumberFormat(land(), { minimumFractionDigits: stellen, maximumFractionDigits: stellen }).format(m / 1000)} km`;
+const monatsname = (m) =>
+  new Intl.DateTimeFormat(land(), { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${m}-01T00:00:00Z`));
+function monatPlus(m, n) {
+  const d = new Date(`${m}-01T00:00:00Z`);
+  d.setUTCMonth(d.getUTCMonth() + n);
+  return d.toISOString().slice(0, 7);
+}
+
+/** Örtliche Zeit in Wien (aus datetime-local) als Zeitpunkt. */
+function wienerZeit(text) {
+  const alsUtc = new Date(`${text}:00Z`);
+  const versatz = (d) => {
+    const s = new Intl.DateTimeFormat("sv-SE", { timeZone: ZONE, dateStyle: "short", timeStyle: "medium" }).format(d);
+    return new Date(`${s.replace(" ", "T")}Z`) - d;
+  };
+  const erster = new Date(alsUtc - versatz(alsUtc));
+  return new Date(alsUtc - versatz(erster)).toISOString();
+}
+
+let meldungsuhr;
+function melden(text, fehler = false) {
+  const m = document.getElementById("meldung");
+  m.className = fehler ? "fehler" : "";
+  m.textContent = text;
+  clearTimeout(meldungsuhr);
+  meldungsuhr = setTimeout(() => { m.textContent = ""; }, fehler ? 8000 : 4000);
+}
+
+class Abgelehnt extends Error {}
+
+async function api(weg, inhalt) {
+  const wahl = inhalt === undefined ? {} : {
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...(ich && { "X-FB-Zeichen": ich.zeichen }) },
+    body: JSON.stringify(inhalt),
+  };
+  let r;
+  try {
+    r = await fetch(`/api/${weg}`, wahl);
+  } catch {
+    throw new Abgelehnt("netz");
+  }
+  const a = await r.json().catch(() => ({ fehler: "stoerung" }));
+  if (r.ok) return a;
+  if (r.status === 401 && ich) {
+    ich = null;
+    zeigen();
+  }
+  throw new Abgelehnt(a.fehler ?? "stoerung");
+}
+
+/** Führt eine Aktion aus, sperrt dabei den Knopf und meldet Fehler. */
+async function tun(e, f) {
+  e?.preventDefault?.();
+  const knopf = e?.submitter ?? e?.currentTarget;
+  if (knopf) knopf.disabled = true;
+  try {
+    await f();
+  } catch (x) {
+    // Abgebrochen im Fenster des Passkeys.
+    if (x instanceof DOMException) {
+      melden(t(x.name === "InvalidStateError" ? "f.passkey_vorhanden" : "f.passkey_abbruch"), true);
+    } else if (x instanceof Abgelehnt) {
+      melden(T[`f.${x.message}`] ?? t("f.stoerung"), true);
+    } else {
+      console.error(x);
+      melden(t("f.stoerung"), true);
+    }
+  } finally {
+    if (knopf?.isConnected) knopf.disabled = false;
+  }
+}
+
+/** Für heikle Schritte: noch einmal mit dem Passkey bestätigen. */
+async function bestaetigt(weg, inhalt) {
+  const nachweis = await nachweisen(await api("bestaetigen", {}));
+  return api(weg, { ...inhalt, nachweis });
+}
+
+const feld = (name, eingabe) => h("label", {}, name, eingabe);
+const werte = (form) => Object.fromEntries(new FormData(form));
+
+// ---- Rahmen ----
+
+const seiten = () => [
+  ["fahrten", fahrtenSeite],
+  ["auto", autoSeite],
+  ...(ich.rolle === "verwaltung" ? [["verwaltung", verwaltungSeite]] : []),
+  ["daten", datenSeite],
+];
+
+function teile() {
+  return location.hash.slice(1).split("/").filter(Boolean);
+}
+
+async function zeigen() {
+  const haupt = document.getElementById("haupt");
+  const kopf = document.getElementById("kopf");
+  const [seite, ...rest] = teile();
+  if (seite === "einladung") {
+    kopf.replaceChildren(h("span", { class: "marke" }, "PPC Fahrtenbuch"));
+    haupt.replaceChildren(einladungSeite(rest[0] ?? ""));
+    return;
+  }
+  if (!ich) {
+    try {
+      ich = await api("ich");
+    } catch (x) {
+      if (x.message !== "nicht_angemeldet") melden(T[`f.${x.message}`] ?? t("f.stoerung"), true);
+    }
+  }
+  if (!ich) {
+    kopf.replaceChildren(h("span", { class: "marke" }, "PPC Fahrtenbuch"));
+    haupt.replaceChildren(anmeldeSeite());
+    return;
+  }
+  const alle = seiten();
+  const [name, bauen] = alle.find(([n]) => n === seite) ?? alle[0];
+  kopf.replaceChildren(
+    h("span", { class: "marke" }, "PPC Fahrtenbuch"),
+    h("span", { class: "leise klein" }, ich.name),
+    h("nav", { "aria-label": t("nav") }, alle.map(([n]) =>
+      h("a", { href: `#${n}`, "aria-current": n === name ? "page" : null }, t(`nav.${n}`)))),
+  );
+  await tun(null, async () => {
+    const neu = await bauen(...rest);
+    haupt.replaceChildren(...[neu].flat());
+  });
+}
+
+// ---- Anmeldung ----
+
+const anmeldeSeite = () => h("div", { class: "schmal" },
+  h("h1", {}, t("anmelden.titel")),
+  h("p", {}, t("anmelden.text")),
+  h("button", {
+    class: "haupt",
+    onclick: (e) => tun(e, async () => {
+      await api("anmelden", await nachweisen(await api("anmelden/beginnen", {})));
+      await zeigen();
+    }),
+  }, t("anmelden.knopf")));
+
+const einladungSeite = (einladung) => h("div", { class: "schmal" },
+  h("h1", {}, t("einladung.titel")),
+  h("p", {}, t("einladung.text")),
+  h("button", {
+    class: "haupt",
+    onclick: (e) => tun(e, async () => {
+      const a = await api("einladung/beginnen", { einladung });
+      await api("einladung", { einladung, passkey: await anlegen(a) });
+      ich = null;
+      history.replaceState(null, "", "#daten");
+      await zeigen();
+    }),
+  }, t("einladung.knopf")));
+
+// ---- Fahrten ----
+
+let monat = null;
+let auswahl = "";
+
+async function fahrtenSeite() {
+  monat ??= ich.monat;
+  const verwaltung = ich.rolle === "verwaltung";
+  await stammdaten();
+  const a = await api(`fahrten?monat=${monat}${auswahl && `&${auswahl}`}`);
+  const neu = () => zeigen();
+  const blaettern = (n) => () => { monat = monatPlus(monat, n); neu(); };
+  const zaehlt = a.fahrten.filter((f) => !f.ignoriert);
+  const summe = (k) => zaehlt.filter((f) => !k || f.kategorie === k).reduce((s, f) => s + (f.strecke_m ?? 0), 0);
+  const offen = a.fahrten.filter((f) => f.offen).length;
+  const kopf = [
+    h("div", { class: "monat" },
+      h("button", { onclick: blaettern(-1), "aria-label": t("monat.vor") }, "‹"),
+      h("h1", {}, monatsname(monat)),
+      h("button", { onclick: blaettern(1), "aria-label": t("monat.nach"), disabled: monat >= ich.monat }, "›"),
+      verwaltung && h("div", { class: "filter" }, auswahlFeld(neu))),
+    h("dl", { class: "summen" }, [
+      ["summe", km(summe(), 0)], ["betrieblich", km(summe("betrieblich"), 0)],
+      ["privat", km(summe("privat"), 0)], ["arbeitsweg", km(summe("arbeitsweg"), 0)],
+    ].map(([k, w]) => h("div", {}, h("dt", {}, t(`k.${k}`)), h("dd", {}, w)))),
+    a.abgeschlossen
+      ? h("p", { class: "leise" }, t("monat.zu", { zeit: zeitpunkt(a.abgeschlossen) }))
+      : offen > 0 && h("p", {}, h("span", { class: "fehlt" }, t(offen === 1 ? "offen.eine" : "offen.viele", { n: offen }))),
+  ];
+  const liste = [];
+  let letzter = "";
+  for (const f of a.fahrten.toReversed()) {
+    const heute = tag(f.beginn);
+    if (heute !== letzter) liste.push(h("h2", { class: "tag" }, (letzter = heute)));
+    liste.push(fahrtKarte(f, Boolean(a.abgeschlossen), neu));
+  }
+  if (!liste.length) liste.push(h("p", { class: "leise" }, t("fahrten.keine")));
+  const fuss = a.abgeschlossen ? [] : [
+    fahrtNeu(neu),
+    verwaltung && a.vorbei && h("p", {},
+      h("button", {
+        onclick: (e) => tun(e, async () => {
+          if (!frage(e.currentTarget, t("abschluss.sicher"))) return;
+          await bestaetigt(`monate/${monat}/abschluss`, {});
+          melden(t("abschluss.fertig"));
+          neu();
+        }),
+      }, t("abschluss.knopf", { monat: monatsname(monat) }))),
+  ];
+  return [...kopf, ...liste, ...fuss].filter(Boolean);
+}
+
+/** Zweiter Klick bestätigt; der erste ändert nur die Aufschrift. */
+function frage(knopf, text) {
+  if (!knopf || knopf.dataset.gefragt) return true;
+  knopf.dataset.gefragt = "1";
+  knopf.textContent = text;
+  return false;
+}
+
+function auswahlFeld(neu) {
+  const o = (w, name) => h("option", { value: w, selected: w === auswahl }, name);
+  return h("select", {
+    "aria-label": t("filter"),
+    onchange: (e) => { auswahl = e.target.value; neu(); },
+  },
+  o("", t("filter.meine")), o("alle=1", t("filter.alle")),
+  h("optgroup", { label: t("fahrzeuge") }, fahrzeuge.map((f) => o(`fahrzeug=${f.id}`, f.name))),
+  h("optgroup", { label: t("personen") }, personen.map((p) => o(`person=${p.id}`, p.name))));
+}
+
+/** Holt Neues, ohne eine begonnene Eingabe zu stören. */
+function auffrischen() {
+  const haupt = document.getElementById("haupt");
+  const tippt = haupt.contains(document.activeElement) || haupt.querySelector("details[open]");
+  if (ich && (teile()[0] ?? "fahrten") === "fahrten" && !tippt && !document.hidden) zeigen();
+}
+
+const ort = (o) => (o ? `${(o.lat_e6 / 1e6).toFixed(4)}, ${(o.lon_e6 / 1e6).toFixed(4)}` : "");
+
+function fahrtKarte(f, zu, neu) {
+  const aendern = (inhalt) => async () => {
+    await api(`fahrten/${f.id}`, inhalt);
+    melden(t("gespeichert"));
+    neu();
+  };
+  const weg = f.verdeckt ? t("fahrt.verdeckt")
+    : [f.start || ort(f.ort_beginn), f.ziel || ort(f.ort_ende)].filter(Boolean).join(" – ") || t("fahrt.ohne_ort");
+  const kurz = [
+    f.fahrzeug.name ?? t("fahrt.unbekanntes_fahrzeug"), f.fahrer_name ?? t("fahrt.ohne_fahrer"),
+    f.kategorie && (zu || !f.ende || f.verdeckt) && t(`k.${f.kategorie}`), f.zweck, f.kunde,
+    f.art !== "telemetrie" && t(`art.${f.art}`), f.ohne_parken && t("fahrt.ohne_parken"),
+    f.kurzer_halt && t("fahrt.kurzer_halt"),
+    f.verspaetet && t("fahrt.verspaetet"), f.ignoriert && t("fahrt.ignoriert", { grund: f.ignoriert_grund ?? "" }),
+  ].filter(Boolean).join(" · ");
+  const karte = h("article", { class: f.ignoriert ? "fahrt ignoriert" : "fahrt" },
+    h("div", { class: "zeile" },
+      h("span", { class: "uhr" }, f.ende ? `${uhr(f.beginn)}–${uhr(f.ende)}` : t("fahrt.seit", { zeit: uhr(f.beginn) })),
+      h("span", { class: "weg" }, f.ende ? weg : t("fahrt.laeuft")),
+      h("span", { class: "km" }, f.ende ? km(f.strecke_m) : ""),
+      h("span", { class: "neben" }, kurz)));
+  if (!f.ende) return karte;
+  if (!zu && !f.ignoriert) {
+    karte.append(h("div", { class: "schnell" },
+      h("div", { class: "wahl", role: "group", "aria-label": t("kategorie") },
+        ["betrieblich", "privat", "arbeitsweg"].map((k) =>
+          h("button", { "aria-pressed": String(f.kategorie === k), onclick: (e) => f.kategorie !== k && tun(e, aendern({ kategorie: k })) }, t(`k.${k}`)))),
+      f.kategorie === "betrieblich" && !f.zweck && !f.verdeckt && h("form", { class: "schnell", style: null, onsubmit: (e) => tun(e, aendern(werte(e.target))) },
+        h("input", { name: "zweck", required: true, maxlength: 200, placeholder: t("zweck.fehlt"), "aria-label": t("zweck") }),
+        h("button", { class: "haupt" }, t("speichern")))));
+  }
+  if (!f.verdeckt || ich.rolle === "verwaltung") karte.append(fahrtDetails(f, zu, aendern, neu));
+  return karte;
+}
+
+function fahrtDetails(f, zu, aendern, neu) {
+  const eingabe = (name, max = 200) => feld(t(name), h("input", { name, value: f[name] ?? "", maxlength: max, disabled: zu }));
+  const fahrerwahl = ich.rolle === "verwaltung" && !zu && h("div", { class: "raster" },
+    feld(t("fahrer"), h("select", {
+      onchange: (e) => tun(null, async () => {
+        await api(`fahrten/${f.id}/fahrer`, { person: e.target.value });
+        melden(t("gespeichert"));
+        neu();
+      }),
+    },
+    !f.fahrer && h("option", { value: "" }, t("fahrt.ohne_fahrer")),
+    personen.filter((p) => p.aktiv || p.id === f.fahrer).map((p) => h("option", { value: p.id, selected: p.id === f.fahrer }, p.name)))));
+  if (f.verdeckt) return h("details", {}, h("summary", {}, t("details")), h("p", { class: "leise klein" }, t("fahrt.verdeckt_text")), fahrerwahl || "");
+  return h("details", {},
+    h("summary", {}, t("details")),
+    h("p", { class: "leise klein" }, [
+      `${t("kmstand")} ${km(f.km_beginn_m)} – ${km(f.km_ende_m)}`,
+      f.energie_wh != null && `${new Intl.NumberFormat(land(), { maximumFractionDigits: 1 }).format(f.energie_wh / 1000)} kWh`,
+      f.fahrer_quelle && t(`quelle.${f.fahrer_quelle}`),
+    ].filter(Boolean).join(" · ")),
+    fahrerwahl || "",
+    h("form", {
+      onsubmit: (e) => tun(e, async () => {
+        const w = werte(e.target);
+        const geaendert = Object.fromEntries(Object.entries(w).filter(([k, v]) => v !== (f[k] ?? "")));
+        if (Object.keys(geaendert).length) await aendern(geaendert)();
+      }),
+    },
+    h("div", { class: "raster" }, eingabe("start"), eingabe("ziel"), eingabe("zweck"), eingabe("kunde"), eingabe("notiz", 1000)),
+    !zu && h("div", { class: "reihe" },
+      h("button", { class: "haupt" }, t("speichern")),
+      f.ignoriert && h("button", { type: "button", onclick: (e) => tun(e, async () => { await api(`fahrten/${f.id}/aufnehmen`, {}); neu(); }) }, t("aufnehmen")))),
+    !zu && !f.ignoriert && h("form", {
+      class: "reihe klein",
+      onsubmit: (e) => tun(e, async () => { await api(`fahrten/${f.id}/ignorieren`, werte(e.target)); neu(); }),
+    },
+    h("p", { class: "leise" }, t("ignorieren.text")),
+    h("input", { name: "grund", required: true, maxlength: 200, class: "schmal", placeholder: t("ignorieren.grund"), "aria-label": t("ignorieren.grund") }),
+    h("button", {}, t("ignorieren"))),
+    f.aenderungen.length > 0 && h("h2", {}, t("verlauf")),
+    f.aenderungen.length > 0 && h("ul", { class: "verlauf" }, f.aenderungen.map((x) =>
+      h("li", {}, `${zeitpunkt(x.zeit)}, ${x.person ?? t("dienst")}: ${t(x.feld)} „${T[`k.${x.alt}`] ?? x.alt}“ → „${T[`k.${x.neu}`] ?? x.neu}“`))));
+}
+
+function fahrtNeu(neu) {
+  // Bleibt gleich, solange das Formular offen ist: doppelt absenden bucht nur einmal.
+  const id = crypto.randomUUID();
+  const e = (name, mehr = {}) => feld(t(name), h("input", { name, required: true, maxlength: 200, ...mehr }));
+  return h("details", { class: "block" },
+    h("summary", {}, t("neu.titel")),
+    h("p", { class: "leise klein" }, t("neu.text")),
+    h("form", {
+      onsubmit: (x) => tun(x, async () => {
+        const w = werte(x.target);
+        const { fahrzeug, person, beginn, ende, strecke, ...angaben } = w;
+        await api("fahrten", {
+          id, fahrzeug, person: person || null, beginn: wienerZeit(beginn), ende: wienerZeit(ende),
+          strecke_m: Math.round(Number(strecke) * 1000), angaben,
+        });
+        melden(t("gespeichert"));
+        neu();
+      }),
+    },
+    h("div", { class: "raster" },
+      feld(t("fahrzeug"), h("select", { name: "fahrzeug", required: true }, fahrzeuge.map((f) => h("option", { value: f.id }, f.name)))),
+      ich.rolle === "verwaltung" && feld(t("fahrer"), h("select", { name: "person" }, personen.filter((p) => p.aktiv).map((p) => h("option", { value: p.id, selected: p.id === ich.id }, p.name)))),
+      e("beginn", { type: "datetime-local" }), e("ende", { type: "datetime-local" }),
+      e("strecke", { type: "number", min: "0.1", max: "3000", step: "0.1", inputmode: "decimal" }),
+      e("start"), e("ziel"),
+      feld(t("kategorie"), h("select", { name: "kategorie" }, ["betrieblich", "privat", "arbeitsweg"].map((k) => h("option", { value: k }, t(`k.${k}`))))),
+      e("zweck", { required: false }), e("kunde", { required: false })),
+    h("button", { class: "haupt" }, t("neu.knopf"))));
+}
+
+// ---- Einsteigen ----
+
+async function stammdaten() {
+  const a = await api("fahrzeuge");
+  fahrzeuge = a.fahrzeuge;
+  if (ich.rolle === "verwaltung") personen = (await api("personen")).personen;
+  return a;
+}
+
+async function autoSeite(gewaehlt) {
+  await stammdaten();
+  const kopf = [h("h1", {}, t("auto.titel")), h("p", {}, t("auto.text"))];
+  if (!fahrzeuge.length) return [...kopf, h("p", { class: "leise" }, t("auto.keine"))];
+  if (!ich.pin) kopf.push(h("p", {}, h("span", { class: "fehlt" }, t("f.pin_fehlt")), " ", h("a", { href: "#daten" }, t("pin.titel"))));
+  return [...kopf, ...fahrzeuge.map((f) => autoKarte(f, f.id === gewaehlt || fahrzeuge.length === 1, f.id === gewaehlt))];
+}
+
+function autoKarte(f, offen, nfc) {
+  const stand = f.ich_angemeldet ? t("auto.du") : f.belegt ? t("auto.belegt") : f.mein ? t("auto.mein") : t("auto.frei");
+  const form = h("form", {
+    hidden: !offen,
+    onsubmit: (e) => tun(e, async () => {
+      const eingabe = e.target.elements.pin;
+      const pin = eingabe.value;
+      eingabe.value = "";
+      await api("checkin", { fahrzeug: f.id, pin, nfc });
+      melden(t("auto.fertig", { name: f.name }));
+      zeigen();
+    }),
+  },
+  feld(t("pin"), h("input", { name: "pin", class: "pin", type: "password", inputmode: "numeric", autocomplete: "off", pattern: "[0-9]{6}", maxlength: 6, required: true })),
+  h("button", { class: "haupt" }, t("auto.einsteigen")));
+  return h("section", { class: "auto" },
+    h("div", {}, h("strong", {}, f.name), h("span", { class: "leise" }, [f.kennzeichen, stand].filter(Boolean).join(" · "))),
+    f.ich_angemeldet
+      ? h("button", { onclick: (e) => tun(e, async () => { await api("checkout", { fahrzeug: f.id }); zeigen(); }) }, t("auto.abmelden"))
+      : ich.pin && !offen && h("button", { onclick: (e) => { form.hidden = false; e.currentTarget.hidden = true; form.elements.pin.focus(); } }, t("auto.waehlen")),
+    !f.ich_angemeldet && ich.pin && form);
+}
+
+// ---- Verwaltung ----
+
+async function verwaltungSeite() {
+  const { unbekannt } = await stammdaten();
+  const neu = () => zeigen();
+  return [
+    h("h1", {}, t("nav.verwaltung")),
+    h("h2", {}, t("fahrzeuge")),
+    ...unbekannt.map((vin) => h("p", {}, h("span", { class: "fehlt" }, t("fahrzeug.neu_gesehen", { vin })))),
+    ...fahrzeuge.map((f) => fahrzeugKarte(f, neu)),
+    h("details", { class: "block", open: fahrzeuge.length === 0 }, h("summary", {}, t("fahrzeug.anlegen")), fahrzeugForm({ vin: unbekannt[0] ?? "" }, neu)),
+    h("h2", {}, t("personen")),
+    ...personen.map((p) => personKarte(p, neu)),
+    h("details", { class: "block" }, h("summary", {}, t("person.anlegen")), personForm(null, neu)),
+  ];
+}
+
+function fahrzeugKarte(f, neu) {
+  return h("section", { class: "auto" },
+    h("div", {}, h("strong", {}, f.name),
+      h("span", { class: "leise klein" }, [f.kennzeichen, f.modell, f.faehrt ? t("fahrt.laeuft") : f.angemeldet && t("auto.angemeldet", { name: f.angemeldet })].filter(Boolean).join(" · "))),
+    feld(t("stammfahrer"), h("select", {
+      onchange: (e) => tun(null, async () => {
+        await api(`fahrzeuge/${f.id}/stammfahrer`, { person: e.target.value || null });
+        melden(t("stammfahrer.fertig"));
+        neu();
+      }),
+    }, h("option", { value: "" }, t("stammfahrer.keiner")),
+    personen.filter((p) => p.aktiv).map((p) => h("option", { value: p.id, selected: p.id === f.stammfahrer }, p.name)))),
+    h("details", {}, h("summary", {}, t("bearbeiten")),
+      fahrzeugForm(f, neu),
+      h("p", { class: "leise klein" }, t("nfc.text")),
+      h("p", { class: "link" }, `${location.origin}/app/#auto/${f.id}`)));
+}
+
+function fahrzeugForm(f, neu) {
+  const e = (name, mehr = {}) => feld(t(name), h("input", { name, value: f[name] ?? "", ...mehr }));
+  return h("form", {
+    onsubmit: (x) => tun(x, async () => {
+      await api("fahrzeuge", { ...(f.id && { vin: f.vin }), ...werte(x.target) });
+      melden(t("gespeichert"));
+      neu();
+    }),
+  },
+  h("div", { class: "raster" },
+    !f.id && e("vin", { required: true, minlength: 17, maxlength: 17, autocapitalize: "characters", spellcheck: "false" }),
+    e("name", { required: true, maxlength: 40 }), e("kennzeichen", { maxlength: 20 }), e("modell", { maxlength: 60 })),
+  h("button", { class: "haupt" }, t("speichern")));
+}
+
+function einladungZeigen(link) {
+  const haupt = document.getElementById("haupt");
+  haupt.replaceChildren(
+    h("h1", {}, t("einladung.fertig")),
+    h("p", {}, t("einladung.weitergeben")),
+    h("p", { class: "block link" }, link),
+    h("div", { class: "reihe" },
+      h("button", { class: "haupt", onclick: (e) => tun(e, async () => { await navigator.clipboard.writeText(link); melden(t("kopiert")); }) }, t("kopieren")),
+      h("button", { onclick: () => zeigen() }, t("zurueck"))));
+}
+
+function personKarte(p, neu) {
+  const stand = [t(`rolle.${p.rolle}`), !p.aktiv && t("person.gesperrt"), p.aktiv && p.passkeys === 0 && t("person.ohne_passkey"), p.aktiv && !p.pin && t("person.ohne_pin")];
+  return h("section", { class: "auto" },
+    h("div", {}, h("strong", {}, p.name), h("span", { class: "leise klein" }, stand.filter(Boolean).join(" · "))),
+    p.aktiv && h("button", {
+      onclick: (e) => tun(e, async () => einladungZeigen((await bestaetigt(`personen/${p.id}/einladung`, {})).einladung)),
+    }, t("person.einladen")),
+    h("details", {}, h("summary", {}, t("bearbeiten")), personForm(p, neu)));
+}
+
+function personForm(p, neu) {
+  return h("form", {
+    onsubmit: (e) => tun(e, async () => {
+      const w = werte(e.target);
+      if (p) {
+        await bestaetigt(`personen/${p.id}`, { name: w.name, rolle: w.rolle, aktiv: w.aktiv === "ja" });
+        melden(t("gespeichert"));
+        neu();
+      } else {
+        einladungZeigen((await bestaetigt("personen", w)).einladung);
+      }
+    }),
+  },
+  h("div", { class: "raster" },
+    feld(t("name"), h("input", { name: "name", required: true, maxlength: 80, value: p?.name ?? "", autocomplete: "off" })),
+    feld(t("rolle"), h("select", { name: "rolle" }, ["fahrer", "verwaltung"].map((r) => h("option", { value: r, selected: p?.rolle === r }, t(`rolle.${r}`))))),
+    p && feld(t("zugang"), h("select", { name: "aktiv" },
+      h("option", { value: "ja", selected: p.aktiv }, t("person.aktiv")), h("option", { value: "nein", selected: !p.aktiv }, t("person.gesperrt"))))),
+  h("button", { class: "haupt" }, t(p ? "speichern" : "person.anlegen")));
+}
+
+// ---- Meine Daten ----
+
+async function datenSeite() {
+  const { zugriffe } = await api("zugriffe");
+  const neu = async () => { ich = null; await zeigen(); };
+  return [
+    h("h1", {}, t("nav.daten")),
+    h("h2", {}, t("pin.titel")),
+    h("p", {}, t(ich.pin ? "pin.da" : "pin.text")),
+    h("form", {
+      class: "schmal",
+      onsubmit: (e) => tun(e, async () => {
+        await bestaetigt("pin", werte(e.target));
+        melden(t("pin.fertig"));
+        await neu();
+      }),
+    },
+    feld(t("pin.neu"), h("input", { name: "pin", class: "pin", type: "password", inputmode: "numeric", autocomplete: "new-password", pattern: "[0-9]{6}", maxlength: 6, required: true })),
+    h("button", { class: ich.pin ? "" : "haupt" }, t("pin.setzen"))),
+    h("h2", {}, t("passkey.titel")),
+    h("p", {}, t(ich.passkeys < 2 ? "passkey.einer" : "passkey.mehrere", { n: ich.passkeys })),
+    h("button", {
+      onclick: (e) => tun(e, async () => {
+        const passkey = await anlegen(await api("passkey/beginnen", {}));
+        await bestaetigt("passkey", { passkey });
+        melden(t("passkey.fertig"));
+        await neu();
+      }),
+    }, t("passkey.neu")),
+    h("h2", {}, t("zugriffe.titel")),
+    zugriffe.length
+      ? h("ul", { class: "verlauf" }, zugriffe.map((z) => h("li", {}, t("zugriffe.zeile", { zeit: zeitpunkt(z.zeit), wer: z.wer, monat: monatsname(z.monat) }))))
+      : h("p", { class: "leise" }, t("zugriffe.keine")),
+    h("h2", {}, t("abmelden.titel")),
+    h("div", { class: "reihe" }, [["abmelden", false], ["abmelden.ueberall", true]].map(([k, ueberall]) =>
+      h("button", { onclick: (e) => tun(e, async () => { await api("abmelden", { ueberall }); ich = null; history.replaceState(null, "", "#"); await zeigen(); }) }, t(k)))),
+  ];
+}
+
+// ---- Start ----
+
+async function start() {
+  const { sprachen } = await (await fetch("texte/index.json")).json();
+  const wunsch = navigator.languages.map((l) => l.split("-")[0].toLowerCase());
+  sprache = wunsch.find((l) => sprachen.includes(l)) ?? "en";
+  const laden = async (l) => (await fetch(`texte/${l}.json`)).json();
+  T = sprache === "en" ? await laden("en") : { ...await laden("en"), ...await laden(sprache) };
+  document.documentElement.lang = sprache;
+  addEventListener("hashchange", zeigen);
+  document.addEventListener("visibilitychange", auffrischen);
+  setInterval(auffrischen, 30_000);
+  await zeigen();
+}
+
+start();

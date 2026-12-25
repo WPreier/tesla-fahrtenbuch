@@ -11,7 +11,7 @@
 | Wiedergabe | echte Rohsignale einer Woche (anonymisiert) erneut einspielen, Ergebnis gegen Erwartung | eigener Player, Testuhr `fb-uhr` |
 | Simulator | `tesla-sim`: Fleet API (OAuth, Ladehistorie, Rechnungen, Befehle mit Limits und Fehlern) und Telemetrie-Sender mit mTLS | [tesla-sim](../crates/tesla-sim/README.md) (seit 0.6.0), geprüft gegen Teslas `fleet-telemetry` |
 | Datenbank | Trigger, Rollen, Event-Trigger, Migration vor/zurück | Wegwerf-Cluster über `FB_TEST_DATABASE_URL`, in der CI Pflicht |
-| Oberfläche | Hauptabläufe, Fahrzeug-Seite, Barrierefreiheit | Playwright, axe-core |
+| Oberfläche | Hauptabläufe, Fahrzeug-Seite, Barrierefreiheit | Regeln und Rechte in `fb-api` automatisch (seit 0.10.0); der Browser bisher von Hand mit Playwright und virtuellem Passkey, axe-core offen |
 | Sicherheit | Anmeldung, Rechte, Befehlsstufen, CSRF, Header | eigene Angriffsproben, OWASP ZAP |
 | Fuzzing | Protobuf-Decoder, PDF-Prüfung, CSV/BMD, IMAP, Clockify-Webhook | `cargo-fuzz` |
 | Export | Fahrtenbuch-PDF und CSV gegen Goldene Dateien, PDF/A-Prüfung mit veraPDF | Golden Tests |

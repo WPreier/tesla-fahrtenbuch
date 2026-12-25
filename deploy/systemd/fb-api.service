@@ -1,0 +1,46 @@
+# Schnittstelle der Weboberfläche (crates/fb-api/README.md). Nach /etc/systemd/system/.
+[Unit]
+Description=Fahrtenbuch: Weboberfläche
+Requires=postgresql.service
+After=postgresql.service
+
+[Service]
+# Benutzer heißt wie die Datenbankrolle: PostgreSQL erkennt ihn am Socket (peer).
+User=fb_api
+Group=fb_api
+EnvironmentFile=/etc/fb/api.env
+LoadCredentialEncrypted=hauptschluessel:/etc/fb/hauptschluessel.cred
+ExecStart=/usr/local/bin/fb-api
+Restart=always
+RestartSec=2
+
+# Nur sedat auf demselben Rechner erreicht den Dienst.
+IPAddressDeny=any
+IPAddressAllow=localhost
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources
+LimitCORE=0
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

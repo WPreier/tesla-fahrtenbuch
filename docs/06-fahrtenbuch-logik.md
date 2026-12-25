@@ -23,6 +23,8 @@
 
 Umgesetzt in `fb-fahrt` (seit 0.7.0). Ansehen: `cargo run -p fb-fahrt --example fahrten -- T-FAHRT-03`.
 
+Fahrer und Kategorie bestimmt `fb-sicht` (seit 0.10.0). Eine Lückenfahrt gehört dem Stammfahrer, ihre Kategorie bleibt offen.
+
 **Grenzen:** Gerechnet wird nach der Messzeit. Kommt eine Nachricht an, die älter ist als schon verarbeitete, wird sie nicht mehr eingeordnet, sondern nur gemeldet; ob echte Fahrzeuge die Reihenfolge immer einhalten, ist mit den ersten echten Daten zu prüfen. Bewegungen bis 0,5 km ohne Aufzeichnung ergeben keine Lückenfahrt; sie bleiben als Unterschied zwischen Ende und nächstem Beginn sichtbar. Adresse und Geozone ergänzt später `fb-geo`.
 
 ## Lücken

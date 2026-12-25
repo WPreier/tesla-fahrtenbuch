@@ -5,6 +5,8 @@
 //! * `texte/sprachen.json`: Sprachen in der Reihenfolge der Sprachauswahl
 //! * `texte/site/<code>.json`: Texte je Sprache, flache Schlüssel
 //! * `texte/vorlagen/<seite>.html`: Inhalt von `<main>` mit `{{schluessel}}`
+//! * `client/` und `texte/app/<code>.json`: Weboberfläche, wird nach
+//!   `site/fahrtenbuch/app/` übernommen
 //! * `texte/angaben.json`: Betreiberangaben, in allen Sprachen gleich (`{{!NAME}}`)
 //!
 //! Texte sind reiner Text; erlaubt sind nur `` `code` ``, `[[ziel]]` und
@@ -44,6 +46,8 @@ pub struct Quellen {
     pub texte: BTreeMap<String, Texte>,
     pub angaben: Texte,
     pub vorlagen: BTreeMap<String, String>,
+    /// Dateien der Weboberfläche unter `site/fahrtenbuch/app/`.
+    pub app: Vec<(String, String)>,
 }
 
 /// Eine Seite des Webauftritts.
@@ -113,6 +117,34 @@ fn json<T: serde::de::DeserializeOwned>(p: &Path) -> Result<T, String> {
     serde_json::from_str(&lesen(p)?).map_err(|e| format!("{}: {e}", p.display()))
 }
 
+/// Alle Dateien eines Ordners mit ihrem Inhalt, nach Namen.
+fn ordner(p: &Path) -> Result<Vec<(String, String)>, String> {
+    let fehler = |e: std::io::Error| format!("{}: {e}", p.display());
+    let mut l = Vec::new();
+    for e in std::fs::read_dir(p).map_err(fehler)? {
+        let e = e.map_err(fehler)?;
+        l.push((
+            e.file_name().to_string_lossy().into_owned(),
+            lesen(&e.path())?,
+        ));
+    }
+    l.sort();
+    Ok(l)
+}
+
+fn app_laden(wurzel: &Path) -> Result<Vec<(String, String)>, String> {
+    let mut app = ordner(&wurzel.join("client"))?;
+    let texte = ordner(&wurzel.join("texte/app"))?;
+    let codes: Vec<&str> = texte
+        .iter()
+        .map(|(n, _)| n.trim_end_matches(".json"))
+        .collect();
+    let liste = serde_json::json!({ "sprachen": codes });
+    app.push(("texte/index.json".into(), format!("{liste}\n")));
+    app.extend(texte.into_iter().map(|(n, t)| (format!("texte/{n}"), t)));
+    Ok(app)
+}
+
 impl Quellen {
     pub fn laden(wurzel: &Path) -> Result<Self, String> {
         let t = wurzel.join("texte");
@@ -132,6 +164,7 @@ impl Quellen {
             texte,
             angaben: json(&t.join("angaben.json"))?,
             vorlagen,
+            app: app_laden(wurzel)?,
         })
     }
 
@@ -161,6 +194,9 @@ impl Quellen {
                     .join("index.html");
                 aus.push((pfad, self.seite_bauen(seite, s)?));
             }
+        }
+        for (name, inhalt) in &self.app {
+            aus.push((Path::new("site/fahrtenbuch/app").join(name), inhalt.clone()));
         }
         Ok(aus)
     }

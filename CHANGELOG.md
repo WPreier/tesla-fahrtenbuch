@@ -8,6 +8,7 @@ Jede Fassung ist ein Commit auf `main`. Tags `vX.Y.Z` werden auf diese Commits g
 
 | Fassung | Commit | Inhalt |
 |---|---|---|
+| 0.10.0 | `HASH` | Weboberfläche mit Fahrer-Check-in |
 | 0.9.0 | `68e4881` | Mock-Tesla-Dienst mit „Hedwig“ |
 | 0.8.0 | `51db7f0` | Empfangsdienst für die Fahrzeugdaten |
 | 0.7.1 | `c15f4c2` | Anleitung zur Fahrterkennung |
@@ -22,6 +23,16 @@ Jede Fassung ist ein Commit auf `main`. Tags `vX.Y.Z` werden auf diese Commits g
 | 0.2.1 | `f77a1ea` | Malama, Betriebsrat, Rechtsform, Auftrag an sedat |
 | 0.2.0 | `5242a63` | Code kopiert statt eingebunden, CRA von Anfang an |
 | 0.1.0 | `982aebf` | Vorab-Plan |
+
+## [0.10.0] – 2026-12-25
+
+- **Weboberfläche** ([client/](client/), Deutsch und Englisch): Fahrten je Monat mit Summen, Zweck und Art der Fahrt mit einem Tipp, Fahrt nachtragen oder ausnehmen, Änderungsverlauf, Verwaltung von Fahrzeugen, Personen und Stammfahrern, „Wer hat meine Fahrten gesehen?“.
+- **Dienst `fb-api`** ([README](crates/fb-api/README.md)): Anmeldung mit Passkey ohne Passwort, Einladungen, Rollen Fahrer und Verwaltung, Fahrer-Check-in mit PIN (auch über einen NFC-Aufkleber), Monatsabschluss von Hand oder nach dem 15. von selbst.
+- **`fb-sicht`** berechnet Fahrer, Art und Zweck jeder Fahrt aus dem Journal. Eine Anmeldung gilt für die nächste Fahrt, höchstens 12 Stunden; sonst zählt der Stammfahrer, privat.
+- Fremde Privatfahrten sieht die Verwaltung nur mit Zeit, Kilometern und Fahrer.
+- Migration 0003: Schemata `zugang` und `protokoll`, Rolle `fb_api`, die nur Eingaben von Personen buchen darf.
+- `deploy/probe.sh` startet alles zusammen mit „Hedwig“ auf einem Rechner.
+- Noch offen: Adressen statt Koordinaten, Fahrzeug-Seite, Erinnerungen, TOTP, Monatssiegel.
 
 ## [0.9.0] – 2026-12-25
 

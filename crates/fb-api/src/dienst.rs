@@ -1,0 +1,1139 @@
+//! Wege, Rechte und Regeln.
+
+use std::sync::{Mutex, MutexGuard};
+
+use fb_ledger::journal::{self, Antrag};
+use fb_ledger::schluessel::Hauptschluessel;
+use fb_ledger::verbindung;
+use fb_sicht::laden::nachlesen;
+use fb_sicht::{Art, Fahrt, Kategorie, Sicht, zeit};
+use jiff::{SignedDuration, Timestamp};
+use postgres::{Client, GenericClient};
+use serde::Deserialize;
+use serde_json::{Map, Value, json};
+use uuid::Uuid;
+
+use crate::Nein;
+use crate::webauthn::Partei;
+use crate::zugang::{self, Nachweis, NeuerPasskey, Person, Rolle, Zeichner};
+
+pub const COOKIE: &str = "__Host-fb";
+
+/// Eine Anfrage, unabhängig vom Webserver.
+#[derive(Debug, Clone)]
+pub struct Anfrage {
+    pub methode: String,
+    /// Ohne `/api` und ohne Abfrage.
+    pub pfad: String,
+    pub abfrage: String,
+    pub origin: Option<String>,
+    /// Kopfzeile `X-FB-Zeichen`.
+    pub zeichen: Option<String>,
+    pub cookie: Option<String>,
+    pub inhalt: Vec<u8>,
+    pub jetzt: Timestamp,
+}
+
+impl Anfrage {
+    fn wert(&self, name: &str) -> Option<&str> {
+        self.abfrage
+            .split('&')
+            .find_map(|t| t.split_once('=').filter(|(n, _)| *n == name))
+            .map(|(_, w)| w)
+    }
+
+    fn lesen<T: serde::de::DeserializeOwned>(&self) -> Result<T, Nein> {
+        serde_json::from_slice(&self.inhalt).map_err(|_| Nein::neu(400, "form"))
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Antwort {
+    pub status: u16,
+    pub inhalt: Value,
+    /// Neuer Wert für das Sitzungscookie; leer = löschen.
+    pub cookie: Option<String>,
+}
+
+impl From<Value> for Antwort {
+    fn from(inhalt: Value) -> Self {
+        Self {
+            status: 200,
+            inhalt,
+            cookie: None,
+        }
+    }
+}
+
+/// Feste Angaben des Dienstes.
+#[derive(Debug)]
+pub struct Angaben {
+    pub adresse: String,
+    pub mandant: String,
+    pub haupt: Hauptschluessel,
+    pub partei: Partei,
+}
+
+struct Innen {
+    db: Option<Client>,
+    sicht: Sicht,
+    zeichner: Zeichner,
+}
+
+pub struct Dienst {
+    a: Angaben,
+    innen: Mutex<Innen>,
+}
+
+impl std::fmt::Debug for Dienst {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "Dienst({:?})", self.a)
+    }
+}
+
+/// Alles, was ein Weg braucht.
+struct Lauf<'a> {
+    a: &'a Angaben,
+    db: &'a mut Client,
+    sicht: &'a mut Sicht,
+    zeichner: &'a mut Zeichner,
+    jetzt: Timestamp,
+}
+
+impl Dienst {
+    /// Öffnet die Datenbank und liest das Journal; ohne beides kein Start.
+    pub fn neu(a: Angaben) -> Result<Self, String> {
+        let zeichner = Zeichner::neu(&a.haupt);
+        let d = Self {
+            a,
+            innen: Mutex::new(Innen {
+                db: None,
+                sicht: Sicht::default(),
+                zeichner,
+            }),
+        };
+        d.mit(Timestamp::now(), |_| Ok(()))
+            .map_err(|n| n.intern.unwrap_or_else(|| n.grund.into()))?;
+        Ok(d)
+    }
+
+    fn sperren(&self) -> MutexGuard<'_, Innen> {
+        self.innen.lock().unwrap_or_else(|e| {
+            // Mitten in der Arbeit abgestürzt: Stand neu lesen.
+            let mut g = e.into_inner();
+            g.db = None;
+            g.sicht = Sicht::default();
+            self.innen.clear_poison();
+            g
+        })
+    }
+
+    fn mit<T>(
+        &self,
+        jetzt: Timestamp,
+        f: impl FnOnce(&mut Lauf<'_>) -> Result<T, Nein>,
+    ) -> Result<T, Nein> {
+        let mut g = self.sperren();
+        let innen = &mut *g;
+        let offen = innen.db.take();
+        let offen = offen.and_then(|mut c| c.simple_query("").is_ok().then_some(c));
+        let mut db = match offen {
+            Some(c) => c,
+            None => verbindung::verbinden(&self.a.adresse).map_err(Nein::intern)?,
+        };
+        nachlesen(&mut db, &self.a.haupt, &self.a.mandant, &mut innen.sicht)?;
+        let e = f(&mut Lauf {
+            a: &self.a,
+            db: &mut db,
+            sicht: &mut innen.sicht,
+            zeichner: &mut innen.zeichner,
+            jetzt,
+        });
+        innen.db = Some(db);
+        e
+    }
+
+    pub fn behandeln(&self, a: &Anfrage) -> Antwort {
+        match self.mit(a.jetzt, |l| l.verteilen(a)) {
+            Ok(x) => x,
+            Err(n) => {
+                if let Some(i) = &n.intern {
+                    // Weder Adresse noch Inhalt der Anfrage: beides kann Personen nennen.
+                    eprintln!("{} {}: {i}", n.status, n.grund);
+                }
+                Antwort {
+                    status: n.status,
+                    ..n.inhalt().into()
+                }
+            }
+        }
+    }
+
+    /// Regelmäßiger Lauf: Abgelaufenes löschen, fällige Monate abschließen.
+    /// Gibt die abgeschlossenen Monate zurück.
+    pub fn takt(&self, jetzt: Timestamp) -> Result<Vec<String>, Nein> {
+        self.mit(jetzt, |l| {
+            l.db.execute("SELECT zugang.wartung()", &[])?;
+            let mut faellig: Vec<String> = l
+                .sicht
+                .fahrten
+                .values()
+                .map(|f| f.monat.clone())
+                .filter(|m| {
+                    !l.sicht.abgeschlossen.contains_key(m) && zeit::abschluss_faellig(m, jetzt)
+                })
+                .collect();
+            faellig.sort();
+            faellig.dedup();
+            for m in &faellig {
+                l.abschliessen(m, None)?;
+            }
+            Ok(faellig)
+        })
+    }
+
+    /// Legt eine Person an und gibt die Einladung zurück (Befehlszeile).
+    pub fn person_anlegen(&self, name: &str, rolle: Rolle) -> Result<String, Nein> {
+        self.mit(Timestamp::now(), |l| l.person_neu(name, rolle, None))
+    }
+}
+
+#[derive(Deserialize)]
+struct Bestaetigt<T> {
+    nachweis: Nachweis,
+    #[serde(flatten)]
+    rest: T,
+}
+
+fn text(v: &str, max: usize) -> Result<String, Nein> {
+    let v = v.trim();
+    if v.chars().count() > max || v.chars().any(|c| c.is_control() && c != '\n') {
+        return Err(Nein::neu(400, "text"));
+    }
+    Ok(v.into())
+}
+
+fn pflichttext(v: &str, max: usize) -> Result<String, Nein> {
+    let t = text(v, max)?;
+    if t.is_empty() {
+        return Err(Nein::neu(400, "text"));
+    }
+    Ok(t)
+}
+
+fn kategorie(w: &str) -> Result<Kategorie, Nein> {
+    Kategorie::aus_wort(w).ok_or(Nein::neu(400, "form"))
+}
+
+/// Wer etwas tut; `None` ist der Dienst selbst.
+fn durch(p: Option<Uuid>) -> Value {
+    p.map_or(json!("dienst"), |p| json!(p.to_string()))
+}
+
+const FEHLT: Nein = Nein {
+    status: 404,
+    grund: "unbekannt",
+    intern: None,
+};
+const VERBOTEN: Nein = Nein {
+    status: 403,
+    grund: "verboten",
+    intern: None,
+};
+
+impl Lauf<'_> {
+    fn verteilen(&mut self, a: &Anfrage) -> Result<Antwort, Nein> {
+        let teile: Vec<&str> = a.pfad.split('/').filter(|t| !t.is_empty()).collect();
+        let schreibt = match a.methode.as_str() {
+            "GET" => false,
+            "POST" => true,
+            _ => return Err(Nein::neu(405, "form")),
+        };
+        // Fremde Seiten dürfen nichts auslösen.
+        if schreibt
+            && !a
+                .origin
+                .as_ref()
+                .is_some_and(|o| self.a.partei.origins.contains(o))
+        {
+            return Err(Nein::neu(403, "herkunft"));
+        }
+        match (schreibt, teile.as_slice()) {
+            (true, ["anmelden", "beginnen"]) => return self.aufgabe("anmelden"),
+            (true, ["anmelden"]) => {
+                let n: Nachweis = a.lesen()?;
+                let p = self.zeichner.nachweisen(
+                    self.db,
+                    &self.a.partei,
+                    "anmelden",
+                    &n,
+                    self.jetzt,
+                )?;
+                return self.sitzung_neu(p);
+            }
+            (true, ["einladung", "beginnen"]) => return self.einladung_beginnen(a),
+            (true, ["einladung"]) => return self.einladung_annehmen(a),
+            _ => {}
+        }
+
+        let cookie = a.cookie.as_deref().unwrap_or_default();
+        let ich = zugang::sitzung(self.db, cookie, self.jetzt)?
+            .ok_or(Nein::neu(401, "nicht_angemeldet"))?;
+        if schreibt && a.zeichen.as_deref() != Some(&*self.zeichner.sitzung(cookie)) {
+            return Err(Nein::neu(403, "herkunft"));
+        }
+        let verwaltung = || {
+            if ich.rolle == Rolle::Verwaltung {
+                Ok(())
+            } else {
+                Err(VERBOTEN)
+            }
+        };
+        match (schreibt, teile.as_slice()) {
+            (false, ["ich"]) => Ok(json!({
+                "id": ich.id, "name": self.name(Some(ich.id)), "rolle": ich.rolle,
+                "pin": ich.hat_pin, "passkeys": ich.passkeys,
+                "zeichen": self.zeichner.sitzung(cookie),
+                "monat": zeit::monat(self.jetzt),
+            })
+            .into()),
+            (true, ["abmelden"]) => {
+                #[derive(Deserialize)]
+                struct E {
+                    #[serde(default)]
+                    ueberall: bool,
+                }
+                let e: E = a.lesen()?;
+                zugang::sitzung_beenden(self.db, cookie, e.ueberall.then_some(ich.id))?;
+                Ok(Antwort {
+                    cookie: Some(String::new()),
+                    ..json!({}).into()
+                })
+            }
+            (true, ["bestaetigen"]) => self.aufgabe(&format!("bestaetigen:{}", ich.id)),
+            (true, ["passkey", "beginnen"]) => {
+                self.aufgabe_neu(&format!("passkey:{}", ich.id), ich.id)
+            }
+            (true, ["passkey"]) => {
+                #[derive(Deserialize)]
+                struct E {
+                    passkey: NeuerPasskey,
+                }
+                let e: Bestaetigt<E> = a.lesen()?;
+                self.bestaetigt(ich, &e.nachweis)?;
+                let zweck = format!("passkey:{}", ich.id);
+                let mut tx = self.db.transaction()?;
+                self.zeichner.registrieren(
+                    &mut tx,
+                    &self.a.partei,
+                    &zweck,
+                    ich.id,
+                    &e.rest.passkey,
+                    self.jetzt,
+                )?;
+                let i =
+                    json!({"person": ich.id, "was": "passkey_neu", "durch": durch(Some(ich.id))});
+                buchen(&mut tx, self.a, self.jetzt, "ZUGANG_GEAENDERT", None, i)?;
+                tx.commit()?;
+                Ok(json!({}).into())
+            }
+            (true, ["pin"]) => {
+                #[derive(Deserialize)]
+                struct E {
+                    pin: String,
+                }
+                let e: Bestaetigt<E> = a.lesen()?;
+                self.bestaetigt(ich, &e.nachweis)?;
+                zugang::pin_setzen(self.db, ich.id, &e.rest.pin)?;
+                Ok(json!({}).into())
+            }
+            (false, ["zugriffe"]) => self.zugriffe(ich),
+
+            (false, ["fahrzeuge"]) => Ok(self.fahrzeuge(ich).into()),
+            (true, ["fahrzeuge"]) => {
+                verwaltung()?;
+                self.fahrzeug_setzen(ich, a)
+            }
+            (true, ["fahrzeuge", f, "stammfahrer"]) => {
+                verwaltung()?;
+                self.stammfahrer_setzen(ich, f, a)
+            }
+            (true, ["checkin"]) => self.checkin(ich, a),
+            (true, ["checkout"]) => self.checkout(ich, a),
+
+            (false, ["fahrten"]) => self.fahrten(ich, a),
+            (true, ["fahrten"]) => self.fahrt_hinzufuegen(ich, a),
+            (true, ["fahrten", id]) => {
+                let f = self.fahrt(ich, id)?;
+                self.fahrt_aendern(ich, &f, a)
+            }
+            (true, ["fahrten", id, "fahrer"]) => {
+                verwaltung()?;
+                let f = self.fahrt(ich, id)?;
+                self.fahrer_zuordnen(ich, &f, a)
+            }
+            (true, ["fahrten", id, "ignorieren"]) => {
+                #[derive(Deserialize)]
+                struct E {
+                    grund: String,
+                }
+                let f = self.fahrt(ich, id)?;
+                if f.ignoriert.is_some() {
+                    return Err(Nein::neu(409, "schon_geschehen"));
+                }
+                let grund = pflichttext(&a.lesen::<E>()?.grund, 200)?;
+                let i = json!({"grund": grund, "durch": durch(Some(ich.id))});
+                self.zur_fahrt(&f, "FAHRT_IGNORIERT", i)
+            }
+            (true, ["fahrten", id, "aufnehmen"]) => {
+                let f = self.fahrt(ich, id)?;
+                if f.ignoriert.is_none() {
+                    return Err(Nein::neu(409, "schon_geschehen"));
+                }
+                let i = json!({"durch": durch(Some(ich.id))});
+                self.zur_fahrt(&f, "FAHRT_WIEDER_AUFGENOMMEN", i)
+            }
+            (true, ["monate", m, "abschluss"]) => {
+                verwaltung()?;
+                let e: Bestaetigt<Value> = a.lesen()?;
+                self.bestaetigt(ich, &e.nachweis)?;
+                if !zeit::vorbei(m, self.jetzt) {
+                    return Err(Nein::neu(409, "monat_laeuft"));
+                }
+                if self.sicht.abgeschlossen.contains_key(*m) {
+                    return Err(Nein::neu(409, "monat_abgeschlossen"));
+                }
+                if self.sicht.monat(m).iter().any(|f| f.ende.is_none()) {
+                    return Err(Nein::neu(409, "fahrt_laeuft"));
+                }
+                self.abschliessen(m, Some(ich.id))?;
+                Ok(json!({}).into())
+            }
+
+            (false, ["personen"]) => {
+                verwaltung()?;
+                self.personen()
+            }
+            (true, ["personen"]) => {
+                verwaltung()?;
+                #[derive(Deserialize)]
+                struct E {
+                    name: String,
+                    rolle: Rolle,
+                }
+                let e: Bestaetigt<E> = a.lesen()?;
+                self.bestaetigt(ich, &e.nachweis)?;
+                let link = self.person_neu(&e.rest.name, e.rest.rolle, Some(ich.id))?;
+                Ok(json!({"einladung": link}).into())
+            }
+            (true, ["personen", id]) => {
+                verwaltung()?;
+                self.person_aendern(ich, id, a)
+            }
+            (true, ["personen", id, "einladung"]) => {
+                verwaltung()?;
+                let e: Bestaetigt<Value> = a.lesen()?;
+                self.bestaetigt(ich, &e.nachweis)?;
+                let id = id.parse().map_err(|_| FEHLT)?;
+                zugang::person(self.db, id)?
+                    .filter(|p| p.aktiv)
+                    .ok_or(FEHLT)?;
+                let mut tx = self.db.transaction()?;
+                let z = zugang::einladen(&mut tx, id, self.jetzt)?;
+                let i = json!({"person": id, "was": "eingeladen", "durch": durch(Some(ich.id))});
+                buchen(&mut tx, self.a, self.jetzt, "ZUGANG_GEAENDERT", None, i)?;
+                tx.commit()?;
+                Ok(json!({"einladung": self.einladungslink(&z)}).into())
+            }
+            _ => Err(FEHLT),
+        }
+    }
+
+    // ---- Anmeldung ----
+
+    fn aufgabe(&mut self, zweck: &str) -> Result<Antwort, Nein> {
+        Ok(json!({
+            "aufgabe": self.zeichner.aufgabe(zweck, self.jetzt)?,
+            "rp": self.a.partei.rp_id,
+        })
+        .into())
+    }
+
+    /// Aufgabe zum Anlegen eines Passkeys, mit den Angaben für den Browser.
+    fn aufgabe_neu(&mut self, zweck: &str, person: Uuid) -> Result<Antwort, Nein> {
+        let mut a = self.aufgabe(zweck)?;
+        let vorhanden: Vec<String> = self
+            .db
+            .query(
+                "SELECT kennung FROM zugang.passkey WHERE person = $1",
+                &[&person],
+            )?
+            .iter()
+            .map(|z| crate::b64::encode(z.get(0)))
+            .collect();
+        a.inhalt["person"] = json!(crate::b64::encode(person.as_bytes()));
+        a.inhalt["name"] = json!(self.name(Some(person)));
+        a.inhalt["vorhanden"] = json!(vorhanden);
+        Ok(a)
+    }
+
+    fn sitzung_neu(&mut self, person: Uuid) -> Result<Antwort, Nein> {
+        let z = zugang::sitzung_anlegen(self.db, person, self.jetzt)?;
+        Ok(Antwort {
+            cookie: Some(z),
+            ..json!({}).into()
+        })
+    }
+
+    fn einladung_beginnen(&mut self, a: &Anfrage) -> Result<Antwort, Nein> {
+        #[derive(Deserialize)]
+        struct E {
+            einladung: String,
+        }
+        let e: E = a.lesen()?;
+        let p = zugang::eingeladen(self.db, &e.einladung, self.jetzt)?;
+        self.aufgabe_neu(&format!("einladung:{p}"), p)
+    }
+
+    fn einladung_annehmen(&mut self, a: &Anfrage) -> Result<Antwort, Nein> {
+        #[derive(Deserialize)]
+        struct E {
+            einladung: String,
+            passkey: NeuerPasskey,
+        }
+        let e: E = a.lesen()?;
+        let p = zugang::eingeladen(self.db, &e.einladung, self.jetzt)?;
+        let mut tx = self.db.transaction()?;
+        zugang::einladung_verbrauchen(&mut tx, &e.einladung)?;
+        self.zeichner.registrieren(
+            &mut tx,
+            &self.a.partei,
+            &format!("einladung:{p}"),
+            p,
+            &e.passkey,
+            self.jetzt,
+        )?;
+        let i = json!({"person": p, "was": "passkey_neu", "durch": p});
+        buchen(&mut tx, self.a, self.jetzt, "ZUGANG_GEAENDERT", None, i)?;
+        tx.commit()?;
+        self.sitzung_neu(p)
+    }
+
+    /// Heikle Schritte bestätigt die Person noch einmal mit ihrem Passkey.
+    fn bestaetigt(&mut self, ich: Person, n: &Nachweis) -> Result<(), Nein> {
+        let zweck = format!("bestaetigen:{}", ich.id);
+        let p = self
+            .zeichner
+            .nachweisen(self.db, &self.a.partei, &zweck, n, self.jetzt)?;
+        if p == ich.id { Ok(()) } else { Err(VERBOTEN) }
+    }
+
+    fn einladungslink(&self, zeichen: &str) -> String {
+        format!("{}/app/#einladung/{zeichen}", self.a.partei.origins[0])
+    }
+
+    // ---- Personen und Fahrzeuge ----
+
+    fn name(&self, p: Option<Uuid>) -> Option<&str> {
+        self.sicht.personen.get(&p?).map(String::as_str)
+    }
+
+    fn person_neu(&mut self, name: &str, rolle: Rolle, von: Option<Uuid>) -> Result<String, Nein> {
+        let name = pflichttext(name, 80)?;
+        let id = Uuid::new_v4();
+        let mut tx = self.db.transaction()?;
+        tx.execute(
+            "INSERT INTO zugang.person (id, rolle) VALUES ($1, $2)",
+            &[&id, &rolle.wort()],
+        )?;
+        let i = json!({"tabelle": "person", "schluessel": id, "alt": null,
+                       "neu": {"name": name}, "durch": durch(von)});
+        buchen(&mut tx, self.a, self.jetzt, "STAMMDATEN_GEAENDERT", None, i)?;
+        let i = json!({"person": id, "was": "angelegt", "rolle": rolle, "aktiv": true,
+                       "durch": durch(von)});
+        buchen(&mut tx, self.a, self.jetzt, "ZUGANG_GEAENDERT", None, i)?;
+        let z = zugang::einladen(&mut tx, id, self.jetzt)?;
+        tx.commit()?;
+        Ok(self.einladungslink(&z))
+    }
+
+    fn person_aendern(&mut self, ich: Person, id: &str, a: &Anfrage) -> Result<Antwort, Nein> {
+        #[derive(Deserialize)]
+        struct E {
+            name: String,
+            rolle: Rolle,
+            aktiv: bool,
+        }
+        let e: Bestaetigt<E> = a.lesen()?;
+        self.bestaetigt(ich, &e.nachweis)?;
+        let e = e.rest;
+        let id: Uuid = id.parse().map_err(|_| FEHLT)?;
+        let name = pflichttext(&e.name, 80)?;
+        let alle = zugang::personen(self.db)?;
+        let alt = alle.iter().find(|p| p.id == id).ok_or(FEHLT)?;
+        // Sonst käme niemand mehr an die Verwaltung heran.
+        let bleibt = alle
+            .iter()
+            .any(|p| p.id != id && p.aktiv && p.rolle == Rolle::Verwaltung && p.passkeys > 0);
+        if !bleibt && !(e.aktiv && e.rolle == Rolle::Verwaltung) {
+            return Err(Nein::neu(409, "letzte_verwaltung"));
+        }
+        let alter_name = self.name(Some(id)).map(String::from);
+        let mut tx = self.db.transaction()?;
+        tx.execute(
+            "UPDATE zugang.person SET rolle = $2, aktiv = $3 WHERE id = $1",
+            &[&id, &e.rolle.wort(), &e.aktiv],
+        )?;
+        if !e.aktiv {
+            tx.execute("DELETE FROM zugang.sitzung WHERE person = $1", &[&id])?;
+            tx.execute("DELETE FROM zugang.passkey WHERE person = $1", &[&id])?;
+            tx.execute("DELETE FROM zugang.einladung WHERE person = $1", &[&id])?;
+        }
+        if alter_name.as_deref() != Some(&name) {
+            let i = json!({"tabelle": "person", "schluessel": id, "alt": {"name": alter_name},
+                           "neu": {"name": name}, "durch": durch(Some(ich.id))});
+            buchen(&mut tx, self.a, self.jetzt, "STAMMDATEN_GEAENDERT", None, i)?;
+        }
+        if (alt.rolle, alt.aktiv) != (e.rolle, e.aktiv) {
+            let i = json!({"person": id, "was": "geaendert", "rolle": e.rolle, "aktiv": e.aktiv,
+                           "durch": durch(Some(ich.id))});
+            buchen(&mut tx, self.a, self.jetzt, "ZUGANG_GEAENDERT", None, i)?;
+        }
+        tx.commit()?;
+        Ok(json!({}).into())
+    }
+
+    fn personen(&mut self) -> Result<Antwort, Nein> {
+        let l: Vec<Value> = zugang::personen(self.db)?
+            .iter()
+            .map(|p| {
+                json!({"id": p.id, "name": self.name(Some(p.id)), "rolle": p.rolle,
+                       "aktiv": p.aktiv, "pin": p.hat_pin, "passkeys": p.passkeys})
+            })
+            .collect();
+        Ok(json!({ "personen": l }).into())
+    }
+
+    fn aktive_person(&mut self, id: Uuid) -> Result<(), Nein> {
+        zugang::person(self.db, id)?
+            .filter(|p| p.aktiv)
+            .map(|_| ())
+            .ok_or(Nein::neu(400, "person"))
+    }
+
+    fn vin(&self, kennung: &str) -> Result<String, Nein> {
+        self.sicht
+            .fahrzeuge
+            .keys()
+            .find(|v| self.zeichner.fahrzeug(v) == kennung)
+            .cloned()
+            .ok_or(Nein::neu(404, "fahrzeug"))
+    }
+
+    fn fahrzeug_kurz(&self, vin: &str) -> Value {
+        let f = self.sicht.fahrzeuge.get(vin);
+        json!({
+            "id": self.zeichner.fahrzeug(vin),
+            "name": f.map(|f| &f.name), "kennzeichen": f.map(|f| &f.kennzeichen),
+        })
+    }
+
+    fn fahrzeuge(&self, ich: Person) -> Value {
+        let l: Vec<Value> = self
+            .sicht
+            .fahrzeuge
+            .values()
+            .map(|f| {
+                let angemeldet = self.sicht.anmeldung(&f.vin, self.jetzt);
+                let faehrt = self.sicht.laufend(&f.vin).is_some();
+                let stamm = self.sicht.stammfahrer(&f.vin, self.jetzt);
+                let mut v = json!({
+                    "id": self.zeichner.fahrzeug(&f.vin), "name": f.name,
+                    "kennzeichen": f.kennzeichen, "modell": f.modell,
+                    "ich_angemeldet": angemeldet.is_some_and(|a| a.person == ich.id),
+                    "belegt": faehrt || angemeldet.is_some_and(|a| a.person != ich.id),
+                    "mein": stamm == Some(ich.id),
+                });
+                if ich.rolle == Rolle::Verwaltung {
+                    v["vin"] = json!(f.vin);
+                    v["faehrt"] = json!(faehrt);
+                    v["angemeldet"] = json!(self.name(angemeldet.map(|a| a.person)));
+                    v["stammfahrer"] = json!(stamm);
+                }
+                v
+            })
+            .collect();
+        // Fahrzeuge, die senden, aber noch keine Stammdaten haben.
+        let mut neu: Vec<&str> = Vec::new();
+        if ich.rolle == Rolle::Verwaltung {
+            neu = self
+                .sicht
+                .fahrten
+                .values()
+                .map(|f| f.vin.as_str())
+                .filter(|v| !self.sicht.fahrzeuge.contains_key(*v))
+                .collect();
+            neu.sort_unstable();
+            neu.dedup();
+        }
+        json!({"fahrzeuge": l, "unbekannt": neu})
+    }
+
+    fn fahrzeug_setzen(&mut self, ich: Person, a: &Anfrage) -> Result<Antwort, Nein> {
+        #[derive(Deserialize)]
+        struct E {
+            vin: String,
+            name: String,
+            #[serde(default)]
+            kennzeichen: String,
+            #[serde(default)]
+            modell: String,
+        }
+        let e: E = a.lesen()?;
+        let vin = e.vin.trim().to_ascii_uppercase();
+        let gut = vin.len() == 17
+            && vin.bytes().all(|b| {
+                b.is_ascii_digit() || (b.is_ascii_uppercase() && !matches!(b, b'I' | b'O' | b'Q'))
+            });
+        if !gut {
+            return Err(Nein::neu(400, "vin"));
+        }
+        let neu = json!({
+            "name": pflichttext(&e.name, 40)?, "kennzeichen": text(&e.kennzeichen, 20)?,
+            "modell": text(&e.modell, 60)?,
+        });
+        let alt = self
+            .sicht
+            .fahrzeuge
+            .get(&vin)
+            .map(|f| json!({"name": f.name, "kennzeichen": f.kennzeichen, "modell": f.modell}));
+        if alt.as_ref() != Some(&neu) {
+            let i = json!({"tabelle": "fahrzeug", "schluessel": vin, "alt": alt, "neu": neu,
+                           "durch": durch(Some(ich.id))});
+            buchen(self.db, self.a, self.jetzt, "STAMMDATEN_GEAENDERT", None, i)?;
+        }
+        Ok(json!({"id": self.zeichner.fahrzeug(&vin)}).into())
+    }
+
+    /// Gilt ab sofort; schon erfasste Fahrten ändern sich nicht.
+    fn stammfahrer_setzen(&mut self, ich: Person, f: &str, a: &Anfrage) -> Result<Antwort, Nein> {
+        #[derive(Deserialize)]
+        struct E {
+            person: Option<Uuid>,
+        }
+        let e: E = a.lesen()?;
+        let vin = self.vin(f)?;
+        if let Some(p) = e.person {
+            self.aktive_person(p)?;
+        }
+        let i = json!({"vin": vin, "person": e.person, "ab": self.jetzt.to_string(),
+                       "durch": durch(Some(ich.id))});
+        buchen(self.db, self.a, self.jetzt, "STAMMFAHRER_GESETZT", None, i)?;
+        Ok(json!({}).into())
+    }
+
+    // ---- Check-in ----
+
+    fn checkin(&mut self, ich: Person, a: &Anfrage) -> Result<Antwort, Nein> {
+        #[derive(Deserialize)]
+        struct E {
+            fahrzeug: String,
+            pin: String,
+            /// Über den Aufkleber im Fahrzeug geöffnet.
+            #[serde(default)]
+            nfc: bool,
+        }
+        let e: E = a.lesen()?;
+        let vin = self.vin(&e.fahrzeug)?;
+        zugang::pin_pruefen(self.db, ich.id, &e.pin, self.jetzt)?;
+        if self.sicht.laufend(&vin).is_some() {
+            return Err(Nein::neu(409, "fahrt_laeuft"));
+        }
+        // Wer in ein anderes Fahrzeug umsteigt, gibt das vorige frei.
+        let andere: Vec<String> = self
+            .sicht
+            .fahrzeuge
+            .keys()
+            .filter(|v| **v != vin)
+            .filter(|v| {
+                self.sicht
+                    .anmeldung(v, self.jetzt)
+                    .is_some_and(|x| x.person == ich.id)
+            })
+            .cloned()
+            .collect();
+        let mut tx = self.db.transaction()?;
+        for v in andere {
+            abmelden(&mut tx, self.a, self.jetzt, &v, ich.id)?;
+        }
+        let i = json!({"vin": vin, "person": ich.id, "zeit": self.jetzt.to_string(),
+                       "quelle": if e.nfc { "nfc" } else { "web" }});
+        buchen(&mut tx, self.a, self.jetzt, "FAHRER_ANGEMELDET", None, i)?;
+        tx.commit()?;
+        Ok(json!({}).into())
+    }
+
+    fn checkout(&mut self, ich: Person, a: &Anfrage) -> Result<Antwort, Nein> {
+        #[derive(Deserialize)]
+        struct E {
+            fahrzeug: String,
+        }
+        let vin = self.vin(&a.lesen::<E>()?.fahrzeug)?;
+        match self.sicht.anmeldung(&vin, self.jetzt) {
+            Some(x) if x.person == ich.id || ich.rolle == Rolle::Verwaltung => {
+                abmelden(self.db, self.a, self.jetzt, &vin, ich.id)?;
+                Ok(json!({}).into())
+            }
+            _ => Err(Nein::neu(409, "nicht_eingecheckt")),
+        }
+    }
+
+    // ---- Fahrten ----
+
+    /// Eine Fahrt, die diese Person ändern darf.
+    fn fahrt(&self, ich: Person, id: &str) -> Result<Fahrt, Nein> {
+        let id: Uuid = id.parse().map_err(|_| FEHLT)?;
+        let f = self
+            .sicht
+            .fahrten
+            .get(&id)
+            // Wer sie nicht sehen darf, erfährt auch nicht, dass es sie gibt.
+            .filter(|f| ich.rolle == Rolle::Verwaltung || f.fahrer == Some(ich.id))
+            .ok_or(FEHLT)?;
+        if self.sicht.abgeschlossen.contains_key(&f.monat) {
+            return Err(Nein::neu(409, "monat_abgeschlossen"));
+        }
+        if f.ende.is_none() {
+            return Err(Nein::neu(409, "fahrt_laeuft"));
+        }
+        Ok(f.clone())
+    }
+
+    fn zur_fahrt(&mut self, f: &Fahrt, typ: &str, i: Value) -> Result<Antwort, Nein> {
+        buchen(self.db, self.a, self.jetzt, typ, Some((f.id, &f.monat)), i)?;
+        Ok(json!({}).into())
+    }
+
+    fn fahrten(&mut self, ich: Person, a: &Anfrage) -> Result<Antwort, Nein> {
+        let monat = a.wert("monat").unwrap_or_default();
+        if !zeit::monat_gueltig(monat) {
+            return Err(Nein::neu(400, "form"));
+        }
+        let fahrzeug = a.wert("fahrzeug").map(|f| self.vin(f)).transpose()?;
+        let person: Option<Uuid> = a
+            .wert("person")
+            .map(|p| p.parse().map_err(|_| FEHLT))
+            .transpose()?;
+        // Ohne Auswahl die eigene Fahrerseite; alles andere nur für die Verwaltung.
+        let alle = a.wert("alle").is_some();
+        let fremd = alle || fahrzeug.is_some() || person.is_some_and(|p| p != ich.id);
+        if fremd && ich.rolle != Rolle::Verwaltung {
+            return Err(VERBOTEN);
+        }
+        let person = if fremd { person } else { Some(ich.id) };
+        let liste: Vec<&Fahrt> = self
+            .sicht
+            .monat(monat)
+            .into_iter()
+            .filter(|f| fahrzeug.as_ref().is_none_or(|v| *v == f.vin))
+            .filter(|f| person.is_none() || f.fahrer == person)
+            .collect();
+        let mut gesehen: Vec<Uuid> = liste
+            .iter()
+            .filter_map(|f| f.fahrer)
+            .filter(|p| *p != ich.id)
+            .collect();
+        gesehen.sort_unstable();
+        gesehen.dedup();
+        let werte: Vec<Value> = liste.iter().map(|f| self.zeigen(ich, f)).collect();
+        for p in gesehen {
+            self.db.execute(
+                "INSERT INTO protokoll.zugriff (zeit, wer, wessen, was, monat)
+                 VALUES ($1::text::timestamptz, $2, $3, 'fahrten', $4)",
+                &[&self.jetzt.to_string(), &ich.id, &p, &monat],
+            )?;
+        }
+        let abschluss = self.sicht.abgeschlossen.get(monat);
+        Ok(json!({
+            "monat": monat, "fahrten": werte,
+            "abgeschlossen": abschluss.map(|x| x.zeit.to_string()),
+            "vorbei": zeit::vorbei(monat, self.jetzt),
+        })
+        .into())
+    }
+
+    fn zeigen(&self, ich: Person, f: &Fahrt) -> Value {
+        let mut v = json!({
+            "id": f.id, "art": f.art, "fahrzeug": self.fahrzeug_kurz(&f.vin),
+            "beginn": f.beginn.to_string(), "ende": f.ende.map(|e| e.to_string()),
+            "km_beginn_m": f.von.km_stand_m, "km_ende_m": f.bis.km_stand_m,
+            "strecke_m": f.strecke_m, "kategorie": f.angaben.kategorie,
+            "kategorie_quelle": f.kategorie_quelle,
+            "fahrer": f.fahrer, "fahrer_name": self.name(f.fahrer),
+            "fahrer_quelle": f.fahrer_quelle,
+            "offen": f.offen(), "verspaetet": f.verspaetet(),
+            "ignoriert": f.ignoriert.is_some(), "ohne_parken": f.ohne_parken,
+            "kurzer_halt": f.kurzer_halt_nach.is_some(),
+        });
+        let verdeckt = verdeckt(ich, f);
+        v["verdeckt"] = json!(verdeckt);
+        if !verdeckt {
+            let aenderungen: Vec<Value> = f
+                .aenderungen
+                .iter()
+                .map(|x| {
+                    json!({"zeit": x.zeit.to_string(), "person": self.name(x.person),
+                           "feld": x.feld, "alt": x.alt, "neu": x.neu})
+                })
+                .collect();
+            for (k, w) in [
+                ("ort_beginn", json!(f.von.ort)),
+                ("ort_ende", json!(f.bis.ort)),
+                ("energie_wh", json!(f.energie_wh)),
+                ("start", json!(f.angaben.start)),
+                ("ziel", json!(f.angaben.ziel)),
+                ("zweck", json!(f.angaben.zweck)),
+                ("kunde", json!(f.angaben.kunde)),
+                ("notiz", json!(f.angaben.notiz)),
+                ("ignoriert_grund", json!(f.ignoriert)),
+                ("aenderungen", json!(aenderungen)),
+            ] {
+                v[k] = w;
+            }
+        }
+        v
+    }
+
+    fn fahrt_aendern(&mut self, ich: Person, f: &Fahrt, a: &Anfrage) -> Result<Antwort, Nein> {
+        let e: Map<String, Value> = a.lesen()?;
+        let mut felder = felder_lesen(&e)?;
+        if verdeckt(ich, f) && felder.keys().any(|k| k != "kategorie") {
+            return Err(Nein::neu(403, "verdeckt"));
+        }
+        let alt = json!({
+            "kategorie": f.angaben.kategorie, "zweck": f.angaben.zweck, "kunde": f.angaben.kunde,
+            "notiz": f.angaben.notiz, "start": f.angaben.start, "ziel": f.angaben.ziel,
+        });
+        felder.retain(|k, w| alt[k.as_str()] != *w);
+        let teil = |orte: bool| -> Map<String, Value> {
+            felder
+                .iter()
+                .filter(|(k, _)| matches!(k.as_str(), "start" | "ziel") == orte)
+                .map(|(k, w)| (k.clone(), w.clone()))
+                .collect()
+        };
+        let mut tx = self.db.transaction()?;
+        for (neu, orte) in [(teil(false), false), (teil(true), true)] {
+            if neu.is_empty() {
+                continue;
+            }
+            let vorher: Map<String, Value> = neu
+                .keys()
+                .map(|k| (k.clone(), alt[k.as_str()].clone()))
+                .collect();
+            let typ = if orte {
+                "ZIEL_GEAENDERT"
+            } else if f.zweck_seit.is_none() {
+                "ZWECK_GESETZT"
+            } else {
+                "KORREKTUR"
+            };
+            let i = json!({"alt": vorher, "neu": neu, "durch": durch(Some(ich.id))});
+            buchen(&mut tx, self.a, self.jetzt, typ, Some((f.id, &f.monat)), i)?;
+        }
+        tx.commit()?;
+        Ok(json!({}).into())
+    }
+
+    fn fahrer_zuordnen(&mut self, ich: Person, f: &Fahrt, a: &Anfrage) -> Result<Antwort, Nein> {
+        #[derive(Deserialize)]
+        struct E {
+            person: Uuid,
+        }
+        let e: E = a.lesen()?;
+        self.aktive_person(e.person)?;
+        if f.fahrer == Some(e.person) {
+            return Ok(json!({}).into());
+        }
+        let i = json!({"alt": f.fahrer, "neu": e.person, "quelle": "nachtrag",
+                       "durch": durch(Some(ich.id))});
+        self.zur_fahrt(f, "FAHRER_ZUGEORDNET", i)
+    }
+
+    fn fahrt_hinzufuegen(&mut self, ich: Person, a: &Anfrage) -> Result<Antwort, Nein> {
+        #[derive(Deserialize)]
+        struct E {
+            /// Vom Browser vergeben, damit ein zweiter Versuch nichts verdoppelt.
+            id: Uuid,
+            fahrzeug: String,
+            person: Option<Uuid>,
+            beginn: String,
+            ende: String,
+            strecke_m: i64,
+            #[serde(default)]
+            km_beginn_m: Option<i64>,
+            angaben: Map<String, Value>,
+        }
+        let e: E = a.lesen()?;
+        let vin = self.vin(&e.fahrzeug)?;
+        let person = e.person.unwrap_or(ich.id);
+        if person != ich.id && ich.rolle != Rolle::Verwaltung {
+            return Err(VERBOTEN);
+        }
+        self.aktive_person(person)?;
+        let um = |t: &str| t.parse::<Timestamp>().map_err(|_| Nein::neu(400, "form"));
+        let (beginn, ende) = (um(&e.beginn)?, um(&e.ende)?);
+        let dauer = ende.duration_since(beginn);
+        let gut = dauer > SignedDuration::ZERO
+            && dauer <= SignedDuration::from_hours(48)
+            && ende <= self.jetzt
+            && (1..=3_000_000).contains(&e.strecke_m)
+            && e.km_beginn_m
+                .is_none_or(|k| (0..=5_000_000_000).contains(&k));
+        if !gut {
+            return Err(Nein::neu(400, "fahrt"));
+        }
+        let ueberschneidet = self.sicht.fahrten.values().any(|f| {
+            f.vin == vin
+                && f.id != e.id
+                && f.art != Art::Luecke
+                && f.ignoriert.is_none()
+                && f.beginn < ende
+                && f.ende.is_none_or(|x| x > beginn)
+        });
+        if ueberschneidet {
+            return Err(Nein::neu(409, "ueberschneidung"));
+        }
+        let mut i = felder_lesen(&e.angaben)?;
+        for k in ["start", "ziel", "kategorie"] {
+            if i.get(k).is_none_or(|w| *w == json!("")) {
+                return Err(Nein::neu(400, "text"));
+            }
+        }
+        for (k, w) in [
+            ("vin", json!(vin)),
+            ("fahrer", json!(person)),
+            ("beginn", json!(beginn.to_string())),
+            ("ende", json!(ende.to_string())),
+            ("strecke_m", json!(e.strecke_m)),
+            ("km_beginn_m", json!(e.km_beginn_m)),
+            ("durch", durch(Some(ich.id))),
+        ] {
+            i.insert(k.into(), w);
+        }
+        let monat = zeit::monat(beginn);
+        if self.sicht.abgeschlossen.contains_key(&monat) {
+            return Err(Nein::neu(409, "monat_abgeschlossen"));
+        }
+        let antrag = Antrag {
+            event_id: e.id,
+            monat,
+            ..antrag(
+                self.a,
+                self.jetzt,
+                "FAHRT_HINZUGEFUEGT",
+                None,
+                Value::Object(i),
+            )
+        };
+        journal::buchen(self.db, &self.a.haupt, &antrag)?;
+        Ok(json!({}).into())
+    }
+
+    fn abschliessen(&mut self, monat: &str, person: Option<Uuid>) -> Result<(), Nein> {
+        let l = self.sicht.monat(monat);
+        let offen: Vec<Uuid> = l
+            .iter()
+            .filter(|f| f.offen() || f.ende.is_none())
+            .map(|f| f.id)
+            .collect();
+        let i = json!({"fahrten": l.len(), "offen": offen, "durch": durch(person)});
+        let antrag = Antrag {
+            monat: monat.into(),
+            ..antrag(self.a, self.jetzt, "MONAT_ABGESCHLOSSEN", None, i)
+        };
+        journal::buchen(self.db, &self.a.haupt, &antrag)?;
+        Ok(())
+    }
+
+    /// „Wer hat meine Fahrten gesehen?“, die letzten 200 Zugriffe.
+    fn zugriffe(&mut self, ich: Person) -> Result<Antwort, Nein> {
+        let zeilen = self.db.query(
+            "SELECT (extract(epoch FROM zeit))::bigint, wer, was, monat FROM protokoll.zugriff
+              WHERE wessen = $1 ORDER BY zeit DESC LIMIT 200",
+            &[&ich.id],
+        )?;
+        let l: Vec<Value> = zeilen
+            .iter()
+            .map(|z| {
+                let zeit = Timestamp::from_second(z.get(0)).unwrap_or_default();
+                json!({"zeit": zeit.to_string(), "wer": self.name(Some(z.get(1))),
+                       "was": z.get::<_, String>(2), "monat": z.get::<_, String>(3)})
+            })
+            .collect();
+        Ok(json!({ "zugriffe": l }).into())
+    }
+}
+
+/// Von fremden Privatfahrten sieht die Verwaltung nur Zeit und Kilometer.
+fn verdeckt(ich: Person, f: &Fahrt) -> bool {
+    f.fahrer.is_some_and(|p| p != ich.id) && f.angaben.kategorie == Some(Kategorie::Privat)
+}
+
+fn felder_lesen(e: &Map<String, Value>) -> Result<Map<String, Value>, Nein> {
+    let mut aus = Map::new();
+    for (k, w) in e {
+        let w = w.as_str().ok_or(Nein::neu(400, "form"))?;
+        let w = match k.as_str() {
+            "kategorie" => kategorie(w)?.wort().into(),
+            "zweck" | "kunde" | "start" | "ziel" => text(w, 200)?,
+            "notiz" => text(w, 1000)?,
+            _ => return Err(Nein::neu(400, "form")),
+        };
+        aus.insert(k.clone(), json!(w));
+    }
+    Ok(aus)
+}
+
+fn antrag(
+    a: &Angaben,
+    jetzt: Timestamp,
+    typ: &str,
+    fahrt: Option<(Uuid, &str)>,
+    inhalt: Value,
+) -> Antrag {
+    Antrag {
+        event_id: Uuid::new_v4(),
+        mandant: a.mandant.clone(),
+        // Was zu einer Fahrt gehört, steht in deren Monat und wird mit ihm geschlossen.
+        monat: fahrt.map_or_else(|| zeit::monat(jetzt), |(_, m)| m.into()),
+        typ: typ.into(),
+        schema: 1,
+        inhalt,
+        bezug: fahrt.map(|(id, _)| id),
+        belege: Vec::new(),
+    }
+}
+
+fn buchen<C: GenericClient>(
+    c: &mut C,
+    a: &Angaben,
+    jetzt: Timestamp,
+    typ: &str,
+    fahrt: Option<(Uuid, &str)>,
+    inhalt: Value,
+) -> Result<(), Nein> {
+    journal::buchen(c, &a.haupt, &antrag(a, jetzt, typ, fahrt, inhalt))?;
+    Ok(())
+}
+
+fn abmelden<C: GenericClient>(
+    c: &mut C,
+    a: &Angaben,
+    jetzt: Timestamp,
+    vin: &str,
+    wer: Uuid,
+) -> Result<(), Nein> {
+    let i = json!({"vin": vin, "zeit": jetzt.to_string(), "durch": wer});
+    buchen(c, a, jetzt, "FAHRER_ABGEMELDET", None, i)
+}

@@ -1,0 +1,10 @@
+{
+  "name": "PPC Fahrtenbuch",
+  "short_name": "Fahrtenbuch",
+  "start_url": "/app/",
+  "scope": "/app/",
+  "display": "standalone",
+  "background_color": "#f6f8fa",
+  "theme_color": "#2f5d8a",
+  "icons": [{ "src": "zeichen.svg", "sizes": "any", "type": "image/svg+xml" }]
+}

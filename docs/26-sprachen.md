@@ -29,7 +29,8 @@ Zahlen: [Liste der Sprachen Europas nach Sprecherzahl](https://en.wikipedia.org/
 | `ca.tfb.ppc.at` | vollständig | vollständig |
 | `tfb.ppc.at` Datenschutzerklärung | vollständig | Rahmen und Hinweis übersetzt, Inhalt auf Englisch mit Verweis auf die deutsche Fassung |
 | Meldungen von `fb-verify`, `fb-signer` und `fb-ledger` | vollständig | Englisch |
-| Web-Client, Fahrzeug-Seite, Apps ([14](14-apps-oberflaechen.md)) | gibt es noch nicht; sie verwenden von Anfang an dieselbe Sprachliste und dieselbe Ablage | wie links |
+| Web-Client ([client/](../client/), seit 0.10.0) | vollständig | Englisch |
+| Fahrzeug-Seite, Apps ([14](14-apps-oberflaechen.md)) | gibt es noch nicht; sie verwenden dieselbe Sprachliste und dieselbe Ablage | wie links |
 
 Die Übersetzungen hat Claude erstellt. Sie sind **nicht von Muttersprachlern oder juristisch geprüft**. Deshalb steht auf jedem übersetzten Rechtstext, dass die deutsche Fassung maßgeblich ist, und deshalb ist die Datenschutzerklärung nur auf Deutsch und Englisch ausformuliert.
 
@@ -42,6 +43,7 @@ Deutsch bleiben: die Projektdokumentation in `docs/`, `adr/`, `cra/`, die Vorlag
 | [texte/sprachen.json](../texte/sprachen.json) | Sprachen und Reihenfolge der Sprachauswahl |
 | `texte/site/<code>.json` | Texte der Webseiten, z. B. [de](../texte/site/de.json), [en](../texte/site/en.json) |
 | `texte/cli/<code>.json` | Meldungen der Programme: [de](../texte/cli/de.json), [en](../texte/cli/en.json) |
+| `texte/app/<code>.json` | Texte der Weboberfläche: [de](../texte/app/de.json), [en](../texte/app/en.json); eine neue Datei genügt für eine weitere Sprache |
 | [texte/vorlagen/](../texte/vorlagen/) | Aufbau der Seiten mit `{{schluessel}}` |
 | [texte/angaben.json](../texte/angaben.json) | Betreiberangaben (E-Mail, UID, Gewerbe …), einmal für alle Sprachen |
 | `site/` | **erzeugt**, nicht von Hand ändern |
@@ -83,3 +85,4 @@ Rückgabewerte sind in allen Sprachen gleich; Skripte werten nur sie aus, nie de
 | T-SPR-02 | jede Sprache hat alle Pflichttexte, gleiche Verweise und Platzhalter |
 | T-SPR-03 | jeder interne Verweis jeder Seite führt auf eine vorhandene Datei |
 | T-SPR-04 | ein Übersetzungstext kann kein HTML einschleusen |
+| T-SPR-05 | Weboberfläche: gleiche Schlüssel in allen Sprachen, jeder benutzte Text und jede Fehlermeldung vorhanden |

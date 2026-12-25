@@ -39,6 +39,62 @@ pub fn uhr_starten(api: Arc<FleetApi>, faktor: u32) {
 
 /// Sendet die Telemetrie eines Fahrzeugs, solange das Programm läuft.
 pub fn telemetrie_starten(api: Arc<FleetApi>, vin: String, takte: Takte, sender: Sender) {
+    let aus = zustellungen_starten(api, vin, takte);
+    std::thread::spawn(move || {
+        if let Err(e) = sender.laufend(aus) {
+            eprintln!("Telemetrie beendet: {e}");
+        }
+    });
+}
+
+/// Wie [`telemetrie_starten`], aber ohne Teslas Server direkt an den Socket von
+/// `fb-ingest`, in derselben Form, in der `fleet-telemetry` dorthin schreibt.
+/// Zum Ausprobieren ohne Zertifikate.
+#[cfg(unix)]
+pub fn direkt_starten(api: Arc<FleetApi>, vin: String, takte: Takte, sockel: std::path::PathBuf) {
+    use std::io::{BufRead, BufReader, Write};
+    use std::os::unix::net::UnixStream;
+
+    let kennung = vin.clone();
+    let aus = zustellungen_starten(api, vin.clone(), takte);
+    let eine = move |leitung: &mut Option<BufReader<UnixStream>>, daten: &[u8]| {
+        if leitung.is_none() {
+            *leitung = Some(BufReader::new(UnixStream::connect(&sockel)?));
+        }
+        let Some(l) = leitung.as_mut() else {
+            return Ok(false);
+        };
+        let kanal = format!("tfb_V_{{{vin}}}");
+        let mut b = b"*3\r\n".to_vec();
+        for teil in [&b"PUBLISH"[..], kanal.as_bytes(), daten] {
+            b.extend(format!("${}\r\n", teil.len()).bytes());
+            b.extend(teil);
+            b.extend(b"\r\n");
+        }
+        l.get_mut().write_all(&b)?;
+        let mut antwort = String::new();
+        l.read_line(&mut antwort)?;
+        Ok::<_, std::io::Error>(antwort == ":1\r\n")
+    };
+    std::thread::spawn(move || {
+        let mut leitung = None;
+        let vin_im_inhalt = kennung;
+        for z in aus {
+            let daten = z.protobuf(&vin_im_inhalt);
+            // Ohne Bestätigung sendet auch das echte Fahrzeug erneut.
+            while !eine(&mut leitung, &daten).unwrap_or(false) {
+                leitung = None;
+                std::thread::sleep(Duration::from_secs(1));
+            }
+        }
+    });
+}
+
+fn zustellungen_starten(
+    api: Arc<FleetApi>,
+    vin: String,
+    takte: Takte,
+) -> mpsc::Receiver<crate::telemetrie::Zustellung> {
     let (ein, aus) = mpsc::channel();
     std::thread::spawn(move || {
         let (mut ab, mut melder) = (0, Melder::neu(takte));
@@ -50,9 +106,5 @@ pub fn telemetrie_starten(api: Arc<FleetApi>, vin: String, takte: Takte, sender:
             std::thread::sleep(TAKT);
         }
     });
-    std::thread::spawn(move || {
-        if let Err(e) = sender.laufend(aus) {
-            eprintln!("Telemetrie beendet: {e}");
-        }
-    });
+    aus
 }
