@@ -4,7 +4,8 @@ name: Prüfung
 
 on:
   push:
-    branches: [main]
+    # claude/**: geprüft, bevor eine Fassung in main kommt.
+    branches: [main, "claude/**"]
   pull_request:
   schedule:
     # Montags: neue Schwachstellen fallen auch ohne Änderung am Code auf.

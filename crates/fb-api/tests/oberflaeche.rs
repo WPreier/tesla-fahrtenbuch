@@ -164,6 +164,15 @@ impl Umgebung {
         n
     }
 
+    fn neu_anmelden(&self, n: &mut Nutzer) {
+        let a = self.roh(None, "POST", "anmelden/beginnen", &json!({}));
+        let nachweis = n.nachweis(&a.inhalt["aufgabe"]);
+        let a = self.roh(None, "POST", "anmelden", &nachweis);
+        assert_eq!(a.status, 200, "{}", a.inhalt);
+        n.cookie = a.cookie.unwrap();
+        n.zeichen = self.holen(n, "ich")["zeichen"].as_str().unwrap().into();
+    }
+
     fn bestaetigen(&self, n: &mut Nutzer, weg: &str, mut inhalt: Value) -> Antwort {
         let a = self.senden(n, "bestaetigen", json!({}));
         inhalt["nachweis"] = n.nachweis(&a["aufgabe"]);
@@ -377,8 +386,62 @@ fn vom_einsteigen_bis_zum_abschluss() {
     assert_eq!(a.inhalt["fehler"], "monat_laeuft");
     assert!(u.dienst.takt(u.jetzt).unwrap().is_empty());
     let faellig = u.jetzt + SignedDuration::from_hours(24 * 47);
-    assert_eq!(u.dienst.takt(faellig).unwrap(), [monat]);
+    assert_eq!(
+        u.dienst.takt(faellig).unwrap(),
+        std::slice::from_ref(&monat)
+    );
     assert!(u.dienst.takt(faellig).unwrap().is_empty());
+
+    // Fahrtenbuch: endgültig, bei jedem Abruf bytegleich, einmal im Journal.
+    // Die Wartung räumt nach der echten Uhr auf, die Sitzungen sind also weg.
+    u.jetzt = faellig;
+    u.neu_anmelden(&mut chef);
+    u.neu_anmelden(&mut bert);
+    let auto_buch = format!("fahrtenbuch?monat={monat}&fahrzeug={auto}");
+    let datei = |n: &Nutzer, weg: &str| u.roh(Some(n), "GET", weg, &json!(null));
+    assert_eq!(datei(&bert, &auto_buch).status, 403);
+    assert_eq!(
+        datei(
+            &bert,
+            &format!("fahrtenbuch?monat={monat}&person={}", cara.id)
+        )
+        .status,
+        403
+    );
+    let pdf = datei(&chef, &auto_buch).datei.unwrap();
+    assert_eq!(pdf.name, format!("fahrtenbuch-{monat}-hedwig.pdf"));
+    assert!(pdf.inhalt.starts_with(b"%PDF-"));
+    assert_eq!(datei(&chef, &auto_buch).datei.unwrap(), pdf);
+    let csv = datei(&chef, &format!("{auto_buch}&format=csv"))
+        .datei
+        .unwrap();
+    let csv = String::from_utf8(csv.inhalt).unwrap();
+    assert_eq!(csv.lines().count(), 4, "{csv}");
+    assert!(
+        csv.contains(";Wien;Graz;") && csv.contains(";42,000;betrieblich;Messe;"),
+        "{csv}"
+    );
+    assert!(
+        !csv.contains("Montage") && !csv.contains("Halle 3"),
+        "privat: {csv}"
+    );
+    let eigenes = datei(&bert, &format!("fahrtenbuch?monat={monat}"))
+        .datei
+        .unwrap();
+    assert_eq!(eigenes.name, format!("fahrtenbuch-{monat}-bert.pdf"));
+    assert_eq!(
+        u.holen(&bert, "zugriffe")["zugriffe"][0]["was"],
+        "fahrtenbuch"
+    );
+    let n: i64 = u
+        .admin
+        .query_one(
+            "SELECT count(*) FROM journal.ereignis WHERE typ = 'EXPORT_ERSTELLT'",
+            &[],
+        )
+        .unwrap()
+        .get(0);
+    assert_eq!(n, 2);
 }
 
 #[test]

@@ -84,8 +84,10 @@ Festgelegt (O-14, O-27): Wie bei der Registrierkasse sind die Fahrdaten selbst a
 | BMD-Übergabe | Ladekosten, Abos, Heimlade-Ersatz als Buchungszeilen mit PDF-Dateinamen | CSV (Windows-1252, Semikolon) + PDFs, Format wie ShopPlan BuErf | monatlich |
 | Datenauskunft | alles zu einer Person | JSON + PDF | auf Anfrage ([11](11-datenschutz-dsgvo.md)) |
 
+**Umgesetzt seit 0.11.0** ([fb-export](../crates/fb-export/README.md)): das Fahrtenbuch je Monat, für ein Fahrzeug oder eine Person, zum Herunterladen in der Weboberfläche. Vor dem Abschluss ist es als vorläufig gekennzeichnet. Nach dem Abschluss ist jeder Abruf bytegleich, solange sich Namen von Personen und Fahrzeugen nicht ändern, und sein Hash steht im Journal. Signatur, QR-Code und die Prüfung mit `fb-verify` sind noch offen.
+
 Jeder Export trägt Versionskennung (`fahrtenbuch/1`), SHA-256, Signatur (Ed25519 + ML-DSA-65), den Journal-Stand und einen QR-Code mit Prüflink. Das Prüfprogramm `fb-verify` (Windows und Linux, ohne Netz) bestätigt, dass PDF, CSV, Journal und Siegel zusammenpassen.
 
 ## Privatfahrten
 
-Für Privatfahrten zeigt der Export standardmäßig nur Ort und PLZ statt Straße. Ob das für das Finanzamt genügt, klärt O-14 mit KMB; die volle Adresse bleibt im Journal und kann im Prüfungsfall ausgegeben werden.
+Für Privatfahrten zeigt der Export standardmäßig nur Ort und PLZ statt Straße. Solange `fb-geo` keine Orte liefert (0.11.0), stehen sie ganz ohne Ort und Zweck darin. Ob das für das Finanzamt genügt, klärt O-14 mit KMB; die volle Adresse bleibt im Journal und kann im Prüfungsfall ausgegeben werden.

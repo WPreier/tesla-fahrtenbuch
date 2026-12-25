@@ -32,6 +32,8 @@ pub struct Kopf {
     pub typ: String,
     pub zeit: Timestamp,
     pub bezug: Option<Uuid>,
+    /// Hash des Ereignisses in der Kette, als Hex.
+    pub hash: String,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -205,17 +207,24 @@ pub struct Anmeldung {
 pub struct Abschluss {
     pub zeit: Timestamp,
     pub person: Option<Uuid>,
+    /// Ereignis des Abschlusses im Journal.
+    pub seq: u64,
+    pub hash: String,
 }
 
 /// Der ganze Stand.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Sicht {
     pub seq: u64,
+    /// Hash des letzten Ereignisses `seq`.
+    pub hash: String,
     pub fahrzeuge: BTreeMap<String, Fahrzeug>,
     /// Anzeigenamen.
     pub personen: BTreeMap<Uuid, String>,
     pub fahrten: BTreeMap<Uuid, Fahrt>,
     pub abgeschlossen: BTreeMap<String, Abschluss>,
+    /// SHA-256 der Exporte, die schon im Journal stehen.
+    pub exporte: BTreeSet<String>,
     /// Ereignisse, die nicht zu lesen waren (falsche Form).
     pub unlesbar: BTreeSet<u64>,
     stammfahrer: BTreeMap<String, Vec<(Timestamp, Option<Uuid>)>>,
@@ -274,6 +283,7 @@ impl Sicht {
             self.unlesbar.insert(k.seq);
         }
         self.seq = k.seq;
+        self.hash.clone_from(&k.hash);
     }
 
     fn eins(&mut self, k: &Kopf, v: &Value) -> Option<()> {
@@ -423,8 +433,13 @@ impl Sicht {
                     Abschluss {
                         zeit: k.zeit,
                         person: kennung(&v["durch"]),
+                        seq: k.seq,
+                        hash: k.hash.clone(),
                     },
                 );
+            }
+            "EXPORT_ERSTELLT" => {
+                self.exporte.insert(v["pdf_sha256"].as_str()?.into());
             }
             // Alles andere ändert an den Fahrten nichts.
             _ => {}
@@ -522,6 +537,7 @@ mod tests {
                 typ: typ.into(),
                 zeit: um.parse().unwrap(),
                 bezug,
+                hash: String::new(),
             };
             self.0.anwenden(&k, &v);
             assert!(self.0.unlesbar.is_empty(), "{typ}");
@@ -644,6 +660,7 @@ mod tests {
             typ: "FAHRT_BEGONNEN".into(),
             zeit: Timestamp::UNIX_EPOCH,
             bezug: None,
+            hash: String::new(),
         };
         s.anwenden(&k, &json!({}));
         assert_eq!((s.seq, s.unlesbar.len()), (1, 1));

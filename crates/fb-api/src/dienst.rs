@@ -2,6 +2,7 @@
 
 use std::sync::{Mutex, MutexGuard};
 
+use fb_export::{Auswahl, Buch};
 use fb_ledger::journal::{self, Antrag};
 use fb_ledger::schluessel::Hauptschluessel;
 use fb_ledger::verbindung;
@@ -53,6 +54,15 @@ pub struct Antwort {
     pub inhalt: Value,
     /// Neuer Wert für das Sitzungscookie; leer = löschen.
     pub cookie: Option<String>,
+    /// Statt `inhalt` eine Datei zum Herunterladen.
+    pub datei: Option<Datei>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Datei {
+    pub name: String,
+    pub typ: &'static str,
+    pub inhalt: Vec<u8>,
 }
 
 impl From<Value> for Antwort {
@@ -61,6 +71,7 @@ impl From<Value> for Antwort {
             status: 200,
             inhalt,
             cookie: None,
+            datei: None,
         }
     }
 }
@@ -362,6 +373,7 @@ impl Lauf<'_> {
             (true, ["checkout"]) => self.checkout(ich, a),
 
             (false, ["fahrten"]) => self.fahrten(ich, a),
+            (false, ["fahrtenbuch"]) => self.fahrtenbuch(ich, a),
             (true, ["fahrten"]) => self.fahrt_hinzufuegen(ich, a),
             (true, ["fahrten", id]) => {
                 let f = self.fahrt(ich, id)?;
@@ -838,21 +850,9 @@ impl Lauf<'_> {
             .filter(|f| fahrzeug.as_ref().is_none_or(|v| *v == f.vin))
             .filter(|f| person.is_none() || f.fahrer == person)
             .collect();
-        let mut gesehen: Vec<Uuid> = liste
-            .iter()
-            .filter_map(|f| f.fahrer)
-            .filter(|p| *p != ich.id)
-            .collect();
-        gesehen.sort_unstable();
-        gesehen.dedup();
+        let gesehen: Vec<Uuid> = liste.iter().filter_map(|f| f.fahrer).collect();
         let werte: Vec<Value> = liste.iter().map(|f| self.zeigen(ich, f)).collect();
-        for p in gesehen {
-            self.db.execute(
-                "INSERT INTO protokoll.zugriff (zeit, wer, wessen, was, monat)
-                 VALUES ($1::text::timestamptz, $2, $3, 'fahrten', $4)",
-                &[&self.jetzt.to_string(), &ich.id, &p, &monat],
-            )?;
-        }
+        self.zugriff_vermerken(ich, gesehen, "fahrten", monat)?;
         let abschluss = self.sicht.abgeschlossen.get(monat);
         Ok(json!({
             "monat": monat, "fahrten": werte,
@@ -860,6 +860,92 @@ impl Lauf<'_> {
             "vorbei": zeit::vorbei(monat, self.jetzt),
         })
         .into())
+    }
+
+    /// Wer fremde Fahrten sieht, steht im Protokoll der betroffenen Person.
+    fn zugriff_vermerken(
+        &mut self,
+        ich: Person,
+        mut wessen: Vec<Uuid>,
+        was: &str,
+        monat: &str,
+    ) -> Result<(), Nein> {
+        wessen.sort_unstable();
+        wessen.dedup();
+        for p in wessen.into_iter().filter(|p| *p != ich.id) {
+            self.db.execute(
+                "INSERT INTO protokoll.zugriff (zeit, wer, wessen, was, monat)
+                 VALUES ($1::text::timestamptz, $2, $3, $4, $5)",
+                &[&self.jetzt.to_string(), &ich.id, &p, &was, &monat],
+            )?;
+        }
+        Ok(())
+    }
+
+    /// Monats-Fahrtenbuch als PDF oder CSV: für ein Fahrzeug, eine Person oder
+    /// ohne Auswahl für die eigenen Fahrten.
+    fn fahrtenbuch(&mut self, ich: Person, a: &Anfrage) -> Result<Antwort, Nein> {
+        let monat = a.wert("monat").unwrap_or_default();
+        if !zeit::monat_gueltig(monat) {
+            return Err(Nein::neu(400, "form"));
+        }
+        let wahl = match (a.wert("fahrzeug"), a.wert("person")) {
+            (Some(f), None) => Auswahl::Fahrzeug(self.vin(f)?),
+            (None, Some(p)) => Auswahl::Person(p.parse().map_err(|_| FEHLT)?),
+            (None, None) => Auswahl::Person(ich.id),
+            _ => return Err(Nein::neu(400, "form")),
+        };
+        if wahl != Auswahl::Person(ich.id) && ich.rolle != Rolle::Verwaltung {
+            return Err(VERBOTEN);
+        }
+        let als_csv = match a.wert("format") {
+            Some("csv") => true,
+            None | Some("pdf") => false,
+            _ => return Err(Nein::neu(400, "form")),
+        };
+        let buch = Buch::neu(self.sicht, monat, &wahl, self.jetzt).ok_or(FEHLT)?;
+        let e = fb_export::erzeugen(&buch).map_err(Nein::intern)?;
+
+        let gesehen = match &wahl {
+            Auswahl::Person(p) => vec![*p],
+            Auswahl::Fahrzeug(vin) => self
+                .sicht
+                .monat(monat)
+                .iter()
+                .filter(|f| f.vin == *vin)
+                .filter_map(|f| f.fahrer)
+                .collect(),
+        };
+        self.zugriff_vermerken(ich, gesehen, "fahrtenbuch", monat)?;
+        // Nur Endgültiges kommt ins Journal, und jede Datei nur einmal.
+        let pdf_sha256 = fb_export::sha256(&e.pdf);
+        if buch.abgeschlossen.is_some() && !self.sicht.exporte.contains(&pdf_sha256) {
+            let (was, wert) = match &wahl {
+                Auswahl::Fahrzeug(v) => ("vin", v.clone()),
+                Auswahl::Person(p) => ("person", p.to_string()),
+            };
+            let i = json!({"art": fb_export::FORMAT, "monat": monat, was: wert,
+                           "pdf_sha256": pdf_sha256, "csv_sha256": fb_export::sha256(&e.csv),
+                           "stand": buch.stand_seq});
+            buchen(self.db, self.a, self.jetzt, "EXPORT_ERSTELLT", None, i)?;
+        }
+        let datei = if als_csv {
+            Datei {
+                name: format!("{}.csv", e.name),
+                typ: "text/csv; charset=utf-8",
+                inhalt: e.csv,
+            }
+        } else {
+            Datei {
+                name: format!("{}.pdf", e.name),
+                typ: "application/pdf",
+                inhalt: e.pdf,
+            }
+        };
+        Ok(Antwort {
+            datei: Some(datei),
+            ..json!({}).into()
+        })
     }
 
     fn zeigen(&self, ich: Person, f: &Fahrt) -> Value {

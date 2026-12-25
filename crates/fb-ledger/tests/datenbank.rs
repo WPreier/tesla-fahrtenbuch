@@ -43,7 +43,7 @@ impl Umgebung {
         let mut admin = cfg.connect(NoTls).unwrap();
         assert_eq!(
             migration::migrieren(&mut admin).unwrap().angewendet,
-            [1, 2, 3]
+            [1, 2, 3, 4]
         );
         let haupt = Hauptschluessel::neu(zufall().unwrap()).unwrap();
         Some(Self {
@@ -419,19 +419,21 @@ fn vektoren_in_sql() {
 fn migration_vor_und_zurueck() {
     let Some(mut u) = Umgebung::neu() else { return };
     let l = migration::migrieren(&mut u.admin).unwrap();
-    assert!(l.angewendet.is_empty() && l.schon_da == [1, 2, 3]);
+    assert!(l.angewendet.is_empty() && l.schon_da == [1, 2, 3, 4]);
+    assert_eq!(migration::zuruecknehmen(&mut u.admin).unwrap(), 4);
     assert_eq!(migration::zuruecknehmen(&mut u.admin).unwrap(), 3);
     assert_eq!(migration::zuruecknehmen(&mut u.admin).unwrap(), 2);
     assert_eq!(migration::zuruecknehmen(&mut u.admin).unwrap(), 1);
     assert_eq!(
         migration::migrieren(&mut u.admin).unwrap().angewendet,
-        [1, 2, 3]
+        [1, 2, 3, 4]
     );
 
     // Mit Ereignissen wird nie zurückgebaut.
     let mut c = u.als("fb_ledger");
     u.buchen(&mut c, &antrag("2026-10", "FAHRT_BEGONNEN", json!({})))
         .unwrap();
+    assert_eq!(migration::zuruecknehmen(&mut u.admin).unwrap(), 4);
     assert_eq!(migration::zuruecknehmen(&mut u.admin).unwrap(), 3);
     assert_eq!(migration::zuruecknehmen(&mut u.admin).unwrap(), 2);
     let f = migration::zuruecknehmen(&mut u.admin)

@@ -8,6 +8,7 @@ Jede Fassung ist ein Commit auf `main`. Tags `vX.Y.Z` werden auf diese Commits g
 
 | Fassung | Commit | Inhalt |
 |---|---|---|
+| 0.11.0 | `HASH` | Monats-Fahrtenbuch als PDF und CSV |
 | 0.10.0 | `a71a8c7` | Weboberfläche mit Fahrer-Check-in |
 | 0.9.0 | `68e4881` | Mock-Tesla-Dienst mit „Hedwig“ |
 | 0.8.0 | `51db7f0` | Empfangsdienst für die Fahrzeugdaten |
@@ -23,6 +24,15 @@ Jede Fassung ist ein Commit auf `main`. Tags `vX.Y.Z` werden auf diese Commits g
 | 0.2.1 | `f77a1ea` | Malama, Betriebsrat, Rechtsform, Auftrag an sedat |
 | 0.2.0 | `5242a63` | Code kopiert statt eingebunden, CRA von Anfang an |
 | 0.1.0 | `982aebf` | Vorab-Plan |
+
+## [0.11.0] – 2026-12-25
+
+- **Monats-Fahrtenbuch** je Fahrzeug oder Person als PDF/A-3b mit eingebetteter CSV, zum Herunterladen in der Weboberfläche ([fb-export](crates/fb-export/README.md)).
+- Vor dem Monatsabschluss als vorläufig gekennzeichnet; danach bei jedem Abruf bytegleich, mit Hash im Journal (Migration 0004).
+- Privatfahrten stehen ohne Ort und Zweck darin.
+- PDF mit `krilla` und eigenem Schriftsatz statt Typst ([ADR-023](adr/README.md#adr-023-exporte-mit-kleinem-eigenem-schriftsatz-statt-typst)); die beiden Ausnahmen in `deny.toml` entfallen. Rust ab 1.92.
+- Die Prüfung auf GitHub läuft jetzt auch ohne Pull Request, bevor eine Fassung in `main` kommt.
+- Noch offen: Signatur, QR-Code, Siegel, Jahresübersicht.
 
 ## [0.10.0] – 2026-12-25
 

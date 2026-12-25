@@ -11,6 +11,8 @@ Jede eingebaute Komponente wird vor der Übernahme und je Release bewertet: Herk
 | `fb-ingest` | Eigencode | dieses Repository | Apache-2.0 | hier | durchgehender Test mit Teslas Server und PostgreSQL; nimmt nur von `fleet-telemetry` über einen Unix-Socket an |
 | `fb-sicht` | Eigencode | dieses Repository | Apache-2.0 | hier | Einheitstests der Regeln für Fahrer und Kategorie |
 | `fb-api` | Eigencode, WebAuthn-Teil aus PPCShop `ppc-admin` | dieses Repository, `c2865aa` | Apache-2.0 | hier | durchgehender Test mit PostgreSQL unter eigener Rolle; PIN mit `argon2` (RustCrypto), HTTP mit `tiny_http` nur lokal |
+| `fb-export` | Eigencode | dieses Repository | Apache-2.0 | hier | feste Dateien im Test, PDF/A-3b mit veraPDF geprüft; PDF mit `krilla`, Schriftmaße mit `skrifa` |
+| Source Sans 3 | Adobe, `vorlagen/schriften` | Release-Zweig von adobe-fonts/source-sans | SIL OFL 1.1 | hier | im Export eingebettet, Lizenztext liegt bei |
 | `client/` | Eigencode, JavaScript ohne Fremdpakete | dieses Repository | Apache-2.0 | hier | Texte nur als Text eingesetzt, strenge CSP |
 | `tesla-sim` | Eigencode, **nur für Tests, wird nicht ausgeliefert** | dieses Repository | Apache-2.0 | hier | `flatbuffers`, `tungstenite`, `rcgen` nur dort |
 | `fb-ca`, `fb-zert` | Eigencode | dieses Repository | Apache-2.0 | hier | Tests T-CA-01..05; `rcgen` als Drittkomponente in der SBOM |

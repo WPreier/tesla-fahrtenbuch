@@ -168,3 +168,9 @@ Jede Entscheidung mit Kontext, Entscheidung, Folgen. Status: **angenommen** (gil
 
 **Entscheidung (0.8.0):** `fleet-telemetry` benutzt den Redis-Ausgang, die Gegenseite ist aber kein Redis, sondern `fb-ingest` selbst. Es versteht die zwei nötigen Befehle (`PING`, `PUBLISH`) auf einem Unix-Socket und antwortet erst, wenn Rohsignal, Zustand und Buchung in einer Transaktion gespeichert sind. Mosquitto entfällt.
 **Folgen:** ein Fremdprogramm und ein Passwort weniger; Zwischenspeicher bei Störungen ist allein das Fahrzeug (Puffer siehe [Kapitel 03](../docs/03-tesla-schnittstellen.md)); fällt `fb-ingest` aus, startet auch `fleet-telemetry` nicht neu. Bei jeder neuen Version von `fleet-telemetry` muss der durchgehende Test bestehen; er läuft in der CI. Für Home Assistant (S5) bräuchte es später einen eigenen, gefilterten Ausgang.
+
+## ADR-023 Exporte mit kleinem eigenem Schriftsatz statt Typst
+
+**Kontext:** Geplant war Typst als Bibliothek wie in `ppc-docgen` (PPCShop). Beim Einbau kamen damit rund 200 zusätzliche Pakete ins Programm; OSV meldete dazu zwei Schwachstellen mit CVSS 7,5 (`quick-xml`) und sechs nicht mehr gepflegte Pakete. Für Listen und Summen braucht es davon fast nichts.
+**Entscheidung (0.11.0):** `fb-export` setzt Absätze und Tabellen selbst (`satz.rs`) und schreibt das PDF mit `krilla`, derselben PDF-Bibliothek, die auch Typst verwendet. `krilla` lehnt ab, was PDF/A-3b verletzt. Schrift ist Source Sans 3 (SIL OFL 1.1), sie liegt im Repository.
+**Folgen:** keine Ausnahmen in der Schwachstellenprüfung; kürzerer Bau; `rust-version` steigt auf 1.92. Kein Blocksatz, keine Silbentrennung; Zeichen außerhalb der Schrift (etwa Emojis) erscheinen im PDF als „?“, in der CSV unverändert. Für aufwendige Dokumente wäre neu zu entscheiden.

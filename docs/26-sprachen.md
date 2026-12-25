@@ -30,6 +30,7 @@ Zahlen: [Liste der Sprachen Europas nach Sprecherzahl](https://en.wikipedia.org/
 | `tfb.ppc.at` Datenschutzerklärung | vollständig | Rahmen und Hinweis übersetzt, Inhalt auf Englisch mit Verweis auf die deutsche Fassung |
 | Meldungen von `fb-verify`, `fb-signer` und `fb-ledger` | vollständig | Englisch |
 | Web-Client ([client/](../client/), seit 0.10.0) | vollständig | Englisch |
+| Fahrtenbuch-Export ([fb-export](../crates/fb-export/README.md)) | nur Deutsch, weil er für österreichische Behörden bestimmt ist | – |
 | Fahrzeug-Seite, Apps ([14](14-apps-oberflaechen.md)) | gibt es noch nicht; sie verwenden dieselbe Sprachliste und dieselbe Ablage | wie links |
 
 Die Übersetzungen hat Claude erstellt. Sie sind **nicht von Muttersprachlern oder juristisch geprüft**. Deshalb steht auf jedem übersetzten Rechtstext, dass die deutsche Fassung maßgeblich ist, und deshalb ist die Datenschutzerklärung nur auf Deutsch und Englisch ausformuliert.

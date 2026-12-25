@@ -34,7 +34,7 @@
 | `fb-belege` | Rust | IMAP-Import, Upload, PDF-Prüfung, WORM-Ablage (`fb-worm`) | IMAP-Zugang | ausgehend IMAP |
 | `fb-geo` | Rust | Adressen aus eigenem OSM-Auszug, Geozonen | – | intern |
 | `fb-api` | Rust, **seit 0.10.0** ([README](../crates/fb-api/README.md)) | API, Sitzungen, Rollen, Fahrer-Check-in, Web Push | Sitzungsschlüssel | hinter sedat (`/api`) |
-| `fb-export` | Rust (Vorlage `uebernahme/ppc-docgen`) | PDF/A-3b, CSV, BMD, Fahrtenschreiber-Export, Prüfprogramm | – | intern |
+| `fb-export` | Rust, **seit 0.11.0** ([README](../crates/fb-export/README.md)) | Bibliothek in `fb-api`: Monats-Fahrtenbuch als PDF/A-3b und CSV; später BMD, Fahrtenschreiber-Export | – | intern |
 | `fb-integration` | Rust | Clockify, Kalender, M-Con | API-Schlüssel Dritter | ausgehend |
 | `fb-probe` | Rust | Überwachung beider Standorte | – | intern und extern |
 | PostgreSQL 17 | – | Journal, Sichten, Stammdaten | Rollenpasswörter | Unix-Socket |
@@ -101,7 +101,7 @@ Umschalten per DNS (kurze TTL) und Hochstufen der Replica; die Fahrzeuge puffern
 | Dienste | Rust 2024, `tokio`, `axum`, `sqlx` bzw. `postgres`, `prost`, `rustls` mit `aws-lc-rs` |
 | Kopierte Crates | `fb-journal`, `fb-siegel`, `fb-signer`, `fb-zeitstempel`, `fb-worm`, `fb-verify`, `fb-uhr`, `fb-netz`, `fb-log` |
 | Passkeys | eigener WebAuthn-Teil in `fb-api` (keine fremde Bibliothek nötig) |
-| PDF | Typst, PDF/A-3b, nach `uebernahme/ppc-docgen` |
+| PDF | PDF/A-3b mit `krilla` und eigenem Schriftsatz ([ADR-023](../adr/README.md#adr-023-exporte-mit-kleinem-eigenem-schriftsatz-statt-typst)) |
 | Client | HTML, CSS und JavaScript-Module ohne Framework und Bauwerkzeug, als Dateien für seda; Karte mit MapLibre GL JS und PMTiles |
 | Apps später | SwiftUI und Jetpack Compose mit Rust-Kern über UniFFI |
 | Kein | Python, PHP, Grafana, Analyse-SDKs, fremde Kartenkacheln, Abhängigkeiten zu anderen eigenen Repositories |

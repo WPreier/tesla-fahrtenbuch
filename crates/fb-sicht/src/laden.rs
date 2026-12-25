@@ -72,6 +72,7 @@ fn eins<C: GenericClient>(
     let k = &g.kopf;
     if k.mandant != mandant || vernichtet.contains(k.monat.get(..4).unwrap_or_default()) {
         s.seq = k.seq;
+        s.hash = hex::encode(&g.hash);
         return Ok(());
     }
     let inhalt = journal::inhalt(c, haupt, g)?;
@@ -82,6 +83,7 @@ fn eins<C: GenericClient>(
         typ: k.typ.clone(),
         zeit: Timestamp::from_microsecond(k.zeit_us).unwrap_or_default(),
         bezug: k.bezug,
+        hash: hex::encode(&g.hash),
     };
     s.anwenden(&kopf, &inhalt);
     Ok(())

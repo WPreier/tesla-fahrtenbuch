@@ -1,0 +1,26 @@
+[package]
+name = "fb-export"
+description = "Exporte des Fahrtenbuchs: PDF/A-3b und CSV"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+publish = false
+
+[dependencies]
+fb-sicht.workspace = true
+hex.workspace = true
+jiff.workspace = true
+krilla.workspace = true
+sha2.workspace = true
+skrifa.workspace = true
+uuid.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true
+
+[lints]
+workspace = true

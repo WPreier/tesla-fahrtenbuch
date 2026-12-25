@@ -154,5 +154,11 @@
   "f.abgelehnt": "Das Journal hat die Änderung abgelehnt.",
   "f.monat_abgeschlossen": "Der Monat ist abgeschlossen.",
   "f.monat_laeuft": "Der Monat ist noch nicht zu Ende.",
-  "f.letzte_verwaltung": "Mindestens eine Person muss die Verwaltung behalten."
+  "f.letzte_verwaltung": "Mindestens eine Person muss die Verwaltung behalten.",
+  "buch.titel": "Fahrtenbuch {monat}",
+  "buch.vorlaeufig": "Der Monat ist noch offen, das Fahrtenbuch ist deshalb als vorläufig gekennzeichnet.",
+  "buch.waehlen": "Wähle oben ein Fahrzeug oder eine Person, um das Fahrtenbuch herunterzuladen.",
+  "buch.pdf": "PDF herunterladen",
+  "buch.csv": "CSV herunterladen",
+  "zugriffe.buch": "{zeit}: {wer}, Fahrtenbuch {monat} heruntergeladen"
 }

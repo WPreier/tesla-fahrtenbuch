@@ -14,7 +14,7 @@
 | Oberfläche | Hauptabläufe, Fahrzeug-Seite, Barrierefreiheit | Regeln und Rechte in `fb-api` automatisch (seit 0.10.0); der Browser bisher von Hand mit Playwright und virtuellem Passkey, axe-core offen |
 | Sicherheit | Anmeldung, Rechte, Befehlsstufen, CSRF, Header | eigene Angriffsproben, OWASP ZAP |
 | Fuzzing | Protobuf-Decoder, PDF-Prüfung, CSV/BMD, IMAP, Clockify-Webhook | `cargo-fuzz` |
-| Export | Fahrtenbuch-PDF und CSV gegen Goldene Dateien, PDF/A-Prüfung mit veraPDF | Golden Tests |
+| Export | Inhalt, Summen, Schutz privater Fahrten, bytegleiche Wiederholung automatisch (seit 0.11.0); PDF/A bei jeder Erzeugung durch `krilla`, zusätzlich vor einem Release von Hand mit veraPDF | `crates/fb-export/tests` |
 | Last | 10 Fahrzeuge × 1 Jahr Signale in 1 Stunde einspielen | `goose` |
 
 ## Prüfung bei jeder Änderung
@@ -64,7 +64,7 @@ Ohne diese Variablen werden die betroffenen Tests übersprungen; ohne Datenbank 
 | T-AUTO-01 | Fahrzeug-Seite während der Fahrt | keine Eingabe möglich |
 | T-LAGE-01 | Lagebild außerhalb der Arbeitszeit | keine Position |
 | T-DSGVO-01 | Datenauskunft | vollständig, nur eigene Daten |
-| T-EXP-01 | Monatsexport | PDF/A gültig, Signatur gültig, Summen stimmen |
+| T-EXP-01 | Monatsexport | PDF/A gültig, Summen stimmen (seit 0.11.0); Signatur gültig (offen) |
 | T-FAHRER-01 | Fahrer A meldet sich per NFC an, fährt, Fahrer B übernimmt dasselbe Fahrzeug | zwei Fahrten, richtig zugeordnet; B sieht A's Fahrt nicht |
 | T-FAHRER-02 | Fahrt ohne Check-in | Stammfahrer, privat; Fahrer sieht sie auf seiner Fahrerseite |
 | T-FAHRER-03 | Fahrer hat zur selben Zeit Fahrten mit zwei Fahrzeugen | `fb-verify` meldet Widerspruch, Fahrt an die Verwaltung |

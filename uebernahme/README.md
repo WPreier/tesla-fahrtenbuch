@@ -5,7 +5,7 @@ Unveränderte Kopien einzelner Dateien aus PPCShop (Commit `c2865aa`) und ppc-se
 | Ordner | Ziel | Modulwoche |
 |---|---|---|
 | `ppc-db` (Rest: Siegel, Exporte) | `fb-ledger` | 6 |
-| `ppc-docgen` | PDF/A-Export in `fb-export` | 6 |
+| `ppc-docgen` (Rest: Ablage mit WORM) | `fb-export` | 6 |
 | `seal-api` | `fb-siegeldienst` | 6 |
 
 Lizenz: Apache-2.0, gleicher Urheber ([NOTICE](../NOTICE)).

@@ -230,6 +230,7 @@ async function fahrtenSeite() {
     liste.push(fahrtKarte(f, Boolean(a.abgeschlossen), neu));
   }
   if (!liste.length) liste.push(h("p", { class: "leise" }, t("fahrten.keine")));
+  if (a.fahrten.length) liste.push(buchBlock(Boolean(a.abgeschlossen)));
   const fuss = a.abgeschlossen ? [] : [
     fahrtNeu(neu),
     verwaltung && a.vorbei && h("p", {},
@@ -243,6 +244,19 @@ async function fahrtenSeite() {
       }, t("abschluss.knopf", { monat: monatsname(monat) }))),
   ];
   return [...kopf, ...liste, ...fuss].filter(Boolean);
+}
+
+/** Fahrtenbuch zum Herunterladen; „Alle Fahrten“ gibt es nur je Fahrzeug oder Person. */
+function buchBlock(zu) {
+  const weg = `/api/fahrtenbuch?monat=${monat}${auswahl && `&${auswahl}`}`;
+  return h("section", { class: "block" },
+    h("h2", {}, t("buch.titel", { monat: monatsname(monat) })),
+    auswahl === "alle=1" ? h("p", { class: "leise" }, t("buch.waehlen")) : [
+      !zu && h("p", { class: "leise" }, t("buch.vorlaeufig")),
+      h("div", { class: "reihe" },
+        h("a", { class: "knopf", href: weg, download: "" }, t("buch.pdf")),
+        h("a", { class: "knopf", href: `${weg}&format=csv`, download: "" }, t("buch.csv"))),
+    ]);
 }
 
 /** Zweiter Klick bestätigt; der erste ändert nur die Aufschrift. */
@@ -545,7 +559,7 @@ async function datenSeite() {
     }, t("passkey.neu")),
     h("h2", {}, t("zugriffe.titel")),
     zugriffe.length
-      ? h("ul", { class: "verlauf" }, zugriffe.map((z) => h("li", {}, t("zugriffe.zeile", { zeit: zeitpunkt(z.zeit), wer: z.wer, monat: monatsname(z.monat) }))))
+      ? h("ul", { class: "verlauf" }, zugriffe.map((z) => h("li", {}, t(z.was === "fahrtenbuch" ? "zugriffe.buch" : "zugriffe.zeile", { zeit: zeitpunkt(z.zeit), wer: z.wer, monat: monatsname(z.monat) }))))
       : h("p", { class: "leise" }, t("zugriffe.keine")),
     h("h2", {}, t("abmelden.titel")),
     h("div", { class: "reihe" }, [["abmelden", false], ["abmelden.ueberall", true]].map(([k, ueberall]) =>

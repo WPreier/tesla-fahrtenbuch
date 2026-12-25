@@ -41,6 +41,7 @@ Der erste Zugang entsteht am Server: `fb-api einladen "<Name>"` gibt einen Link 
 
 - Fahrzeug-Seite mit Kopplung (S3), TOTP als Rückfall, Erinnerungen, Zugang der Verwaltung nur über WireGuard.
 - Orte erscheinen als Koordinaten oder Navigationsziel, bis `fb-geo` Adressen liefert. Start und Ziel lassen sich eintragen.
+- Das Fahrtenbuch zum Herunterladen macht [fb-export](../fb-export/README.md); Signatur und QR-Code fehlen noch.
 - Das Monatssiegel folgt mit `fb-siegeldienst`; der Abschluss sperrt schon jetzt jede Änderung.
 - Texte der Oberfläche gibt es auf Deutsch und Englisch, andere Sprachen bekommen Englisch ([Kapitel 26](../../docs/26-sprachen.md)).
 

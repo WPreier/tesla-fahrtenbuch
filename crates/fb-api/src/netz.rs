@@ -108,11 +108,20 @@ fn leer(status: u16) -> Http {
 }
 
 fn als_http(a: &Antwort) -> Http {
-    let h = Response::from_data(a.inhalt.to_string().into_bytes()).with_status_code(a.status);
+    let (typ, inhalt) = match &a.datei {
+        Some(d) => (d.typ, d.inhalt.clone()),
+        None => ("application/json", a.inhalt.to_string().into_bytes()),
+    };
+    let mut h = Response::from_data(inhalt).with_status_code(a.status);
+    if let Some(d) = &a.datei {
+        // Der Name besteht nur aus Kleinbuchstaben, Ziffern, Punkt und Bindestrich.
+        let w = format!("attachment; filename=\"{}\"", d.name);
+        h = mit(h, &[("Content-Disposition", &w)]);
+    }
     let h = mit(
         h,
         &[
-            ("Content-Type", "application/json"),
+            ("Content-Type", typ),
             ("Cache-Control", "no-store"),
             ("X-Content-Type-Options", "nosniff"),
         ],

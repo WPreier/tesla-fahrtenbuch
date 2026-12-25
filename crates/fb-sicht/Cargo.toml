@@ -10,6 +10,7 @@ publish = false
 
 [dependencies]
 fb-ledger.workspace = true
+hex.workspace = true
 jiff.workspace = true
 postgres.workspace = true
 serde.workspace = true

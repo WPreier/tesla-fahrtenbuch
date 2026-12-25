@@ -28,7 +28,7 @@
 | 3 | eigene CA mit `fb-ca` und `fb-zert` ([25](25-eigene-ca.md)), fleet-telemetry und Proxy aufsetzen, Schlüssel koppeln, Konfiguration, `fb-ingest` speichert Rohsignale | **echte Daten laufen ein**; `fb-ingest` **am Simulator erledigt mit 0.8.0**, CA, Proxy und echte Fahrzeuge offen |
 | 4 | Zustandsmaschine Fahrten, Lückenfahrten, Wiedergabetests | Fahrten erkannt **(am Simulator erledigt mit 0.7.0)**, Wiedergabe echter Daten offen |
 | 5 | `fb-geo`, Geozonen, Web-Client in seda, `fb-api` hinter sedat, Passkeys, **Fahrer-Check-in**, Zweck setzen, Erinnerungen über M-Con | Alltag im Browser, jede Fahrt mit Fahrer; Client, `fb-api`, Passkeys, Check-in und Zweck **am Simulator erledigt mit 0.10.0**, `fb-geo` und Erinnerungen offen |
-| 6 | Export Fahrtenbuch je Fahrer und Fahrzeug (PDF/A, CSV), Prüfprogramm, lokaler `fb-siegeldienst` mit Transparenz-Log und Zeitstempel | **erstes Monats-Fahrtenbuch**, Gate G1: Parallelbetrieb startet |
+| 6 | Export Fahrtenbuch je Fahrer und Fahrzeug (PDF/A, CSV), Prüfprogramm, lokaler `fb-siegeldienst` mit Transparenz-Log und Zeitstempel | **erstes Monats-Fahrtenbuch** (PDF und CSV **am Simulator erledigt mit 0.11.0**, Signatur, Siegel und Prüfprogramm offen), Gate G1: Parallelbetrieb startet |
 
 ## Stufe 2: Laden und Belege (3 Modulwochen)
 

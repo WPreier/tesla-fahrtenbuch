@@ -154,5 +154,11 @@
   "f.abgelehnt": "The journal rejected the change.",
   "f.monat_abgeschlossen": "The month is closed.",
   "f.monat_laeuft": "The month is not over yet.",
-  "f.letzte_verwaltung": "At least one person must keep administrator access."
+  "f.letzte_verwaltung": "At least one person must keep administrator access.",
+  "buch.titel": "Logbook {monat}",
+  "buch.vorlaeufig": "This month is still open, so the logbook is marked as provisional (in German: vorläufig).",
+  "buch.waehlen": "Choose a vehicle or a person above to download the logbook.",
+  "buch.pdf": "Download PDF",
+  "buch.csv": "Download CSV",
+  "zugriffe.buch": "{zeit}: {wer}, logbook {monat} downloaded"
 }

@@ -20,7 +20,6 @@
 | `zugang` | `person`, `passkey`, `sitzung`, `einladung` | Anmeldung, ohne Namen; Zeichen und PIN nur als Hash (seit 0.10.0) | ja | Passkeys und Sitzungen beim Sperren |
 | `fahrer` | `checkin` | wer hat wann welches Fahrzeug übernommen (Quelle: NFC, Fahrzeug-Seite, App, Verwaltung) | nie (nur über Journal) | 7 Jahre |
 | `protokoll` | `zugriff` | wer hat wann welche Fahrt, Position oder Lagebild gesehen | nie | nach 2 Jahren |
-| `export` | `lauf` | erzeugte Exporte mit Hash und Signatur | nie | nie |
 
 Die Sichten `fahrt` und `stamm` sind seit 0.10.0 keine Tabellen: `fb-sicht` berechnet sie im Speicher aus dem Journal, damit Namen, VIN und Orte nirgends unverschlüsselt liegen. Bei fünf Fahrzeugen sind das wenige tausend Fahrten im Jahr. **Folge:** Mit dem Jahresschlüssel verschwinden auch die Stammdaten dieses Jahres; vor dem Vernichten müssen die noch gültigen neu gebucht werden.
 
@@ -47,7 +46,7 @@ Die Sichten `fahrt` und `stamm` sind seit 0.10.0 keine Tabellen: `fb-sicht` bere
 | `BEFEHL_ANGEFORDERT` / `BEFEHL_ERGEBNIS` | `fb-befehl` | Person, Befehl, Parameter, Stufe, Ergebnis |
 | `TELEMETRIE_KONFIGURIERT` | Verwaltung | Felder, Takt, Signatur |
 | `MONAT_ABGESCHLOSSEN` | Verwaltung | Monat, Anzahl Ereignisse, Monatssiegel, Zeitstempel |
-| `EXPORT_ERSTELLT` | `fb-export` | Art, Zeitraum, Hash, Signatur |
+| `EXPORT_ERSTELLT` | `fb-api` mit `fb-export` | Format, Monat, Fahrzeug oder Person, SHA-256 von PDF und CSV, Journal-Stand; nur für abgeschlossene Monate, jede Datei einmal (seit 0.11.0) |
 | `STAMMDATEN_GEAENDERT` | Verwaltung | Tabelle, alt, neu |
 | `ZUGANG_GEAENDERT` | Verwaltung | Benutzer, Rolle, Passkey hinzugefügt/entfernt |
 | `VERMERK` | Verwaltung | Bezug, Text; die einzige Art, die sich auf einen abgeschlossenen Monat beziehen darf |
