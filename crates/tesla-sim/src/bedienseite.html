@@ -31,7 +31,7 @@ button[aria-pressed=true] { border-color: var(--akzent); color: var(--akzent); }
 <main>
 <p class="hinweis">Simulation, keine Verbindung zu Tesla. Uhr: <span id="uhr">–</span></p>
 <div id="wagen"></div>
-<article>
+<article id="zeit">
 <fieldset><legend>Zeit vorstellen</legend>
 <button data-vor="60">1 Minute</button><button data-vor="600">10 Minuten</button><button data-vor="3600">1 Stunde</button>
 </fieldset>
@@ -133,6 +133,7 @@ function zeigen(f) {
 async function laden() {
   const j = await rufen("/sim/zustand");
   if (!j) return;
+  document.getElementById("zeit").hidden = j.nur_echtzeit;
   document.getElementById("uhr").textContent = new Date(j.jetzt).toLocaleString("de-AT", { timeZone: "Europe/Vienna" });
   j.fahrzeuge.forEach(zeigen);
 }

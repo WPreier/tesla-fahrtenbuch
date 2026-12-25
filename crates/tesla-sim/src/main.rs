@@ -17,6 +17,7 @@ const AUFRUF: &str = "Aufruf:
   tesla-sim zertifikate <Szenario> <Servername> <neues Verzeichnis>
   tesla-sim senden <Szenario> <Host:Port> <Servername> <Zertifikate> [Zeitfaktor]
   tesla-sim mock [Szenario [127.0.0.1:Port [Host:Port Servername Zertifikate]]]
+  tesla-sim mock <Szenario> <127.0.0.1:Port> <Socket von fb-ingest>
   tesla-sim api <Szenario> <127.0.0.1:Port> <Rücksprungadresse>
 
 <Szenario> = Kennung (z. B. T-FAHRT-01) oder JSON-Datei.
@@ -39,10 +40,12 @@ fn main() -> ExitCode {
         ["senden", s, adresse, name, dir, faktor] => {
             senden(s, adresse, name, Path::new(dir), faktor)
         }
-        ["mock"] => mock("HEDWIG", "127.0.0.1:8600", None),
-        ["mock", s] => mock(s, "127.0.0.1:8600", None),
-        ["mock", s, adresse] => mock(s, adresse, None),
-        ["mock", s, adresse, host, name, dir] => mock(s, adresse, Some((host, name, dir))),
+        ["mock"] => mock("HEDWIG", "127.0.0.1:8600", Weg::Keiner),
+        ["mock", s] => mock(s, "127.0.0.1:8600", Weg::Keiner),
+        ["mock", s, adresse] => mock(s, adresse, Weg::Keiner),
+        #[cfg(unix)]
+        ["mock", s, adresse, sockel] => mock(s, adresse, Weg::Direkt(sockel)),
+        ["mock", s, adresse, host, name, dir] => mock(s, adresse, Weg::Server(host, name, dir)),
         ["api", s, adresse, ruecksprung] => api(s, adresse, ruecksprung),
         _ => {
             eprintln!("{AUFRUF}");
@@ -137,13 +140,32 @@ fn ziel(adresse: &str, server: &str, dir: &Path) -> Result<Ziel, String> {
     })
 }
 
-fn mock(name: &str, adresse: &str, telemetrie: Option<(&str, &str, &str)>) -> Result<(), String> {
+/// Wohin der Mock-Dienst seine Telemetrie sendet.
+enum Weg<'a> {
+    Keiner,
+    /// Host und Port, Servername, Zertifikate.
+    Server(&'a str, &'a str, &'a str),
+    #[cfg(unix)]
+    Direkt(&'a str),
+}
+
+fn mock(name: &str, adresse: &str, telemetrie: Weg<'_>) -> Result<(), String> {
     let mut s = Szenario::laden(name)?;
     mock::ab_jetzt(&mut s);
     let server = oeffnen(adresse)?;
     let ruecksprung = "http://127.0.0.1:8080/anmeldung/tesla";
-    let api = Arc::new(FleetApi::neu(&s, ruecksprung));
-    if let Some((host, server, dir)) = telemetrie {
+    let mut api = FleetApi::neu(&s, ruecksprung);
+    if !matches!(telemetrie, Weg::Keiner) {
+        api = api.nur_echtzeit();
+    }
+    let api = Arc::new(api);
+    #[cfg(unix)]
+    if let Weg::Direkt(sockel) = telemetrie {
+        for f in &s.fahrzeuge {
+            mock::direkt_starten(api.clone(), f.vin.clone(), Takte::projekt()?, sockel.into());
+        }
+    }
+    if let Weg::Server(host, server, dir) = telemetrie {
         let dir = Path::new(dir);
         let ziel = ziel(host, server, dir)?;
         let tempo = Tempo {

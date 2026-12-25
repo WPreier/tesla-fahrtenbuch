@@ -25,7 +25,7 @@ fn marken(t: &str) -> Vec<String> {
 fn seiten_sind_aktuell() {
     let q = Quellen::laden(&wurzel()).unwrap();
     let seiten = q.bauen().unwrap();
-    assert_eq!(seiten.len(), SEITEN.len() * q.sprachen.len());
+    assert_eq!(seiten.len(), SEITEN.len() * q.sprachen.len() + q.app.len());
     for (p, inhalt) in seiten {
         let ist = std::fs::read_to_string(wurzel().join(&p)).unwrap_or_default();
         assert!(
@@ -129,7 +129,49 @@ fn uebersetzung_kann_kein_html_einschleusen() {
         .get_mut("en")
         .unwrap()
         .insert("start.beschreibung".into(), boese);
-    for (_, inhalt) in q.bauen().unwrap() {
+    for (p, inhalt) in q.bauen().unwrap() {
+        // Die Weboberfläche setzt ihre Texte erst im Browser ein, nie als HTML.
+        if p.starts_with("site/fahrtenbuch/app") {
+            assert!(!inhalt.contains("innerHTML"));
+            continue;
+        }
         assert!(!inhalt.contains("<script") && !inhalt.contains("\" onload"));
+    }
+}
+
+/// T-SPR-05: Weboberfläche mit gleichen Schlüsseln und Platzhaltern in allen
+/// Sprachen, und jeder feste Schlüssel im Programm hat einen Text.
+#[test]
+fn oberflaeche_ist_uebersetzt() {
+    use std::collections::BTreeMap;
+    let q = Quellen::laden(&wurzel()).unwrap();
+    let datei = |n: &str| &q.app.iter().find(|(x, _)| x == n).unwrap().1;
+    let texte = |c: &str| -> BTreeMap<String, String> {
+        serde_json::from_str(datei(&format!("texte/{c}.json"))).unwrap()
+    };
+    let werte = |t: &str| -> BTreeSet<String> {
+        t.split('{')
+            .skip(1)
+            .filter_map(|s| s.split_once('}').map(|(n, _)| n.to_string()))
+            .collect()
+    };
+    let (de, en) = (texte("de"), texte("en"));
+    assert!(de.keys().eq(en.keys()));
+    for (k, t) in &de {
+        assert_eq!(werte(t), werte(&en[k]), "{k}");
+    }
+    let js = datei("app.js");
+    for teil in js.split("(t(\"").chain(js.split(" t(\"").skip(1)).skip(1) {
+        let k = teil.split('"').next().unwrap();
+        assert!(de.contains_key(k), "app.js: {k} fehlt");
+    }
+    // Jede Ablehnung von fb-api hat einen verständlichen Text.
+    for quelle in ["dienst", "zugang", "lib"] {
+        let p = wurzel().join(format!("crates/fb-api/src/{quelle}.rs"));
+        let rs = std::fs::read_to_string(p).unwrap();
+        for teil in rs.split("Nein::neu(").skip(1) {
+            let k = teil.split('"').nth(1).unwrap();
+            assert!(de.contains_key(&format!("f.{k}")), "{quelle}: {k} fehlt");
+        }
     }
 }

@@ -17,10 +17,12 @@
 | `laden` | `ladevorgang`, `messpunkt` | Sicht bzw. Messwerte | Neuaufbau / nie | Messpunkte nach 2 Jahren |
 | `beleg` | `dokument`, `zuordnung` | PDF-Metadaten, SHA-256, WORM-Pfad | nie | mit Aufbewahrungsfrist |
 | `stamm` | `fahrzeug`, `fahrer`, `geozone`, `kunde`, `tarif`, `abo`, `mandant` | Stammdaten mit gültig von/bis | neue Fassung | nach Frist |
-| `zugang` | `benutzer`, `passkey`, `sitzung`, `geraet`, `rolle` | Anmeldung | ja | bei Austritt |
+| `zugang` | `person`, `passkey`, `sitzung`, `einladung` | Anmeldung, ohne Namen; Zeichen und PIN nur als Hash (seit 0.10.0) | ja | Passkeys und Sitzungen beim Sperren |
 | `fahrer` | `checkin` | wer hat wann welches Fahrzeug übernommen (Quelle: NFC, Fahrzeug-Seite, App, Verwaltung) | nie (nur über Journal) | 7 Jahre |
 | `protokoll` | `zugriff` | wer hat wann welche Fahrt, Position oder Lagebild gesehen | nie | nach 2 Jahren |
 | `export` | `lauf` | erzeugte Exporte mit Hash und Signatur | nie | nie |
+
+Die Sichten `fahrt` und `stamm` sind seit 0.10.0 keine Tabellen: `fb-sicht` berechnet sie im Speicher aus dem Journal, damit Namen, VIN und Orte nirgends unverschlüsselt liegen. Bei fünf Fahrzeugen sind das wenige tausend Fahrten im Jahr. **Folge:** Mit dem Jahresschlüssel verschwinden auch die Stammdaten dieses Jahres; vor dem Vernichten müssen die noch gültigen neu gebucht werden.
 
 ## Ereignisarten (Journal v1)
 
@@ -68,7 +70,7 @@ Das unabhängige Prüfprogramm ist `fb-verify`. Es prüft heute Kette, doppelte 
 
 Wie in ShopPlan Kap. 06 auf PostgreSQL getestet:
 
-- Rollen: `fb_ledger` (darf nur die Funktion `journal.buchen` aufrufen, kein direktes INSERT), `fb_ingest` (dieselbe Funktion, aber nur für Fahrt-, Lücken- und Ladeereignisse; dazu Schema `roh`), `fb_core` (lesen), `fb_verify` (lesen), `fb_migrate` (Eigentümer, ohne Login).
+- Rollen: `fb_ledger` (darf nur die Funktion `journal.buchen` aufrufen, kein direktes INSERT), `fb_ingest` (dieselbe Funktion, aber nur für Fahrt-, Lücken- und Ladeereignisse; dazu Schema `roh`), `fb_api` (dieselbe Funktion, aber nur für Eingaben von Personen; dazu Schemata `zugang` und `protokoll`), `fb_core` (lesen), `fb_verify` (lesen), `fb_migrate` (Eigentümer, ohne Login).
 - Trigger verhindern UPDATE, DELETE und TRUNCATE auch für Superuser.
 - Event-Trigger blockieren DDL und DROP im Schema `journal`, außer mit gesetztem Migrations-Schalter.
 - Bekannte Grenze: Ein Superuser kann das Schutz-Schema selbst entfernen. Das fällt über das nächste Siegel und das öffentliche Transparenz-Log auf.

@@ -102,5 +102,13 @@
   "ingest.zurueck": "ALARM: Buchung {id} zurückgestellt: {grund}",
   "ingest.kanal": "ALARM: Nachricht auf einem unbekannten Kanal abgelehnt; erwartet wird <Namensraum>_V_{muster}",
   "ingest.unterdrueckt": "{meldung} ({anzahl} gleichartige seit der letzten Meldung)",
-  "ingest.geloescht": "{anzahl} Monate mit Rohsignalen nach 90 Tagen gelöscht"
+  "ingest.geloescht": "{anzahl} Monate mit Rohsignalen nach 90 Tagen gelöscht",
+  "api.aufruf": "Aufruf: fb-api | fb-api einladen <Name> [fahrer] | fb-api --version",
+  "api.origin": "FB_API_ORIGIN: „{wert}“ ist keine Adresse wie https://tfb.ppc.at oder http://localhost:8040",
+  "api.lauschen": "FB_API_LISTEN: „{wert}“ ist keine lokale Adresse wie 127.0.0.1:8040",
+  "api.site": "FB_API_SITE gibt es nur zum Ausprobieren mit FB_API_ORIGIN=http://localhost:<Port>",
+  "api.bereit": "fb-api {version} bereit auf {adresse}, Oberfläche {oberflaeche}",
+  "api.eingeladen": "Einladung, 24 Stunden gültig, nur einmal verwendbar:\n{link}",
+  "api.abschluss": "Monat {monat} nach Ablauf der Frist abgeschlossen",
+  "api.takt": "Regelmäßiger Lauf fehlgeschlagen: {fehler}"
 }

@@ -245,12 +245,21 @@ pub struct FleetApi {
     uhr: TestUhr,
     /// Erlaubte Rücksprungadresse der Anmeldung.
     ruecksprung: String,
+    /// Die Uhr lässt sich nicht vorstellen: Wer Telemetrie empfängt, lehnt
+    /// Messwerte aus der Zukunft ab.
+    nur_echtzeit: bool,
     innen: Mutex<Innen>,
 }
 
 type Ergebnis = Result<Antwort, Antwort>;
 
 impl FleetApi {
+    /// Für den Mock-Dienst mit Telemetrie: kein Vorstellen der Uhr.
+    pub fn nur_echtzeit(mut self) -> Self {
+        self.nur_echtzeit = true;
+        self
+    }
+
     /// Die Uhr steht zu Beginn auf dem Start des Szenarios.
     pub fn neu(s: &Szenario, ruecksprung: &str) -> Self {
         Self {
@@ -267,6 +276,7 @@ impl FleetApi {
                 .collect(),
             uhr: TestUhr::neu(s.start),
             ruecksprung: ruecksprung.into(),
+            nur_echtzeit: false,
             innen: Mutex::default(),
         }
     }
@@ -345,6 +355,9 @@ impl FleetApi {
     fn steuern(&self, a: &Anfrage, teile: &[&str]) -> Ergebnis {
         match (a.methode.as_str(), teile) {
             ("GET", ["uhr"]) => {}
+            ("POST", ["uhr"]) if self.nur_echtzeit => {
+                return Err(fehler(409, "mit Telemetrie läuft die Uhr nur in Echtzeit"));
+            }
             ("POST", ["uhr"]) => {
                 let s = a.json()?["vor_sekunden"]
                     .as_i64()
@@ -832,7 +845,10 @@ impl FleetApi {
                 })
             })
             .collect();
-        json!({"jetzt": self.uhr.jetzt().to_string(), "fahrzeuge": wagen})
+        json!({
+            "jetzt": self.uhr.jetzt().to_string(), "nur_echtzeit": self.nur_echtzeit,
+            "fahrzeuge": wagen,
+        })
     }
 
     /// `{"vin": …, "schritt": {"tun": "fahren", …}}`: ab jetzt fahren, laden, parken.

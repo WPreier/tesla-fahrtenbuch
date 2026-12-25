@@ -5,7 +5,6 @@ Unveränderte Kopien einzelner Dateien aus PPCShop (Commit `c2865aa`) und ppc-se
 | Ordner | Ziel | Modulwoche |
 |---|---|---|
 | `ppc-db` (Rest: Siegel, Exporte) | `fb-ledger` | 6 |
-| `ppc-admin` | Passkeys und Stufen in `fb-api` | 5 |
 | `ppc-docgen` | PDF/A-Export in `fb-export` | 6 |
 | `seal-api` | `fb-siegeldienst` | 6 |
 

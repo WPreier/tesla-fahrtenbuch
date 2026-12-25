@@ -17,6 +17,14 @@ tesla-sim zertifikate HEDWIG tm.sim.test /tmp/zert
 tesla-sim mock HEDWIG 127.0.0.1:8600 127.0.0.1:4443 tm.sim.test /tmp/zert
 ```
 
+Kürzer geht es ohne Teslas Server direkt an den Socket von `fb-ingest` (nur Linux); so macht es [deploy/probe.sh](../../deploy/probe.sh):
+
+```sh
+tesla-sim mock HEDWIG 127.0.0.1:8600 /pfad/bus.sock
+```
+
+Mit Telemetrie läuft die Uhr nur in Echtzeit, „Zeit vorstellen“ fällt weg.
+
 Angaben zum Ändern stehen in [szenarien/hedwig.json](szenarien/hedwig.json). **Nicht abgelesen, sondern angenommen:** die VIN (erfunden), das Ladelimit 90 %, 75 kWh Batterie mit 180 Wh/km (daraus die Reichweite) und die Koordinaten; sie zeigen auf die Ortsmitte von Pilgersdorf, nicht auf das Haus. Ein Lauf rechnet höchstens vier Tage.
 
 ## Benutzen

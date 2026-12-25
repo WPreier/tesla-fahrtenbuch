@@ -11,7 +11,7 @@ host = "tfb.ppc.at"
 [[routes.hosts.paths]]
 prefix = "/"
 upstream = "http://127.0.0.1:8031"      # seda, Site tfb
-# ab Modulwoche 5 zusätzlich:
+# sobald fb-api läuft, zusätzlich:
 # [[routes.hosts.paths]]
 # prefix = "/api"
 # upstream = "http://127.0.0.1:8040"    # fb-api

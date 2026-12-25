@@ -1,0 +1,20 @@
+[package]
+name = "fb-sicht"
+description = "Sicht auf das Journal: Fahrzeuge, Personen und Fahrten mit Fahrer, Zweck und Änderungen (docs/05, docs/06)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+publish = false
+
+[dependencies]
+fb-ledger.workspace = true
+jiff.workspace = true
+postgres.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+uuid.workspace = true
+
+[lints]
+workspace = true

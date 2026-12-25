@@ -18,6 +18,7 @@ Wiederherstellung: Verlust aller Passkeys → Verwaltung schickt eine neue Einla
 ## Sitzungen
 
 - Cookie `__Host-fb`, `Secure`, `HttpOnly`, `SameSite=Strict`, 12 Stunden, gleitend höchstens 7 Tage auf vertrauten Geräten.
+- Umgesetzt in [fb-api](../crates/fb-api/README.md) (seit 0.10.0): Passkeys, Sitzungen, Rollen Fahrer und Verwaltung, Einladungen, PIN, Check-in in der Weboberfläche, Zugriffsprotokoll. Offen: TOTP, Fahrzeug-Browser, übrige Rollen.
 - CSRF-Schutz über Synchronizer-Token und Prüfung von `Origin`/`Sec-Fetch-Site`.
 - Erneute Bestätigung für Befehle der Stufe „zweite Bestätigung“, Korrekturen nach Export, Datenexport, Rollenänderung.
 - Sitzungsliste mit „überall abmelden“.
@@ -34,14 +35,14 @@ Wiederherstellung: Verlust aller Passkeys → Verwaltung schickt eine neue Einla
 | Prüfer (Betriebsprüfung) | zeitlich begrenzter Lesezugang zu Exporten eines Zeitraums | nichts schreiben |
 | Gast | nur Lichtspiel-Einladung ([18](18-lichtspiel.md)) | Teilnahme bestätigen |
 
-Rechte werden je Fahrzeug und Mandant vergeben. Privatfahrten sieht nur der Fahrer selbst; Verwaltung sieht davon nur Datum und km.
+Rechte werden je Fahrzeug und Mandant vergeben. Privatfahrten sieht nur der Fahrer selbst; Verwaltung sieht davon nur Zeit, km und Fahrer. Ändert sie so eine Fahrt auf betrieblich, werden die Angaben sichtbar; die Änderung steht mit Namen bei der Fahrt.
 
 ## Fahrer-Check-in
 
 Bei 5 Fahrzeugen, die jeder jederzeit fahren darf, weiß das Fahrzeug nicht, wer am Steuer sitzt; die Fleet API liefert dazu keine verlässliche Angabe. Festgelegt (O-27):
 
 - **Stammfahrer:** Jedes Fahrzeug ist einem Fahrer zugeordnet. Liegt keine andere Angabe vor, fährt jede Fahrt dieser Stammfahrer, und sie gilt als **privat**.
-- **Anmeldung für eine Fahrt:** Mit NFC und PIN meldet sich jeder Fahrer an jedem Fahrzeug für die nächste Fahrt an. Eine so angemeldete Fahrt gilt als **beruflich**. Nach dem Parken fällt das Fahrzeug wieder an den Stammfahrer zurück.
+- **Anmeldung für eine Fahrt:** Mit NFC und PIN meldet sich jeder Fahrer an jedem Fahrzeug für die nächste Fahrt an. Eine so angemeldete Fahrt gilt als **beruflich**. Nach dem Parken fällt das Fahrzeug wieder an den Stammfahrer zurück. Eine Anmeldung ohne Fahrt verfällt nach 12 Stunden oder wenn sich die Person an einem anderen Fahrzeug anmeldet; bis 60 Sekunden nach dem Losfahren gilt sie noch für diese Fahrt.
 - **Privatfahrten** werden genauso vollständig erfasst wie berufliche (Sachbezug ab 2027).
 
 | Weg | Ablauf | Aufwand für den Fahrer |
@@ -62,6 +63,7 @@ Bei 5 Fahrzeugen, die jeder jederzeit fahren darf, weiß das Fahrzeug nicht, wer
 
 - Wer ein Fahrzeug übernimmt, sieht nicht, wohin der Vorfahrer gefahren ist; die Fahrzeugseite mit dem ganzen Verlauf ist der Verwaltung vorbehalten, jeder Zugriff wird protokolliert.
 - Jede Zuordnung und jede Änderung ist ein eigenes Journal-Ereignis (`FAHRER_ZUGEORDNET`, `STAMMFAHRER_GESETZT`, `KORREKTUR`) mit Person und Zeit; das Original bleibt sichtbar. Was bis wann änderbar ist, regelt [06](06-fahrtenbuch-logik.md#korrekturen-und-monatsabschluss).
+- Ein neuer Stammfahrer gilt ab der nächsten Fahrt; schon erfasste Fahrten ändern sich nicht.
 - Hat ein Fahrer zur selben Zeit eine Fahrt mit einem anderen Fahrzeug, meldet `fb-verify` den Widerspruch, und die Fahrt geht an die Verwaltung.
 - Der NFC-Aufkleber enthält nur eine signierte Fahrzeugkennung, keine Zugangsdaten; ein kopierter Aufkleber nützt ohne PIN und angemeldetes Handy nichts.
 - Die PIN ist je Person, wird nur als Argon2id-Hash gespeichert und nach 5 Fehlversuchen für 15 Minuten gesperrt.

@@ -23,6 +23,7 @@
 | `fleet-telemetry` | Go (Tesla) | Empfang der Fahrzeugdaten mit mTLS | Telemetrie-TLS-Schlüssel | öffentlich, nur Fahrzeuge ([unten](#telemetrie-und-sedat)) |
 | `vehicle-command`-Proxy | Go (Tesla) | Befehle und Telemetrie-Konfiguration signieren | App-Schlüssel `prime256v1` | nur `fb-befehl` |
 | `fb-ingest` | Rust, **seit 0.8.0** | nimmt Nachrichten von `fleet-telemetry` an, speichert Rohsignale, bucht Fahrten (Zustandsmaschine `fb-fahrt`); Ladeereignisse folgen in MW 7 ([README](../crates/fb-ingest/README.md)) | Hauptschlüssel | Unix-Socket, nur `fleet-telemetry` |
+| `fb-sicht` | Rust, **seit 0.10.0** | Bibliothek: berechnet Fahrzeuge, Personen und Fahrten aus dem Journal, für `fb-api` und `fb-export` | – | – |
 | `fb-ledger` | Rust (aus `fb-journal` und `ppc-db`), **fertig seit 0.6.0** | einziger Schreibweg ins Journal, als Programm und als Bibliothek in `fb-ingest` | Hauptschlüssel | intern |
 | `fb-signer` | Rust (Kopie `ppc-signer`) | signiert Siegel und Exporte in erwarteter Form | Ed25519 + ML-DSA-65 | Unix-Socket |
 | `fb-ca` | Rust, offline | Root `ca.tfb.ppc.at`, signiert Serverzertifikate für `tm.tfb.ppc.at`, Sperrliste, Ausstellungsjournal ([25](25-eigene-ca.md)) | Hardware-Schlüssel | nie, eigener Rechner ohne Netz im Büro |
@@ -32,7 +33,7 @@
 | `fb-befehl` | Rust | Fahrzeugbefehle nach Rechtestufen | – | intern zum Proxy |
 | `fb-belege` | Rust | IMAP-Import, Upload, PDF-Prüfung, WORM-Ablage (`fb-worm`) | IMAP-Zugang | ausgehend IMAP |
 | `fb-geo` | Rust | Adressen aus eigenem OSM-Auszug, Geozonen | – | intern |
-| `fb-api` | Rust (Passkeys aus `uebernahme/ppc-admin`) | API, Sitzungen, Rollen, Fahrer-Check-in, Web Push | Sitzungsschlüssel | hinter sedat (`/api`) |
+| `fb-api` | Rust, **seit 0.10.0** ([README](../crates/fb-api/README.md)) | API, Sitzungen, Rollen, Fahrer-Check-in, Web Push | Sitzungsschlüssel | hinter sedat (`/api`) |
 | `fb-export` | Rust (Vorlage `uebernahme/ppc-docgen`) | PDF/A-3b, CSV, BMD, Fahrtenschreiber-Export, Prüfprogramm | – | intern |
 | `fb-integration` | Rust | Clockify, Kalender, M-Con | API-Schlüssel Dritter | ausgehend |
 | `fb-probe` | Rust | Überwachung beider Standorte | – | intern und extern |
@@ -99,9 +100,9 @@ Umschalten per DNS (kurze TTL) und Hochstufen der Replica; die Fahrzeuge puffern
 |---|---|
 | Dienste | Rust 2024, `tokio`, `axum`, `sqlx` bzw. `postgres`, `prost`, `rustls` mit `aws-lc-rs` |
 | Kopierte Crates | `fb-journal`, `fb-siegel`, `fb-signer`, `fb-zeitstempel`, `fb-worm`, `fb-verify`, `fb-uhr`, `fb-netz`, `fb-log` |
-| Passkeys | eigener WebAuthn-Teil aus `uebernahme/ppc-admin` (keine fremde Bibliothek nötig) |
+| Passkeys | eigener WebAuthn-Teil in `fb-api` (keine fremde Bibliothek nötig) |
 | PDF | Typst, PDF/A-3b, nach `uebernahme/ppc-docgen` |
-| Client | HTML, CSS, TypeScript ohne Framework-Zwang, gebaut zu statischen Dateien für seda; Karte mit MapLibre GL JS und PMTiles |
+| Client | HTML, CSS und JavaScript-Module ohne Framework und Bauwerkzeug, als Dateien für seda; Karte mit MapLibre GL JS und PMTiles |
 | Apps später | SwiftUI und Jetpack Compose mit Rust-Kern über UniFFI |
 | Kein | Python, PHP, Grafana, Analyse-SDKs, fremde Kartenkacheln, Abhängigkeiten zu anderen eigenen Repositories |
 

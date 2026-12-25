@@ -18,11 +18,13 @@ members = [
     "crates/fb-ledger",
     "crates/fb-fahrt",
     "crates/fb-ingest",
+    "crates/fb-sicht",
+    "crates/fb-api",
     "crates/tesla-sim",
 ]
 
 [workspace.package]
-version = "0.9.0"
+version = "0.10.0"
 edition = "2024"
 license = "Apache-2.0"
 repository = "https://github.com/WPreier/tesla-fahrtenbuch"
@@ -54,6 +56,7 @@ postgres = { version = "0.19", features = ["with-uuid-1"] }
 chacha20poly1305 = "0.11"
 getrandom = "0.4"
 zeroize = "1"
+argon2 = { version = "0.5", default-features = false, features = ["alloc", "password-hash"] }
 prost = "0.14"
 flatbuffers = "26"
 tungstenite = { version = "0.30", default-features = false, features = ["handshake"] }
@@ -68,6 +71,8 @@ fb-zeitstempel = { path = "crates/fb-zeitstempel" }
 fb-worm = { path = "crates/fb-worm" }
 fb-log = { path = "crates/fb-log" }
 fb-texte = { path = "crates/fb-texte" }
+fb-sicht = { path = "crates/fb-sicht" }
+fb-api = { path = "crates/fb-api" }
 fb-fahrt = { path = "crates/fb-fahrt" }
 tesla-sim = { path = "crates/tesla-sim" }
 proptest = { version = "1", default-features = false, features = ["std"] }
