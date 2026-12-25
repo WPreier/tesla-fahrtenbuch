@@ -22,6 +22,13 @@ Die **CSV** ist zusätzlich im PDF eingebettet: UTF-8, Strichpunkt, Dezimalkomma
 
 Vor dem Monatsabschluss steht „vorläufig“ im Dokument und im Dateinamen. Danach entsteht aus demselben Journal immer dieselbe Datei, Byte für Byte; ihr SHA-256 wird als `EXPORT_ERSTELLT` gebucht. Wird später eine Person oder ein Fahrzeug umbenannt, entsteht eine neue Datei mit eigenem Eintrag.
 
+## Kosten
+
+Seit 0.15.0 (Modul `kosten`), nach denselben Regeln und mit denselben Dateiarten, auf der Seite „Kosten“:
+
+- **Ladekosten** aller Fahrzeuge, Format `ladekosten/1`, für die Verwaltung ([Kapitel 07](../../docs/07-laden-belege-abos.md#kosten-je-kilometer))
+- **Kilometergeld** einer Person für Dienstfahrten mit dem eigenen Auto, Format `kilometergeld/1`, mit Platz für zwei Unterschriften ([Kapitel 12](../../docs/12-finanzamt-steuer.md#kilometergeld))
+
 ## Noch offen
 
 Signatur, QR-Code, Prüfung mit `fb-verify`, Ablage im WORM-Speicher, Jahresübersicht, BMD-Übergabe.

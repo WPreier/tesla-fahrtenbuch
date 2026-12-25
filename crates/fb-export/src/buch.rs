@@ -129,7 +129,7 @@ fn koordinaten(o: Ort) -> String {
     format!("{}, {}", grad(o.lat_e6), grad(o.lon_e6))
 }
 
-fn ort(name: &str, s: &Stand) -> String {
+pub(crate) fn ort(name: &str, s: &Stand) -> String {
     if name.is_empty() {
         s.ort.map(koordinaten).unwrap_or_default()
     } else {
@@ -305,19 +305,7 @@ impl Buch {
 
     /// Etwa `fahrtenbuch-2026-12-hedwig` oder mit `-vorlaeufig` am Ende.
     pub fn dateiname(&self) -> String {
-        let mut n = String::new();
-        for c in self.kurzname.to_lowercase().chars() {
-            match c {
-                'ä' => n.push_str("ae"),
-                'ö' => n.push_str("oe"),
-                'ü' => n.push_str("ue"),
-                'ß' => n.push_str("ss"),
-                c if c.is_ascii_alphanumeric() => n.push(c),
-                _ if !n.is_empty() && !n.ends_with('-') => n.push('-'),
-                _ => {}
-            }
-        }
-        let n = n.trim_end_matches('-');
+        let n = kurz(&self.kurzname);
         let trenner = if n.is_empty() { "" } else { "-" };
         let ende = if self.abgeschlossen.is_some() {
             ""
@@ -326,6 +314,23 @@ impl Buch {
         };
         format!("fahrtenbuch-{}{trenner}{n}{ende}", self.monat)
     }
+}
+
+/// Name als Teil eines Dateinamens.
+pub(crate) fn kurz(name: &str) -> String {
+    let mut n = String::new();
+    for c in name.to_lowercase().chars() {
+        match c {
+            'ä' => n.push_str("ae"),
+            'ö' => n.push_str("oe"),
+            'ü' => n.push_str("ue"),
+            'ß' => n.push_str("ss"),
+            c if c.is_ascii_alphanumeric() => n.push(c),
+            _ if !n.is_empty() && !n.ends_with('-') => n.push('-'),
+            _ => {}
+        }
+    }
+    n.trim_end_matches('-').into()
 }
 
 fn feldname(f: &str) -> &str {

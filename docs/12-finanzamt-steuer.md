@@ -26,6 +26,19 @@ Stand der Werte: 18.12.2026.
 | Privatauto für Dienstfahrten | Kilometergeld | 0,50 €/km, max. 30.000 km im Jahr |
 | Dienstreisen | Reisekosten, Taggeld | Sätze mit KMB abstimmen (Kandidat für [19](19-weitere-ideen.md)) |
 
+## Kilometergeld
+
+**Umgesetzt seit 0.15.0** (`fb-sicht`, Modul `kilometergeld`; Dokument `kilometergeld/1`). Kilometergeld ersetzt die Kosten, die jemand mit dem **eigenen** Auto auf Dienstfahrten trägt. Für die Fahrzeuge im Betriebsvermögen gibt es daher keines, auch nicht für den Inhaber.
+
+- Die Verwaltung trägt beim Fahrzeug ein, wem es privat gehört. Ohne Eintrag gehört es dem Unternehmen.
+- Gezählt werden betriebliche Fahrten dieser Person mit diesem Auto, sobald alle Angaben da sind. Arbeitsweg, Privatfahrten und ausgenommene Fahrten zählen nicht.
+- Satz: 0,50 € je km (Pkw, seit 1.1.2025), steuerfrei bis 30.000 km im Kalenderjahr. Kilometer darüber sind ausgewiesen, aber nicht gerechnet. Gerundet wird einmal, auf die Summe des Monats.
+- In abgeschlossenen Monaten gilt der Halter vom Zeitpunkt des Abschlusses.
+- Nicht enthalten: Zuschlag für mitfahrende Personen (0,15 € je km), Motorrad und Fahrrad.
+- Der Satz steht im Programm (`SAETZE`) und ist bei einer Änderung anzupassen.
+
+Sätze geprüft am 25.12.2026: [WKO](https://www.wko.at/lohnverrechnung/fahrtkostenverguetung-kilometergeld) (Stand 1.1.2026), [ÖAMTC](https://www.oeamtc.at/thema/steuern-abgaben/kilometergeld-18183242). Eine Änderung für 2027 war dort nicht angeführt. Ob und wie viel ausbezahlt wird, legt das Unternehmen fest; mit KMB abstimmen.
+
 ## Inhalt je Fahrt
 
 Pflicht: Datum, Ausgangs- und Zielpunkt, Zweck (nicht bei Privatfahrten), Kilometerstand Beginn und Ende, gefahrene Kilometer. Zusätzlich vorgesehen: Uhrzeit, Kunde bzw. Gesprächspartner, Fahrer, Begründung bei Umwegen, Kennzeichen für Korrektur und verspätete Ergänzung.

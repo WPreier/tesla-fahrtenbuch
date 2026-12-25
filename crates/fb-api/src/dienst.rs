@@ -5,11 +5,12 @@ mod tesla;
 use std::collections::BTreeMap;
 use std::sync::{Mutex, MutexGuard};
 
-use fb_export::{Auswahl, Buch};
+use fb_export::{Auswahl, Buch, kosten};
 use fb_ledger::journal::{self, Antrag};
 use fb_ledger::schluessel::Hauptschluessel;
 use fb_ledger::verbindung;
 use fb_sicht::laden::nachlesen;
+use fb_sicht::ladung::{Ladeort, Ladung};
 use fb_sicht::vorschlag::{Regel, Vorschlag};
 use fb_sicht::{Art, Fahrt, Kategorie, Quelle, Sicht, zeit};
 use jiff::{SignedDuration, Timestamp};
@@ -45,6 +46,20 @@ impl Anfrage {
             .split('&')
             .find_map(|t| t.split_once('=').filter(|(n, _)| *n == name))
             .map(|(_, w)| w)
+    }
+
+    fn monat(&self) -> Result<&str, Nein> {
+        self.wert("monat")
+            .filter(|m| zeit::monat_gueltig(m))
+            .ok_or(Nein::neu(400, "form"))
+    }
+
+    fn als_csv(&self) -> Result<bool, Nein> {
+        match self.wert("format") {
+            Some("csv") => Ok(true),
+            None | Some("pdf") => Ok(false),
+            _ => Err(Nein::neu(400, "form")),
+        }
     }
 
     fn lesen<T: serde::de::DeserializeOwned>(&self) -> Result<T, Nein> {
@@ -206,6 +221,7 @@ impl Dienst {
                 .fahrten
                 .values()
                 .map(|f| f.monat.clone())
+                .chain(l.sicht.ladungen.values().map(|x| x.monat.clone()))
                 .filter(|m| {
                     !l.sicht.abgeschlossen.contains_key(m) && zeit::abschluss_faellig(m, jetzt)
                 })
@@ -450,6 +466,14 @@ impl Lauf<'_> {
             (false, ["fahrten"]) => self.fahrten(ich, a),
             (false, ["fahrtenbuch"]) => self.fahrtenbuch(ich, a),
             (true, ["fahrten"]) => self.fahrt_hinzufuegen(ich, a),
+            (false, ["kosten"]) => self.kosten(ich, a),
+            (false, ["ladekosten"]) => {
+                verwaltung()?;
+                self.ladekosten(a)
+            }
+            (false, ["kilometergeld"]) => self.kilometergeld(ich, a),
+            (true, ["ladungen"]) => self.ladung_hinzufuegen(ich, a),
+            (true, ["ladungen", id, "storno"]) => self.ladung_stornieren(ich, id, a),
             (true, ["vorschlaege"]) => self.vorschlaege_uebernehmen(ich, a),
             (true, ["fahrten", id]) => {
                 let f = self.fahrt(ich, id)?;
@@ -752,6 +776,7 @@ impl Lauf<'_> {
                     v["faehrt"] = json!(faehrt);
                     v["angemeldet"] = json!(self.name(angemeldet.map(|a| a.person)));
                     v["stammfahrer"] = json!(stamm);
+                    v["privat_von"] = json!(f.privat_von);
                 }
                 v
             })
@@ -781,6 +806,9 @@ impl Lauf<'_> {
             kennzeichen: String,
             #[serde(default)]
             modell: String,
+            /// Person, der es privat gehört; leer ist das Unternehmen. Fehlt die
+            /// Angabe, bleibt es, wie es ist.
+            privat_von: Option<String>,
         }
         let e: E = a.lesen()?;
         let vin = e.vin.trim().to_ascii_uppercase();
@@ -791,15 +819,23 @@ impl Lauf<'_> {
         if !gut {
             return Err(Nein::neu(400, "vin"));
         }
+        let bisher = self.sicht.fahrzeuge.get(&vin).and_then(|f| f.privat_von);
+        let privat_von: Option<Uuid> = match e.privat_von.as_deref() {
+            None => bisher,
+            Some("") => None,
+            Some(p) => Some(p.parse().map_err(|_| Nein::neu(400, "person"))?),
+        };
+        if let Some(p) = privat_von.filter(|_| privat_von != bisher) {
+            self.aktive_person(p)?;
+        }
         let neu = json!({
             "name": pflichttext(&e.name, 40)?, "kennzeichen": text(&e.kennzeichen, 20)?,
-            "modell": text(&e.modell, 60)?,
+            "modell": text(&e.modell, 60)?, "privat_von": privat_von,
         });
-        let alt = self
-            .sicht
-            .fahrzeuge
-            .get(&vin)
-            .map(|f| json!({"name": f.name, "kennzeichen": f.kennzeichen, "modell": f.modell}));
+        let alt = self.sicht.fahrzeuge.get(&vin).map(|f| {
+            json!({"name": f.name, "kennzeichen": f.kennzeichen, "modell": f.modell,
+                             "privat_von": f.privat_von})
+        });
         if alt.as_ref() != Some(&neu) {
             let i = json!({"tabelle": "fahrzeug", "schluessel": vin, "alt": alt, "neu": neu,
                            "durch": durch(Some(ich.id))});
@@ -908,10 +944,7 @@ impl Lauf<'_> {
     }
 
     fn fahrten(&mut self, ich: Person, a: &Anfrage) -> Result<Antwort, Nein> {
-        let monat = a.wert("monat").unwrap_or_default();
-        if !zeit::monat_gueltig(monat) {
-            return Err(Nein::neu(400, "form"));
-        }
+        let monat = a.monat()?;
         let fahrzeug = a.wert("fahrzeug").map(|f| self.vin(f)).transpose()?;
         let person: Option<Uuid> = a
             .wert("person")
@@ -978,10 +1011,7 @@ impl Lauf<'_> {
     /// Monats-Fahrtenbuch als PDF oder CSV: für ein Fahrzeug, eine Person oder
     /// ohne Auswahl für die eigenen Fahrten.
     fn fahrtenbuch(&mut self, ich: Person, a: &Anfrage) -> Result<Antwort, Nein> {
-        let monat = a.wert("monat").unwrap_or_default();
-        if !zeit::monat_gueltig(monat) {
-            return Err(Nein::neu(400, "form"));
-        }
+        let monat = a.monat()?;
         let wahl = match (a.wert("fahrzeug"), a.wert("person")) {
             (Some(f), None) => Auswahl::Fahrzeug(self.vin(f)?),
             (None, Some(p)) => Auswahl::Person(p.parse().map_err(|_| FEHLT)?),
@@ -991,11 +1021,7 @@ impl Lauf<'_> {
         if wahl != Auswahl::Person(ich.id) && ich.rolle != Rolle::Verwaltung {
             return Err(VERBOTEN);
         }
-        let als_csv = match a.wert("format") {
-            Some("csv") => true,
-            None | Some("pdf") => false,
-            _ => return Err(Nein::neu(400, "form")),
-        };
+        let als_csv = a.als_csv()?;
         let buch = Buch::neu(self.sicht, monat, &wahl, self.jetzt).ok_or(FEHLT)?;
         let e = fb_export::erzeugen(&buch).map_err(Nein::intern)?;
 
@@ -1010,35 +1036,209 @@ impl Lauf<'_> {
                 .collect(),
         };
         self.zugriff_vermerken(ich, gesehen, "fahrtenbuch", monat)?;
-        // Nur Endgültiges kommt ins Journal, und jede Datei nur einmal.
+        let (was, wert) = match &wahl {
+            Auswahl::Fahrzeug(v) => ("vin", v.clone()),
+            Auswahl::Person(p) => ("person", p.to_string()),
+        };
+        self.export(fb_export::FORMAT, monat, Some((was, wert)), e, als_csv)
+    }
+
+    /// Gibt eine der beiden Dateien aus. Nur Endgültiges kommt ins Journal, und
+    /// jede Datei nur einmal.
+    fn export(
+        &mut self,
+        art: &str,
+        monat: &str,
+        wovon: Option<(&str, String)>,
+        e: fb_export::Export,
+        als_csv: bool,
+    ) -> Result<Antwort, Nein> {
         let pdf_sha256 = fb_export::sha256(&e.pdf);
-        if buch.abgeschlossen.is_some() && !self.sicht.exporte.contains(&pdf_sha256) {
-            let (was, wert) = match &wahl {
-                Auswahl::Fahrzeug(v) => ("vin", v.clone()),
-                Auswahl::Person(p) => ("person", p.to_string()),
-            };
-            let i = json!({"art": fb_export::FORMAT, "monat": monat, was: wert,
-                           "pdf_sha256": pdf_sha256, "csv_sha256": fb_export::sha256(&e.csv),
-                           "stand": buch.stand_seq});
+        if let Some(schluss) = self.sicht.abgeschlossen.get(monat)
+            && !self.sicht.exporte.contains(&pdf_sha256)
+        {
+            let mut i = json!({"art": art, "monat": monat, "pdf_sha256": pdf_sha256,
+                               "csv_sha256": fb_export::sha256(&e.csv), "stand": schluss.seq});
+            if let Some((was, wert)) = wovon {
+                i[was] = json!(wert);
+            }
             buchen(self.db, self.a, self.jetzt, "EXPORT_ERSTELLT", None, i)?;
         }
-        let datei = if als_csv {
-            Datei {
-                name: format!("{}.csv", e.name),
-                typ: "text/csv; charset=utf-8",
-                inhalt: e.csv,
-            }
+        let (endung, typ, inhalt) = if als_csv {
+            ("csv", "text/csv; charset=utf-8", e.csv)
         } else {
-            Datei {
-                name: format!("{}.pdf", e.name),
-                typ: "application/pdf",
-                inhalt: e.pdf,
-            }
+            ("pdf", "application/pdf", e.pdf)
         };
         Ok(Antwort {
-            datei: Some(datei),
+            datei: Some(Datei {
+                name: format!("{}.{endung}", e.name),
+                typ,
+                inhalt,
+            }),
             ..json!({}).into()
         })
+    }
+
+    // ---- Kosten ----
+
+    /// Was ein Monat gekostet hat: der Verwaltung alles, sonst nur das Eigene.
+    fn kosten(&mut self, ich: Person, a: &Anfrage) -> Result<Antwort, Nein> {
+        let monat = a.monat()?;
+        let verwaltung = ich.rolle == Rolle::Verwaltung;
+        let fahrzeuge: Vec<Value> = self
+            .sicht
+            .ladekosten(monat)
+            .iter()
+            .filter_map(|k| {
+                let sichtbar = |l: &&Ladung| verwaltung || l.person == Some(ich.id);
+                let ladungen: Vec<Value> = k
+                    .ladungen
+                    .iter()
+                    .filter(sichtbar)
+                    .map(|l| self.ladung_zeigen(ich, l))
+                    .collect();
+                let mut v = json!({"fahrzeug": self.fahrzeug_kurz(&k.vin), "ladungen": ladungen});
+                if verwaltung {
+                    v["summe"] = json!({
+                        "wh": k.wh, "cent": k.eur_cent, "andere": k.andere, "gefahren_m": k.gefahren_m,
+                        "cent_je_100_km": k.cent_je_100_km(), "privat_cent": k.privat_cent(),
+                    });
+                }
+                (verwaltung || !ladungen.is_empty()).then_some(v)
+            })
+            .collect();
+        let personen: Vec<Uuid> = if verwaltung {
+            self.sicht.personen.keys().copied().collect()
+        } else {
+            vec![ich.id]
+        };
+        let geld: Vec<Value> = personen
+            .into_iter()
+            .filter_map(|p| self.sicht.kilometergeld(monat, p))
+            .map(|g| {
+                json!({"person": g.person, "name": self.name(Some(g.person)),
+                       "fahrten": g.fahrten.len(), "offen": g.offen, "strecke_m": g.strecke_m,
+                       "frei_m": g.frei_m, "satz_cent": g.satz_cent, "cent": g.cent})
+            })
+            .collect();
+        Ok(json!({
+            "monat": monat, "fahrzeuge": fahrzeuge, "kilometergeld": geld,
+            "abgeschlossen": self.sicht.abgeschlossen.get(monat).map(|x| x.zeit.to_string()),
+        })
+        .into())
+    }
+
+    fn ladung_zeigen(&self, ich: Person, l: &Ladung) -> Value {
+        json!({
+            "id": l.id, "beginn": l.beginn.to_string(), "art": l.art, "ort": l.ort, "wh": l.wh,
+            "cent": l.cent, "waehrung": l.waehrung, "bezahlt": l.bezahlt,
+            "person": self.name(l.person), "storniert": l.storniert,
+            "aenderbar": l.storniert.is_none() && l.person.is_some()
+                && (l.person == Some(ich.id) || ich.rolle == Rolle::Verwaltung)
+                && !self.sicht.abgeschlossen.contains_key(&l.monat),
+        })
+    }
+
+    fn ladekosten(&mut self, a: &Anfrage) -> Result<Antwort, Nein> {
+        let (monat, als_csv) = (a.monat()?, a.als_csv()?);
+        let e = kosten::ladekosten(self.sicht, monat, self.jetzt).map_err(Nein::intern)?;
+        self.export(kosten::FORMAT_LADEN, monat, None, e, als_csv)
+    }
+
+    fn kilometergeld(&mut self, ich: Person, a: &Anfrage) -> Result<Antwort, Nein> {
+        let (monat, als_csv) = (a.monat()?, a.als_csv()?);
+        let person = match a.wert("person") {
+            Some(p) => p.parse().map_err(|_| FEHLT)?,
+            None => ich.id,
+        };
+        if person != ich.id && ich.rolle != Rolle::Verwaltung {
+            return Err(VERBOTEN);
+        }
+        let e = kosten::kilometergeld(self.sicht, monat, person, self.jetzt)
+            .ok_or(FEHLT)?
+            .map_err(Nein::intern)?;
+        self.zugriff_vermerken(ich, vec![person], "kilometergeld", monat)?;
+        self.export(
+            kosten::FORMAT_KILOMETERGELD,
+            monat,
+            Some(("person", person.to_string())),
+            e,
+            als_csv,
+        )
+    }
+
+    fn ladung_hinzufuegen(&mut self, ich: Person, a: &Anfrage) -> Result<Antwort, Nein> {
+        #[derive(Deserialize)]
+        struct E {
+            /// Vom Browser vergeben, damit ein zweiter Versuch nichts verdoppelt.
+            id: Uuid,
+            fahrzeug: String,
+            beginn: String,
+            art: String,
+            #[serde(default)]
+            ort: String,
+            wh: i64,
+            cent: i64,
+        }
+        let e: E = a.lesen()?;
+        let vin = self.vin(&e.fahrzeug)?;
+        let beginn: Timestamp = e.beginn.parse().map_err(|_| Nein::neu(400, "form"))?;
+        let gut = Ladeort::aus_wort(&e.art).is_some()
+            && beginn <= self.jetzt
+            && (1..=1_000_000).contains(&e.wh)
+            && (0..=100_000).contains(&e.cent);
+        if !gut {
+            return Err(Nein::neu(400, "ladung"));
+        }
+        let monat = zeit::monat(beginn);
+        if self.sicht.abgeschlossen.contains_key(&monat) {
+            return Err(Nein::neu(409, "monat_abgeschlossen"));
+        }
+        let i = json!({"vin": vin, "beginn": beginn.to_string(), "art": e.art,
+                       "ort": text(&e.ort, 200)?, "wh": e.wh, "cent": e.cent, "waehrung": "EUR",
+                       "durch": durch(Some(ich.id))});
+        let antrag = Antrag {
+            event_id: e.id,
+            monat,
+            ..antrag(self.a, self.jetzt, "LADUNG_HINZUGEFUEGT", None, i)
+        };
+        journal::buchen(self.db, &self.a.haupt, &antrag)?;
+        Ok(json!({}).into())
+    }
+
+    /// Nimmt eine eingetragene Ladung zurück; sie bleibt sichtbar. Was Tesla
+    /// abgerechnet hat, lässt sich nicht zurücknehmen.
+    fn ladung_stornieren(&mut self, ich: Person, id: &str, a: &Anfrage) -> Result<Antwort, Nein> {
+        #[derive(Deserialize)]
+        struct E {
+            grund: String,
+        }
+        let id: Uuid = id.parse().map_err(|_| FEHLT)?;
+        let l = self
+            .sicht
+            .ladungen
+            .get(&id)
+            .filter(|l| l.person.is_some())
+            .filter(|l| ich.rolle == Rolle::Verwaltung || l.person == Some(ich.id))
+            .ok_or(FEHLT)?;
+        if self.sicht.abgeschlossen.contains_key(&l.monat) {
+            return Err(Nein::neu(409, "monat_abgeschlossen"));
+        }
+        if l.storniert.is_some() {
+            return Err(Nein::neu(409, "schon_geschehen"));
+        }
+        let monat = l.monat.clone();
+        let grund = pflichttext(&a.lesen::<E>()?.grund, 200)?;
+        let i = json!({"grund": grund, "durch": durch(Some(ich.id))});
+        buchen(
+            self.db,
+            self.a,
+            self.jetzt,
+            "LADUNG_STORNIERT",
+            Some((id, &monat)),
+            i,
+        )?;
+        Ok(json!({}).into())
     }
 
     fn zeigen(&self, ich: Person, f: &Fahrt) -> Value {

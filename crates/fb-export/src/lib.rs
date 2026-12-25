@@ -3,6 +3,7 @@
 //!
 //! * [`buch`]: wählt aus der Sicht aus und rechnet die Summen.
 //! * [`csv`]: dieselben Zeilen für Tabellenprogramme.
+//! * [`kosten`]: Ladekosten und Kilometergeld eines Monats.
 //! * [`pdf`]: dieselben Zeilen als Dokument, gesetzt mit [`satz`].
 //!
 //! Gleicher Journal-Stand ergibt bytegleiche Dateien. Ein abgeschlossener
@@ -11,6 +12,7 @@
 
 pub mod buch;
 pub mod csv;
+pub mod kosten;
 pub mod pdf;
 pub mod satz;
 

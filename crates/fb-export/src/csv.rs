@@ -2,6 +2,7 @@
 //! Dezimalkomma. Die Kilometer stehen auf den Meter genau.
 
 use fb_sicht::zeit::wien;
+use jiff::Timestamp;
 
 use crate::buch::{Buch, kategorie, km};
 
@@ -40,18 +41,36 @@ fn feld(w: &str) -> String {
     }
 }
 
-pub fn schreiben(b: &Buch) -> Vec<u8> {
-    let mut aus = String::from("\u{feff}");
-    let mut zeile = |l: &[String]| {
+/// Eine Tabelle im Entstehen.
+pub(crate) struct Tabelle(String);
+
+impl Tabelle {
+    pub(crate) fn neu(kopf: &[&str]) -> Self {
+        let mut t = Self(String::from("\u{feff}"));
+        t.zeile(&kopf.iter().map(ToString::to_string).collect::<Vec<_>>());
+        t
+    }
+
+    pub(crate) fn zeile(&mut self, l: &[String]) {
         let l: Vec<String> = l.iter().map(|w| feld(w)).collect();
-        aus.push_str(&l.join(";"));
-        aus.push_str("\r\n");
-    };
-    zeile(&KOPF.map(String::from));
-    let zeit = |t| wien(t).strftime("%Y-%m-%d %H:%M:%S").to_string();
+        self.0.push_str(&l.join(";"));
+        self.0.push_str("\r\n");
+    }
+
+    pub(crate) fn fertig(self) -> Vec<u8> {
+        self.0.into_bytes()
+    }
+}
+
+pub(crate) fn zeit(t: Timestamp) -> String {
+    wien(t).strftime("%Y-%m-%d %H:%M:%S").to_string()
+}
+
+pub fn schreiben(b: &Buch) -> Vec<u8> {
+    let mut aus = Tabelle::neu(&KOPF);
     let genau = |m: Option<i64>| m.map(|m| km(m, 3)).unwrap_or_default();
     for z in &b.zeilen {
-        zeile(&[
+        aus.zeile(&[
             z.nr.to_string(),
             zeit(z.beginn),
             zeit(z.ende),
@@ -72,7 +91,7 @@ pub fn schreiben(b: &Buch) -> Vec<u8> {
             crate::FORMAT.into(),
         ]);
     }
-    aus.into_bytes()
+    aus.fertig()
 }
 
 #[cfg(test)]

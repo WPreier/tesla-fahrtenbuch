@@ -4,7 +4,9 @@
 //! Ereignis wird genau einmal in Reihenfolge angewendet, das Ergebnis hängt
 //! nur vom Journal ab. Regeln für Fahrer und Kategorie: docs/06, docs/09.
 
+pub mod kilometergeld;
 pub mod laden;
+pub mod ladung;
 pub mod luecke;
 pub mod vorschlag;
 pub mod zeit;
@@ -15,6 +17,8 @@ use jiff::{SignedDuration, Timestamp};
 use serde::Serialize;
 use serde_json::{Map, Value};
 use uuid::Uuid;
+
+use ladung::Ladung;
 
 /// So lange wartet eine Anmeldung auf die Fahrt. Danach zählt wieder der
 /// Stammfahrer, damit eine vergessene Anmeldung keine fremde Fahrt trifft.
@@ -206,6 +210,8 @@ pub struct Fahrzeug {
     pub name: String,
     pub kennzeichen: String,
     pub modell: String,
+    /// Wem es privat gehört; `None` ist das Unternehmen.
+    pub privat_von: Option<Uuid>,
 }
 
 /// Wer für die nächste Fahrt angemeldet ist.
@@ -239,7 +245,10 @@ pub struct Sicht {
     pub exporte: BTreeSet<String>,
     /// Ereignisse, die nicht zu lesen waren (falsche Form).
     pub unlesbar: BTreeSet<u64>,
+    pub ladungen: BTreeMap<Uuid, Ladung>,
     stammfahrer: BTreeMap<String, Vec<(Timestamp, Option<Uuid>)>>,
+    /// Privater Halter je Fahrzeug, mit dem Ereignis, seit dem er gilt.
+    halter: BTreeMap<String, Vec<(u64, Option<Uuid>)>>,
     anmeldungen: BTreeMap<String, Anmeldung>,
 }
 
@@ -421,6 +430,11 @@ impl Sicht {
                 let (schluessel, neu) = (v["schluessel"].as_str()?, &v["neu"]);
                 match v["tabelle"].as_str()? {
                     "fahrzeug" => {
+                        let privat_von = kennung(&neu["privat_von"]);
+                        self.halter
+                            .entry(schluessel.into())
+                            .or_default()
+                            .push((k.seq, privat_von));
                         self.fahrzeuge.insert(
                             schluessel.into(),
                             Fahrzeug {
@@ -428,6 +442,7 @@ impl Sicht {
                                 name: wort(&neu["name"]),
                                 kennzeichen: wort(&neu["kennzeichen"]),
                                 modell: wort(&neu["modell"]),
+                                privat_von,
                             },
                         );
                     }
@@ -449,6 +464,16 @@ impl Sicht {
                         hash: k.hash.clone(),
                     },
                 );
+            }
+            "SUPERCHARGER_SITZUNG" => {
+                self.ladungen.insert(k.id, Ladung::supercharger(k, v)?);
+            }
+            "LADUNG_HINZUGEFUEGT" => {
+                self.ladungen.insert(k.id, Ladung::hinzugefuegt(k, v)?);
+            }
+            "LADUNG_STORNIERT" => {
+                let l = self.ladungen.get_mut(&k.bezug?)?;
+                l.storniert = Some(wort(&v["grund"]));
             }
             "EXPORT_ERSTELLT" => {
                 self.exporte.insert(v["pdf_sha256"].as_str()?.into());
@@ -675,5 +700,90 @@ mod tests {
         };
         s.anwenden(&k, &json!({}));
         assert_eq!((s.seq, s.unlesbar.len()), (1, 1));
+    }
+
+    fn auto(s: &mut Bau, privat_von: Option<Uuid>) {
+        s.dazu(
+            "STAMMDATEN_GEAENDERT",
+            None,
+            "2026-11-01T00:00:00Z",
+            json!({"tabelle": "fahrzeug", "schluessel": VIN, "neu": {"name": "Hedwig", "privat_von": privat_von}}),
+        );
+    }
+
+    #[test]
+    fn ladekosten_je_fahrzeug() {
+        let (mut s, _, b) = stamm();
+        auto(&mut s, None);
+        let ladung = |cent: i64, waehrung: &str| {
+            json!({"vin": VIN, "beginn": "2026-11-03T10:00:00Z", "ort": "Graz", "art": "fremd",
+                   "wh": 40_000, "cent": cent, "waehrung": waehrung, "bezahlt": true, "durch": b})
+        };
+        let um = "2026-11-03T10:00:00Z";
+        s.dazu("SUPERCHARGER_SITZUNG", None, um, ladung(2080, "EUR"));
+        s.dazu("LADUNG_HINZUGEFUEGT", None, um, ladung(1000, "CHF"));
+        let falsch = s.dazu("LADUNG_HINZUGEFUEGT", None, um, ladung(9999, "EUR"));
+        s.dazu(
+            "LADUNG_STORNIERT",
+            Some(falsch),
+            um,
+            json!({"grund": "doppelt"}),
+        );
+        for (tag, m, art) in [(4, 15_000, "privat"), (5, 45_000, "betrieblich")] {
+            let um = format!("2026-11-0{tag}T08:00:00Z");
+            s.dazu(
+                "FAHRT_HINZUGEFUEGT",
+                None,
+                &um,
+                json!({"vin": VIN, "beginn": um, "ende": um, "strecke_m": m, "kategorie": art}),
+            );
+        }
+        let l = s.0.ladekosten("2026-11");
+        assert_eq!(l.len(), 1);
+        let k = &l[0];
+        assert_eq!((k.ladungen.len(), k.wh, k.eur_cent), (3, 80_000, 2080));
+        assert_eq!(k.andere["CHF"], 1000);
+        assert_eq!(k.cent_je_100_km(), Some(3467));
+        assert_eq!(k.privat_cent(), Some(520));
+        assert!(s.0.ladekosten("2026-12").is_empty());
+    }
+
+    #[test]
+    fn kilometergeld_nur_fuer_das_eigene_auto() {
+        let (mut s, a, b) = stamm();
+        let fahrt = |s: &mut Bau, um: &str, wer: Uuid, m: i64, zweck: &str| {
+            s.dazu(
+                "FAHRT_HINZUGEFUEGT",
+                None,
+                um,
+                json!({"vin": VIN, "beginn": um, "ende": um, "strecke_m": m, "fahrer": wer,
+                       "kategorie": "betrieblich", "zweck": zweck}),
+            );
+        };
+        auto(&mut s, None);
+        fahrt(&mut s, "2026-10-05T08:00:00Z", a, 29_990_000, "Tour");
+        fahrt(&mut s, "2026-11-05T08:00:00Z", a, 25_333, "Besuch");
+        fahrt(&mut s, "2026-11-06T08:00:00Z", a, 1_000, "");
+        fahrt(&mut s, "2026-11-07T08:00:00Z", b, 7_000, "Besuch");
+        assert_eq!(s.0.kilometergeld("2026-11", a), None, "Firmenauto");
+        auto(&mut s, Some(a));
+        assert_eq!(s.0.kilometergeld("2026-11", b), None, "fremdes Auto");
+        let k = s.0.kilometergeld("2026-11", a).unwrap();
+        assert_eq!((k.fahrten.len(), k.offen, k.strecke_m), (1, 1, 25_333));
+        // Bis zur Jahresgrenze sind noch 10 km frei.
+        assert_eq!((k.vorher_m, k.frei_m, k.cent), (29_990_000, 10_000, 500));
+        assert_eq!(s.0.kilometergeld("2026-10", a).unwrap().cent, 1_499_500);
+
+        // Nach dem Abschluss ändert ein Verkauf an die Firma nichts mehr.
+        s.dazu(
+            "MONAT_ABGESCHLOSSEN",
+            None,
+            "2026-11-30T23:00:00Z",
+            json!({}),
+        );
+        auto(&mut s, None);
+        assert_eq!(s.0.kilometergeld("2026-11", a).unwrap().fahrten.len(), 1);
+        assert_eq!(s.0.kilometergeld("2026-10", a), None);
+        assert_eq!(kilometergeld::satz_cent("2024-12"), 42);
     }
 }

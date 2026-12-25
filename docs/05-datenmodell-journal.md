@@ -41,6 +41,7 @@ Die Sichten `fahrt` und `stamm` sind seit 0.10.0 keine Tabellen: `fb-sicht` bere
 | `KORREKTUR` | Fahrer, Verwaltung | Bezug, alt, neu, Grund |
 | `LADEN_BEGONNEN` / `LADEN_BEENDET` | `fb-ingest` | Ort, Ladeart, kWh, Ladestand, Leistung |
 | `SUPERCHARGER_SITZUNG` | `fb-fleet` | VIN, Tesla-Sitzungs-ID, Beginn, Ende, Ort, Wh, Betrag in Cent, Posten, Kennungen der Rechnungen (seit 0.13.0) |
+| `LADUNG_HINZUGEFUEGT` / `LADUNG_STORNIERT` | Fahrer, Verwaltung | VIN, Beginn, Art, Ort, Wh, Cent / Grund (seit 0.15.0) |
 | `BELEG_ERFASST` | `fb-belege` | Art, Aussteller, Nummer, Betrag, USt, SHA-256 |
 | `BELEG_ZUGEORDNET` | Regel, Fahrer | Beleg, Ladevorgang bzw. Abo-Zeitraum |
 | `BEFEHL_ANGEFORDERT` / `BEFEHL_ERGEBNIS` | `fb-befehl` | Person, Befehl, Parameter, Stufe, Ergebnis |

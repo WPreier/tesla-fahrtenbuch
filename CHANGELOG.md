@@ -8,6 +8,7 @@ Jede Fassung ist ein Commit auf `main`. Tags `vX.Y.Z` werden auf diese Commits g
 
 | Fassung | Commit | Inhalt |
 |---|---|---|
+| 0.15.0 | `HASH` | Ladekosten und Kilometergeld |
 | 0.14.0 | `d89f983` | Vorschläge und Hinweise auf fehlende Angaben |
 | 0.13.0 | `3c2868d` | Anmeldung am Tesla-Konto, bisher am Simulator |
 | 0.12.0 | `9db5dd0` | Installation auf dem Server |
@@ -27,6 +28,14 @@ Jede Fassung ist ein Commit auf `main`. Tags `vX.Y.Z` werden auf diese Commits g
 | 0.2.1 | `f77a1ea` | Malama, Betriebsrat, Rechtsform, Auftrag an sedat |
 | 0.2.0 | `5242a63` | Code kopiert statt eingebunden, CRA von Anfang an |
 | 0.1.0 | `982aebf` | Vorab-Plan |
+
+## [0.15.0] – 2026-12-25
+
+- **Ladekosten je Fahrzeug und Monat** ([Kapitel 07](docs/07-laden-belege-abos.md#kosten-je-kilometer)): neue Seite „Kosten“ mit Summe, kWh, Euro je 100 km und Anteil der Privatfahrten, als PDF/A-3b und CSV. Supercharger kommen aus dem Tesla-Konto, alle anderen Ladungen trägt man von Hand ein.
+- **Kilometergeld je Person** ([Kapitel 12](docs/12-finanzamt-steuer.md#kilometergeld)): für Dienstfahrten mit einem Auto, das der Person privat gehört, mit amtlichem Satz und Jahresgrenze von 30.000 km. Für Fahrzeuge des Unternehmens gibt es keines; wem ein Auto gehört, steht in der Verwaltung.
+- Ladungen lassen sich zurücknehmen, aber nicht löschen; Migration 0006 mit den Ereignissen `LADUNG_HINZUGEFUEGT` und `LADUNG_STORNIERT`.
+- Monate, in denen nur geladen und nicht gefahren wurde, schließt der Dienst jetzt ebenfalls nach der Frist ab.
+- Noch offen: Ladevorgänge aus der Telemetrie, Rechnungen als Beleg, Heimladen mit Zähler, Zuschlag für Mitfahrer.
 
 ## [0.14.0] – 2026-12-25
 

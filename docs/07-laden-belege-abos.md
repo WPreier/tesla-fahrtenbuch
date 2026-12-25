@@ -56,4 +56,17 @@ Mail-Postfach: eigenes Postfach nur für Belege, App-Passwort bzw. OAuth, Abruf 
 
 ## Kosten je Kilometer
 
-Aus Ladekosten, Abos und optional Leasing, Versicherung, Service ergibt sich eine Monats- und Jahresübersicht in € je 100 km, getrennt nach betrieblich und privat. Grundlage für den Privatanteil des Einzelunternehmers ([12](12-finanzamt-steuer.md)).
+**Umgesetzt seit 0.15.0:** die Seite „Kosten“ und das Dokument „Ladekosten“ je Monat (`ladekosten/1`, PDF/A-3b mit CSV, nur für die Verwaltung).
+
+| Zahl | Rechnung |
+|---|---|
+| Kosten, kWh | Summe der Ladungen ohne zurückgenommene; Beträge wie auf der Rechnung, also mit USt; andere Währungen stehen daneben und zählen nicht mit |
+| Gefahren | alle Fahrten des Fahrzeugs im Monat, auch ausgenommene |
+| je 100 km | Kosten durch gefahrene Kilometer, ab 10 km |
+| davon Privatfahrten | Kosten × Anteil der als privat geführten Kilometer |
+
+- Supercharger-Sitzungen stammen aus `SUPERCHARGER_SITZUNG`. Alle anderen Ladungen trägt der Fahrer oder die Verwaltung ein (`LADUNG_HINZUGEFUEGT`: Fahrzeug, Beginn, Art, Ort, Wh, Cent). Falsch Eingetragenes wird mit Grund zurückgenommen (`LADUNG_STORNIERT`) und bleibt sichtbar.
+- Fahrer sehen nur ihre eigenen Einträge, weil Ladeorte verraten, wo jemand war.
+- Die Zahlen sind nur so vollständig wie die Einträge. Ladevorgänge aus der Telemetrie, die auf fehlende Einträge hinweisen könnten, bucht `fb-ingest` noch nicht.
+
+Geplant: Aus Ladekosten, Abos und optional Leasing, Versicherung, Service ergibt sich eine Monats- und Jahresübersicht in € je 100 km, getrennt nach betrieblich und privat. Grundlage für den Privatanteil des Einzelunternehmers ([12](12-finanzamt-steuer.md)).

@@ -592,6 +592,117 @@ fn fremde_seiten_und_alte_sitzungen() {
 }
 
 #[test]
+fn ladekosten_und_kilometergeld() {
+    let Some(mut u) = Umgebung::neu("2026-11-20T12:00:00Z") else {
+        return;
+    };
+    let neu = |u: &Umgebung, name: &str, rolle| {
+        u.einrichten(&u.dienst.person_anlegen(name, rolle).unwrap())
+    };
+    let chef = neu(&u, "Anna Chef", Rolle::Verwaltung);
+    let bert = neu(&u, "Bert", Rolle::Fahrer);
+    let cara = neu(&u, "Cara", Rolle::Fahrer);
+    let vin = "XP7YGTEST00000001";
+    let stamm = |mehr: Value| {
+        let mut v = json!({"vin": vin, "name": "Hedwig"});
+        v.as_object_mut()
+            .unwrap()
+            .extend(mehr.as_object().unwrap().clone());
+        v
+    };
+    let auto = u.senden(&chef, "fahrzeuge", stamm(json!({})))["id"].clone();
+
+    let ladung = |wh: i64, cent: i64| {
+        json!({"id": Uuid::new_v4(), "fahrzeug": auto, "beginn": "2026-11-05T18:00:00Z",
+               "art": "zuhause", "ort": "", "wh": wh, "cent": cent})
+    };
+    let eine = ladung(42_000, 1378);
+    u.senden(&bert, "ladungen", eine.clone());
+    u.senden(&bert, "ladungen", eine);
+    u.senden(&cara, "ladungen", ladung(10_000, 500));
+    assert_eq!(u.nein(&bert, "ladungen", ladung(0, 1)), "ladung");
+    let mut falsch = ladung(1, 1);
+    falsch["art"] = json!("supercharger");
+    assert_eq!(u.nein(&bert, "ladungen", falsch), "ladung");
+
+    // Bert sieht nur seine eigene Ladung, die Verwaltung beide mit Summe.
+    let weg = "kosten?monat=2026-11";
+    let k = u.holen(&bert, weg);
+    assert_eq!(k["fahrzeuge"][0]["ladungen"].as_array().unwrap().len(), 1);
+    assert!(k["fahrzeuge"][0].get("summe").is_none());
+    let k = u.holen(&chef, weg);
+    assert_eq!(k["fahrzeuge"][0]["summe"]["cent"], 1878);
+    let ladungen = k["fahrzeuge"][0]["ladungen"].as_array().unwrap().clone();
+    let caras = ladungen.iter().find(|l| l["person"] == "Cara").unwrap();
+    let storno = format!("ladungen/{}/storno", caras["id"].as_str().unwrap());
+    assert_eq!(
+        u.nein(&bert, &storno, json!({"grund": "falsch"})),
+        "unbekannt"
+    );
+    u.senden(&cara, &storno, json!({"grund": "falsches Auto"}));
+    assert_eq!(
+        u.nein(&cara, &storno, json!({"grund": "x"})),
+        "schon_geschehen"
+    );
+    assert_eq!(u.holen(&chef, weg)["fahrzeuge"][0]["summe"]["cent"], 1378);
+
+    // Kilometergeld erst, wenn das Auto Bert gehört.
+    u.senden(
+        &bert,
+        "fahrten",
+        json!({"id": Uuid::new_v4(), "fahrzeug": auto, "beginn": "2026-11-06T08:00:00Z",
+               "ende": "2026-11-06T09:00:00Z", "strecke_m": 42_100,
+               "angaben": {"start": "Wien", "ziel": "Graz", "kategorie": "betrieblich", "zweck": "Messe"}}),
+    );
+    let datei = |n: &Nutzer, weg: &str| u.roh(Some(n), "GET", weg, &json!(null));
+    let geld = "kilometergeld?monat=2026-11";
+    assert_eq!(u.holen(&bert, weg)["kilometergeld"], json!([]));
+    assert_eq!(datei(&bert, geld).status, 404);
+    u.senden(&chef, "fahrzeuge", stamm(json!({"privat_von": bert.id})));
+    // Ohne die Angabe bleibt der Halter.
+    u.senden(&chef, "fahrzeuge", stamm(json!({"modell": "Model Y"})));
+    assert_eq!(u.holen(&bert, weg)["kilometergeld"][0]["cent"], 2105);
+    assert_eq!(u.holen(&cara, weg)["kilometergeld"], json!([]));
+    let berts = format!("{geld}&person={}", bert.id);
+    assert_eq!(datei(&cara, &berts).status, 403);
+    let d = datei(&chef, &berts).datei.unwrap();
+    assert_eq!(d.name, "kilometergeld-2026-11-bert-vorlaeufig.pdf");
+    assert!(d.inhalt.starts_with(b"%PDF-"));
+    let z = u.holen(&bert, "zugriffe");
+    assert_eq!(z["zugriffe"][0]["was"], "kilometergeld");
+
+    assert_eq!(datei(&bert, "ladekosten?monat=2026-11").status, 403);
+    let csv = datei(&chef, "ladekosten?monat=2026-11&format=csv");
+    let csv = String::from_utf8(csv.datei.unwrap().inhalt).unwrap();
+    assert!(csv.contains(";zu Hause;;42,000;13,78;EUR;"), "{csv}");
+    assert!(csv.contains("zurückgenommen: falsches Auto;nein;"), "{csv}");
+
+    // Nach dem Abschluss ist Schluss, und jeder Abruf gibt dieselbe Datei.
+    u.jetzt = "2026-12-16T12:00:00Z".parse().unwrap();
+    u.dienst.takt(u.jetzt).unwrap();
+    let mut chef = chef;
+    u.neu_anmelden(&mut chef);
+    assert_eq!(
+        u.nein(&chef, "ladungen", ladung(1000, 1)),
+        "monat_abgeschlossen"
+    );
+    let datei = |weg: &str| {
+        u.roh(Some(&chef), "GET", weg, &json!(null))
+            .datei
+            .unwrap()
+            .inhalt
+    };
+    let zahl = |u: &mut Umgebung| -> i64 {
+        let q = "SELECT count(*) FROM journal.ereignis WHERE typ = 'EXPORT_ERSTELLT'";
+        u.admin.query_one(q, &[]).unwrap().get(0)
+    };
+    for w in [&berts, "ladekosten?monat=2026-11"] {
+        assert_eq!(datei(w), datei(w));
+    }
+    assert_eq!(zahl(&mut u), 2);
+}
+
+#[test]
 fn einladung_zurueckziehen() {
     let Some(u) = Umgebung::neu(&Timestamp::now().to_string()) else {
         return;

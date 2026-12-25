@@ -126,6 +126,7 @@ const werte = (form) => Object.fromEntries(new FormData(form));
 const seiten = () => [
   ["fahrten", fahrtenSeite],
   ["auto", autoSeite],
+  ["kosten", kostenSeite],
   ...(ich.rolle === "verwaltung" ? [["verwaltung", verwaltungSeite]] : []),
   ["daten", datenSeite],
 ];
@@ -212,23 +213,28 @@ let monat = null;
 let auswahl = "";
 let nurOffene = false;
 
+/** Monat zum Blättern, gemeinsam für Fahrten und Kosten. */
+function monatswahl(...mehr) {
+  const blaettern = (n) => () => { monat = monatPlus(monat, n); zeigen(); };
+  return h("div", { class: "monat" },
+    h("button", { onclick: blaettern(-1), "aria-label": t("monat.vor") }, "‹"),
+    h("h1", {}, monatsname(monat)),
+    h("button", { onclick: blaettern(1), "aria-label": t("monat.nach"), disabled: monat >= ich.monat }, "›"),
+    mehr);
+}
+
 async function fahrtenSeite() {
   monat ??= ich.monat;
   const verwaltung = ich.rolle === "verwaltung";
   await stammdaten();
   const a = await api(`fahrten?monat=${monat}${auswahl && `&${auswahl}`}`);
   const neu = () => zeigen();
-  const blaettern = (n) => () => { monat = monatPlus(monat, n); neu(); };
   const zaehlt = a.fahrten.filter((f) => !f.ignoriert);
   const summe = (k) => zaehlt.filter((f) => !k || f.kategorie === k).reduce((s, f) => s + (f.strecke_m ?? 0), 0);
   const offen = a.fahrten.filter((f) => f.offen).length;
   if (!offen) nurOffene = false;
   const kopf = [
-    h("div", { class: "monat" },
-      h("button", { onclick: blaettern(-1), "aria-label": t("monat.vor") }, "‹"),
-      h("h1", {}, monatsname(monat)),
-      h("button", { onclick: blaettern(1), "aria-label": t("monat.nach"), disabled: monat >= ich.monat }, "›"),
-      verwaltung && h("div", { class: "filter" }, auswahlFeld(neu))),
+    monatswahl(verwaltung && h("div", { class: "filter" }, auswahlFeld(neu))),
     h("dl", { class: "summen" }, [
       ["summe", km(summe(), 0)], ["betrieblich", km(summe("betrieblich"), 0)],
       ["privat", km(summe("privat"), 0)], ["arbeitsweg", km(summe("arbeitsweg"), 0)],
@@ -466,6 +472,100 @@ function fahrtNeu(neu) {
     h("button", { class: "haupt" }, t("neu.knopf"))));
 }
 
+// ---- Kosten ----
+
+const geld = (cent, waehrung = "EUR") =>
+  cent === null || cent === undefined ? "–" : new Intl.NumberFormat(land(), { style: "currency", currency: waehrung }).format(cent / 100);
+const kwh = (wh) => `${new Intl.NumberFormat(land(), { maximumFractionDigits: 1 }).format(wh / 1000)} kWh`;
+const dateien = (weg) => h("div", { class: "reihe" },
+  h("a", { class: "knopf", href: `/api/${weg}`, download: "" }, t("buch.pdf")),
+  h("a", { class: "knopf", href: `/api/${weg}&format=csv`, download: "" }, t("buch.csv")));
+
+async function kostenSeite() {
+  monat ??= ich.monat;
+  const verwaltung = ich.rolle === "verwaltung";
+  await stammdaten();
+  const a = await api(`kosten?monat=${monat}`);
+  const neu = () => zeigen();
+  const autos = a.fahrzeuge.map((f) => kostenKarte(f, neu));
+  return [
+    monatswahl(),
+    a.abgeschlossen && h("p", { class: "leise" }, t("monat.zu", { zeit: zeitpunkt(a.abgeschlossen) })),
+    h("h2", {}, t(verwaltung ? "kosten.laden" : "kosten.meine")),
+    ...autos,
+    !autos.length && h("p", { class: "leise" }, t("kosten.keine")),
+    verwaltung && autos.length > 0 && dateien(`ladekosten?monat=${monat}`),
+    !a.abgeschlossen && ladungNeu(neu),
+    h("h2", {}, t("geld.titel")),
+    ...a.kilometergeld.map((g) => geldKarte(g)),
+    !a.kilometergeld.length && h("p", { class: "leise" }, t(verwaltung ? "geld.keines_verwaltung" : "geld.keines")),
+  ].filter(Boolean);
+}
+
+function kostenKarte(k, neu) {
+  const s = k.summe;
+  const zahlen = s && [
+    ["kosten.summe", [geld(s.cent), ...Object.entries(s.andere).map(([w, c]) => geld(c, w))].join(" + ")],
+    ["kosten.energie", kwh(s.wh)], ["kosten.gefahren", km(s.gefahren_m, 0)],
+    ["kosten.je100", geld(s.cent_je_100_km)], ["kosten.privat", geld(s.privat_cent)],
+  ];
+  return h("section", { class: "block" },
+    h("h2", {}, k.fahrzeug.name ?? t("fahrt.unbekanntes_fahrzeug")),
+    zahlen && h("dl", { class: "summen" }, zahlen.map(([n, w]) => h("div", {}, h("dt", {}, t(n)), h("dd", {}, w)))),
+    k.ladungen.length > 0 && h("ul", { class: "verlauf" }, k.ladungen.map((l) => ladungZeile(l, neu))));
+}
+
+function ladungZeile(l, neu) {
+  const text = [zeitpunkt(l.beginn), t(`laden.${l.art}`), l.ort, kwh(l.wh), geld(l.cent, l.waehrung),
+    l.person, !l.bezahlt && t("laden.unbezahlt")].filter(Boolean).join(" · ");
+  if (l.storniert) return h("li", {}, h("s", { class: "leise" }, text), ` ${t("laden.zurueckgenommen", { grund: l.storniert })}`);
+  return h("li", {}, text, l.aenderbar && h("details", {}, h("summary", {}, t("laden.zuruecknehmen")),
+    h("form", {
+      class: "reihe",
+      onsubmit: (e) => tun(e, async () => { await api(`ladungen/${l.id}/storno`, werte(e.target)); melden(t("gespeichert")); neu(); }),
+    },
+    h("input", { name: "grund", required: true, maxlength: 200, class: "schmal", placeholder: t("ignorieren.grund"), "aria-label": t("ignorieren.grund") }),
+    h("button", {}, t("laden.zuruecknehmen")))));
+}
+
+function ladungNeu(neu) {
+  if (!fahrzeuge.length) return null;
+  const id = crypto.randomUUID();
+  const zahl = (name, max, step) => feld(t(name), h("input", { name, type: "number", min: name === "betrag" ? "0" : step, max, step, inputmode: "decimal", required: true }));
+  return h("details", { class: "block" },
+    h("summary", {}, t("laden.neu")),
+    h("p", { class: "leise klein" }, t("laden.text")),
+    h("form", {
+      onsubmit: (x) => tun(x, async () => {
+        const w = werte(x.target);
+        await api("ladungen", {
+          id, fahrzeug: w.fahrzeug, art: w.art, ort: w.ort, beginn: wienerZeit(w.beginn),
+          wh: Math.round(Number(w.kwh) * 1000), cent: Math.round(Number(w.betrag) * 100),
+        });
+        melden(t("gespeichert"));
+        neu();
+      }),
+    },
+    h("div", { class: "raster" },
+      feld(t("fahrzeug"), h("select", { name: "fahrzeug", required: true }, fahrzeuge.map((f) => h("option", { value: f.id }, f.name)))),
+      feld(t("laden.art"), h("select", { name: "art" }, ["zuhause", "firma", "fremd"].map((k) => h("option", { value: k }, t(`laden.${k}`))))),
+      feld(t("beginn"), h("input", { name: "beginn", type: "datetime-local", required: true })),
+      feld(t("laden.ort"), h("input", { name: "ort", maxlength: 200 })),
+      zahl("kwh", "1000", "0.001"), zahl("betrag", "1000", "0.01")),
+    h("button", { class: "haupt" }, t("laden.knopf"))));
+}
+
+function geldKarte(g) {
+  return h("section", { class: "block" },
+    h("h2", {}, g.name),
+    h("dl", { class: "summen" }, [
+      ["geld.titel", geld(g.cent)], ["geld.strecke", km(g.strecke_m)], ["geld.satz", geld(g.satz_cent)],
+    ].map(([n, w]) => h("div", {}, h("dt", {}, t(n)), h("dd", {}, w)))),
+    g.frei_m < g.strecke_m && h("p", {}, t("geld.grenze", { km: km(g.frei_m) })),
+    g.offen > 0 && h("p", {}, h("span", { class: "fehlt" }, t(g.offen === 1 ? "offen.eine" : "offen.viele", { n: g.offen })), ` ${t("geld.offen")}`),
+    dateien(`kilometergeld?monat=${monat}&person=${g.person}`));
+}
+
 // ---- Einsteigen ----
 
 async function stammdaten() {
@@ -581,7 +681,11 @@ function fahrzeugForm(f, neu) {
   },
   h("div", { class: "raster" },
     !f.id && e("vin", { required: true, minlength: 17, maxlength: 17, autocapitalize: "characters", spellcheck: "false" }),
-    e("name", { required: true, maxlength: 40 }), e("kennzeichen", { maxlength: 20 }), e("modell", { maxlength: 60 })),
+    e("name", { required: true, maxlength: 40 }), e("kennzeichen", { maxlength: 20 }), e("modell", { maxlength: 60 }),
+    feld(t("privat_von"), h("select", { name: "privat_von" },
+      h("option", { value: "" }, t("privat_von.firma")),
+      personen.filter((p) => p.aktiv || p.id === f.privat_von).map((p) => h("option", { value: p.id, selected: p.id === f.privat_von }, p.name))))),
+  h("p", { class: "leise klein" }, t("privat_von.text")),
   h("button", { class: "haupt" }, t("speichern")));
 }
 
@@ -658,7 +762,7 @@ async function datenSeite() {
     }, t("passkey.neu")),
     h("h2", {}, t("zugriffe.titel")),
     zugriffe.length
-      ? h("ul", { class: "verlauf" }, zugriffe.map((z) => h("li", {}, t(z.was === "fahrtenbuch" ? "zugriffe.buch" : "zugriffe.zeile", { zeit: zeitpunkt(z.zeit), wer: z.wer, monat: monatsname(z.monat) }))))
+      ? h("ul", { class: "verlauf" }, zugriffe.map((z) => h("li", {}, t({ fahrtenbuch: "zugriffe.buch", kilometergeld: "zugriffe.geld" }[z.was] ?? "zugriffe.zeile", { zeit: zeitpunkt(z.zeit), wer: z.wer, monat: monatsname(z.monat) }))))
       : h("p", { class: "leise" }, t("zugriffe.keine")),
     h("h2", {}, t("abmelden.titel")),
     h("div", { class: "reihe" }, [["abmelden", false], ["abmelden.ueberall", true]].map(([k, ueberall]) =>
