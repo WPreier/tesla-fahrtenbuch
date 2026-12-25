@@ -818,6 +818,15 @@ impl FleetApi {
 
     // --- Mock-Dienst: Eingriffe von der Bedienseite ---
 
+    /// Kilometerstand jedes Fahrzeugs in Metern, damit er Neustarts übersteht.
+    pub fn km_staende(&self) -> BTreeMap<String, i64> {
+        let s = self.sekunde();
+        self.wagen
+            .iter()
+            .map(|w| (w.f.vin.clone(), w.verlauf().bei(s).km_stand_m))
+            .collect()
+    }
+
     /// Zustand aller Fahrzeuge für die Bedienseite, in metrischen Einheiten.
     fn zustand(&self) -> Value {
         let s = self.sekunde();

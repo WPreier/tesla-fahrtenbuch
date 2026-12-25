@@ -78,9 +78,25 @@ Erst nach der Freigabe durch Tesla ([deploy/README.md](../deploy/README.md)) und
 ## Aktualisieren, Umschalten, Entfernen
 
 - **Aktualisieren:** neues Paket auspacken, dasselbe Skript mit derselben Betriebsart starten. Vorher sichert es die Datenbank nach `/var/backups/fahrtenbuch`. Danach `verbinden.sh`, damit seda die neue Oberfläche lädt.
+- **Zurück auf die alte Fassung**, falls nach dem Aktualisieren etwas nicht stimmt: Block unten. Einträge seit der Aktualisierung fehlen dann im alten Stand, bleiben aber in der umbenannten Datenbank erhalten.
 - **Auf echten Betrieb umschalten:** `installieren.sh echt`. Das Fahrtenbuch beginnt leer in der Datenbank `fahrtenbuch`, „Hedwig“ wird abgeschaltet; Zugänge neu einladen. Vorher Impressum und Datenschutzerklärung ausfüllen ([deploy/README.md, Schritt 1](../deploy/README.md#schritt-1-platzhalter-ausfüllen-10-minuten)). Fahrten lassen sich ab dann nachtragen; automatisch kommen sie erst mit dem Tesla-Zugang.
 - **Anhalten:** `sudo systemctl disable --now fb-api fb-ingest fb-fleet fb-hedwig`.
 - **Probedaten entfernen:** nach dem Anhalten `sudo -u postgres dropdb fahrtenbuch_probe`. Nie die Datenbank `fahrtenbuch` löschen: sie ist aufbewahrungspflichtig ([Kapitel 12](12-finanzamt-steuer.md)).
+
+### Zurück auf die alte Fassung
+
+Im Ordner des **alten** Pakets, hier für den Probebetrieb. Die erste Zeile zeigt die Sicherungen; einzusetzen ist die vom Zeitpunkt der Aktualisierung.
+
+```sh
+sudo ls -l /var/backups/fahrtenbuch
+sudo systemctl disable --now fb-api fb-ingest fb-fleet fb-hedwig
+sudo -u postgres psql -c 'ALTER DATABASE fahrtenbuch_probe RENAME TO fahrtenbuch_probe_neu'
+sudo -u postgres createdb -T template0 -E UTF8 fahrtenbuch_probe
+sudo -u postgres pg_restore --exit-on-error -d fahrtenbuch_probe /var/backups/fahrtenbuch/fahrtenbuch_probe-<Zeit>.dump
+sudo sh deploy/server/installieren.sh probe
+```
+
+Danach neu anmelden, der Passkey bleibt derselbe. Erprobt am 25. Dezember 2026 von 0.12.0 auf 0.16.1 und zurück, auf Debian 13 mit PostgreSQL 17.
 
 Regelmäßige Sicherung und Überwachung: [Kapitel 21](21-betrieb.md).
 

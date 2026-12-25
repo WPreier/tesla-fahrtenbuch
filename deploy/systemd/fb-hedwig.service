@@ -11,6 +11,9 @@ DynamicUser=yes
 # Darf den Socket von fb-ingest öffnen.
 SupplementaryGroups=fb-bus
 EnvironmentFile=/etc/fb/hedwig.env
+# Der Kilometerstand übersteht Neustarts und Aktualisierungen.
+StateDirectory=fb-hedwig
+Environment=TESLA_SIM_KM_DATEI=/var/lib/fb-hedwig/km.json
 ExecStart=/usr/local/bin/tesla-sim mock HEDWIG 127.0.0.1:8600 /run/fb-ingest/bus.sock
 IPAddressDeny=any
 IPAddressAllow=localhost

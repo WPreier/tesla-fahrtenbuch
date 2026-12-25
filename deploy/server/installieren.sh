@@ -112,7 +112,12 @@ if [ "$art" = probe ]; then
     printf 'tesla-sim-geheimnis' |
         systemd-creds encrypt --with-key=auto --name=tesla-geheimnis - /etc/fb/tesla-geheimnis.cred
     echo "FB_TESLA_ANMELDUNG=http://127.0.0.1:8600" >>/etc/fb/api.env
-    echo "TESLA_SIM_RUECKSPRUNG=$adresse/api/tesla/callback" >/etc/fb/hedwig.env
+    # Bis 0.16.0 hat sich „Hedwig“ den Kilometerstand nicht gemerkt: vom laufenden Dienst holen.
+    km="$(curl -s -m 5 http://127.0.0.1:8600/sim/zustand | sed -n 's/.*"km_stand_m": *\([0-9]*\).*/\1/p')" || km=
+    {
+        echo "TESLA_SIM_RUECKSPRUNG=$adresse/api/tesla/callback"
+        echo "TESLA_SIM_KM_MINDESTENS=${km:-0}"
+    } >/etc/fb/hedwig.env
 elif [ -f /etc/fb/tesla-app ] && [ -f /etc/fb/tesla-app.cred ]; then
     tesla="$(cat /etc/fb/tesla-app)"
     cp /etc/fb/tesla-app.cred /etc/fb/tesla-geheimnis.cred

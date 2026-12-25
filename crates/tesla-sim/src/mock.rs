@@ -3,6 +3,8 @@
 //! Die Fleet API läuft wie sonst, ihre Uhr geht aber mit. Auf Wunsch sendet
 //! jedes Fahrzeug seine Telemetrie laufend an `fleet-telemetry`.
 
+use std::collections::BTreeMap;
+use std::path::{Path, PathBuf};
 use std::sync::{Arc, mpsc};
 use std::time::{Duration, Instant};
 
@@ -19,6 +21,41 @@ const TAKT: Duration = Duration::from_millis(200);
 /// Lässt das Szenario mit der vollen Sekunde von jetzt beginnen.
 pub fn ab_jetzt(s: &mut Szenario) {
     s.start = Timestamp::from_second(Timestamp::now().as_second()).unwrap_or(s.start);
+}
+
+/// Lässt die Fahrzeuge mindestens mit dem zuletzt gemerkten Kilometerstand
+/// beginnen. Ein echter Zähler geht nie zurück, und `fb-ingest` verwirft das.
+pub fn km_fortsetzen(s: &mut Szenario, datei: Option<&Path>, mindestens_m: i64) {
+    let gemerkt: BTreeMap<String, i64> = datei
+        .and_then(|d| std::fs::read(d).ok())
+        .and_then(|t| serde_json::from_slice(&t).ok())
+        .unwrap_or_default();
+    for f in &mut s.fahrzeuge {
+        let km = gemerkt.get(&f.vin).copied().unwrap_or(0);
+        f.km_stand_m = f.km_stand_m.max(km).max(mindestens_m);
+    }
+}
+
+/// Merkt sich den Kilometerstand laufend in dieser Datei.
+pub fn km_merken(api: Arc<FleetApi>, datei: PathBuf) {
+    std::thread::spawn(move || {
+        let mut zuletzt = BTreeMap::new();
+        loop {
+            let jetzt = api.km_staende();
+            if jetzt != zuletzt {
+                let neu = datei.with_extension("neu");
+                let geschrieben = serde_json::to_vec(&jetzt)
+                    .map_err(std::io::Error::other)
+                    .and_then(|t| std::fs::write(&neu, t))
+                    .and_then(|()| std::fs::rename(&neu, &datei));
+                if let Err(e) = geschrieben {
+                    eprintln!("{}: {e}", datei.display());
+                }
+                zuletzt = jetzt;
+            }
+            std::thread::sleep(Duration::from_secs(1));
+        }
+    });
 }
 
 /// Stellt die Uhr der Fleet API laufend vor, `faktor`-mal so schnell wie echt.
@@ -107,4 +144,28 @@ fn zustellungen_starten(
         }
     });
     aus
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn kilometerstand_geht_nie_zurueck() {
+        let laden = || Szenario::laden("HEDWIG").unwrap();
+        let vin = laden().fahrzeuge[0].vin.clone();
+        let datei = std::env::temp_dir().join(format!("fb-km-{}.json", std::process::id()));
+        let km = |mindestens| {
+            let mut s = laden();
+            km_fortsetzen(&mut s, Some(&datei), mindestens);
+            s.fahrzeuge[0].km_stand_m
+        };
+        assert_eq!(km(0), 107_107_000, "ohne Datei wie im Szenario");
+        std::fs::write(&datei, format!("{{\"{vin}\": 107200000}}")).unwrap();
+        assert_eq!(km(0), 107_200_000);
+        assert_eq!(km(107_300_000), 107_300_000);
+        std::fs::write(&datei, "kaputt").unwrap();
+        assert_eq!(km(5), 107_107_000);
+        std::fs::remove_file(&datei).unwrap();
+    }
 }

@@ -23,6 +23,7 @@ const AUFRUF: &str = "Aufruf:
 <Szenario> = Kennung (z. B. T-FAHRT-01) oder JSON-Datei.
 mock: Fahrzeug in echter Zeit mit Bedienseite, ohne Angabe HEDWIG auf 127.0.0.1:8600;
 TESLA_SIM_RUECKSPRUNG = erlaubte Rücksprungadresse der Anmeldung;
+TESLA_SIM_KM_DATEI = merkt sich dort den Kilometerstand über Neustarts hinweg;
 mit Host, Servername und Zertifikaten sendet es auch laufend Telemetrie.
 Zeitfaktor 60 = eine Stunde in einer Minute; ohne Angabe wird ohne Pausen gesendet.";
 
@@ -153,6 +154,12 @@ enum Weg<'a> {
 fn mock(name: &str, adresse: &str, telemetrie: Weg<'_>) -> Result<(), String> {
     let mut s = Szenario::laden(name)?;
     mock::ab_jetzt(&mut s);
+    let km_datei = std::env::var_os("TESLA_SIM_KM_DATEI").map(std::path::PathBuf::from);
+    let km_mindestens = std::env::var("TESLA_SIM_KM_MINDESTENS")
+        .ok()
+        .and_then(|m| m.parse().ok())
+        .unwrap_or(0);
+    mock::km_fortsetzen(&mut s, km_datei.as_deref(), km_mindestens);
     let server = oeffnen(adresse)?;
     let ruecksprung = std::env::var("TESLA_SIM_RUECKSPRUNG")
         .unwrap_or_else(|_| "http://127.0.0.1:8080/anmeldung/tesla".into());
@@ -181,6 +188,9 @@ fn mock(name: &str, adresse: &str, telemetrie: Weg<'_>) -> Result<(), String> {
         }
     }
     mock::uhr_starten(api.clone(), 1);
+    if let Some(datei) = km_datei {
+        mock::km_merken(api.clone(), datei);
+    }
     println!(
         "Bedienseite und Fleet API auf http://{}",
         server.server_addr()

@@ -8,6 +8,7 @@ Jede Fassung ist ein Commit auf `main`. Tags `vX.Y.Z` werden auf diese Commits g
 
 | Fassung | Commit | Inhalt |
 |---|---|---|
+| 0.16.1 | `HASH` | Testfahrzeug behält den Kilometerstand, Rückweg beschrieben |
 | 0.16.0 | `f63d848` | Sprachauswahl in der App, Personen löschen |
 | 0.15.0 | `33c6bbd` | Ladekosten und Kilometergeld |
 | 0.14.0 | `d89f983` | Vorschläge und Hinweise auf fehlende Angaben |
@@ -29,6 +30,11 @@ Jede Fassung ist ein Commit auf `main`. Tags `vX.Y.Z` werden auf diese Commits g
 | 0.2.1 | `f77a1ea` | Malama, Betriebsrat, Rechtsform, Auftrag an sedat |
 | 0.2.0 | `5242a63` | Code kopiert statt eingebunden, CRA von Anfang an |
 | 0.1.0 | `982aebf` | Vorab-Plan |
+
+## [0.16.1] – 2026-12-25
+
+- **„Hedwig“ behält den Kilometerstand** über Neustarts und Aktualisierungen. Bisher begann das Testfahrzeug wieder bei 107.107 km, der Empfangsdienst verwarf den kleineren Stand, und die nächsten Testfahrten zeigten zu wenig Kilometer. Echte Fahrzeuge betrifft das nicht.
+- Anleitung für den **Rückweg auf die alte Fassung** aus der Sicherung ([Installation](docs/installation.md#zurück-auf-die-alte-fassung)). Aktualisierung und Rückweg mit Person, Passkey und Fahrten sind auf Debian 13 mit systemd und PostgreSQL 17 erprobt.
 
 ## [0.16.0] – 2026-12-25
 
