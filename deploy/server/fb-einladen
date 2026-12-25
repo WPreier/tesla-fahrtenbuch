@@ -1,0 +1,11 @@
+#!/bin/sh
+# Legt am Server eine Person an und zeigt ihren Einladungslink:
+#   fb-einladen "Vorname Nachname"          Verwaltung
+#   fb-einladen "Vorname Nachname" fahrer   Fahrer
+set -eu
+[ "$(id -u)" = 0 ] || { echo "Bitte als root starten." >&2; exit 1; }
+# Mit denselben Rechten und demselben Schlüssel wie der Dienst.
+exec systemd-run --quiet --pipe --wait --collect \
+    -p User=fb_api -p Group=fb_api -p EnvironmentFile=/etc/fb/api.env \
+    -p LoadCredentialEncrypted=hauptschluessel:/etc/fb/hauptschluessel.cred \
+    /usr/local/bin/fb-api einladen "$@"

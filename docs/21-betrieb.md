@@ -61,19 +61,7 @@ Zeilen mit `ALARM` gehören in die Überwachung ([Bedeutung](../crates/fb-ingest
 
 ### Weboberfläche
 
-1. `useradd --system --user-group --no-create-home fb_api`, `/etc/fb/api.env` mit Rechten `0600`:
-
-   ```sh
-   FB_DATABASE_URL="host=/run/postgresql user=fb_api dbname=fahrtenbuch"
-   FB_MANDANT=ppc
-   FB_API_ORIGIN=https://tfb.ppc.at
-   ```
-
-2. [fb-api.service](../deploy/systemd/fb-api.service) einspielen und starten, in sedat den Pfad `/api` freischalten ([Vorlage](../deploy/sedat/tfb.toml)) und dort die Ratenbegrenzung für `/api/anmelden` und `/api/einladung` streng stellen.
-3. Den Inhalt von `site/fahrtenbuch/` samt `app/` nach seda kopieren.
-4. Erster Zugang: `fb-api einladen "<Name>"` mit denselben Einstellungen als Benutzer `fb_api`.
-
-Ausprobieren ohne Server: [deploy/probe.sh](../deploy/probe.sh).
+Einrichtung samt Diensten, Datenbank, seda und sedat: [Installation auf dem Server](installation.md). Ausprobieren ohne Server: [deploy/probe.sh](../deploy/probe.sh).
 
 ## Sicherung
 

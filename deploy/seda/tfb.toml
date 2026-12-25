@@ -1,15 +1,16 @@
-# Ausschnitt für die seda-Konfiguration bei Malama: zwei statische Sites.
-# In die bestehende seda.toml übernehmen; Ports frei wählen, nur 127.0.0.1.
+# Ausschnitt für die seda-Konfiguration: die Weboberfläche und später die Seite der CA.
+# In die bestehende seda.toml übernehmen; sedat leitet tfb.ppc.at an 127.0.0.1:8007 weiter.
 # Inhalte werden nach /opt/tfb/... kopiert (keine Symlinks, seda lehnt sie ab).
 
 [sites.tfb]
-listen = "127.0.0.1:8031"
+listen = "127.0.0.1:8007"
 [[sites.tfb.roots]]
 path = "/"
 root = "/opt/tfb/site"          # Inhalt von site/fahrtenbuch/ plus .well-known/
 
-[sites.tfbca]
-listen = "127.0.0.1:8032"
-[[sites.tfbca.roots]]
-path = "/"
-root = "/opt/tfb/ca"            # Inhalt von site/ca/; root.pem und root.crl schreibt fb-zert
+# Später, mit der eigenen CA (docs/25-eigene-ca.md):
+# [sites.tfbca]
+# listen = "127.0.0.1:8032"
+# [[sites.tfbca.roots]]
+# path = "/"
+# root = "/opt/tfb/ca"            # Inhalt von site/ca/; root.pem und root.crl schreibt fb-zert

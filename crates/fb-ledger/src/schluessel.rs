@@ -64,6 +64,12 @@ impl Hauptschluessel {
     /// Liest eine Datei mit 64 Hex-Zeichen. Unter Unix darf sie nur für den
     /// Eigentümer lesbar sein.
     pub fn aus_datei(pfad: &Path) -> Result<Self, String> {
+        Self::lesen(pfad, 0o077)
+    }
+
+    /// `verboten`: Rechte, die niemand haben darf.
+    #[cfg_attr(not(unix), allow(unused_variables))]
+    fn lesen(pfad: &Path, verboten: u32) -> Result<Self, String> {
         let zeige = pfad.display();
         #[cfg(unix)]
         {
@@ -72,7 +78,7 @@ impl Hauptschluessel {
                 .map_err(|e| format!("{zeige}: {e}"))?
                 .permissions()
                 .mode();
-            if modus & 0o077 != 0 {
+            if modus & verboten != 0 {
                 return Err(text("ledger.rechte", &[("datei", &zeige)]));
             }
         }
@@ -88,13 +94,16 @@ impl Hauptschluessel {
     /// `hauptschluessel` (docs/21).
     pub fn aus_umgebung() -> Result<Self, String> {
         let pfad = match std::env::var_os("FB_HAUPTSCHLUESSEL") {
-            Some(p) => PathBuf::from(p),
+            Some(p) => return Self::aus_datei(&PathBuf::from(p)),
             None => match std::env::var_os("CREDENTIALS_DIRECTORY") {
+                // systemd gibt dem Dienst Zugriff über eine ACL; deren Maske
+                // erscheint als Leserecht der Gruppe, ohne dass die Gruppe
+                // lesen darf.
                 Some(d) => Path::new(&d).join("hauptschluessel"),
                 None => return Err(text("ledger.umgebung", &[("name", &"FB_HAUPTSCHLUESSEL")])),
             },
         };
-        Self::aus_datei(&pfad)
+        Self::lesen(&pfad, 0o037)
     }
 
     /// Eigener Schlüssel für einen Zweck außerhalb des Journals
@@ -254,6 +263,10 @@ mod tests {
         assert!(Hauptschluessel::aus_datei(&pfad).is_err());
         std::fs::set_permissions(&pfad, std::fs::Permissions::from_mode(0o400)).unwrap();
         assert!(Hauptschluessel::aus_datei(&pfad).is_ok());
+        // So sieht ein Credential von systemd mit ACL aus.
+        std::fs::set_permissions(&pfad, std::fs::Permissions::from_mode(0o440)).unwrap();
+        assert!(Hauptschluessel::aus_datei(&pfad).is_err());
+        assert!(Hauptschluessel::lesen(&pfad, 0o037).is_ok());
         std::fs::remove_file(&pfad).unwrap();
     }
 }

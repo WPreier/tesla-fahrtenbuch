@@ -4,7 +4,7 @@
 
 Ein elektronisches Fahrtenbuch für Tesla-Fahrzeuge, das die Daten über die offizielle **Tesla Fleet API** und **Fleet Telemetry** bezieht, jede Fahrt und jeden Ladevorgang unveränderlich aufzeichnet und daraus prüffähige Unterlagen für das österreichische Finanzamt und die Steuerberatung erzeugt. Open Source unter der [Apache License 2.0](LICENSE).
 
-**Stand: Vorab-Plan, Fassung [0.11.0](VERSION) vom 25. Dezember 2026.** Fertig sind Website und Sprachen ([Kapitel 26](docs/26-sprachen.md)), Datenbank und verschlüsseltes Journal (`fb-ledger`, [Kapitel 05](docs/05-datenmodell-journal.md)), der Tesla-Simulator ([tesla-sim](crates/tesla-sim/README.md)), die Fahrterkennung ([fb-fahrt](crates/fb-fahrt/README.md), [Kapitel 06](docs/06-fahrtenbuch-logik.md)), der Empfangsdienst für die Fahrzeugdaten ([fb-ingest](crates/fb-ingest/README.md)), das Monats-Fahrtenbuch als PDF und CSV ([fb-export](crates/fb-export/README.md)) und die Weboberfläche mit Fahrer-Check-in ([fb-api](crates/fb-api/README.md), zum Ausprobieren `deploy/probe.sh`), bisher nur am Simulator erprobt; Tesla-Anmeldung, Siegel und eigene CA fehlen noch. Übernommener Code aus PPCShop und ppc-sealservice liegt als Kopie bereit ([crates/HERKUNFT.md](crates/HERKUNFT.md)). Jede Änderung am Plan bekommt eine neue Versionsnummer und einen Eintrag im [CHANGELOG](CHANGELOG.md).
+**Stand: Vorab-Plan, Fassung [0.12.0](VERSION) vom 25. Dezember 2026.** Fertig sind Website und Sprachen ([Kapitel 26](docs/26-sprachen.md)), Datenbank und verschlüsseltes Journal (`fb-ledger`, [Kapitel 05](docs/05-datenmodell-journal.md)), der Tesla-Simulator ([tesla-sim](crates/tesla-sim/README.md)), die Fahrterkennung ([fb-fahrt](crates/fb-fahrt/README.md), [Kapitel 06](docs/06-fahrtenbuch-logik.md)), der Empfangsdienst für die Fahrzeugdaten ([fb-ingest](crates/fb-ingest/README.md)), das Monats-Fahrtenbuch als PDF und CSV ([fb-export](crates/fb-export/README.md)) und die Weboberfläche mit Fahrer-Check-in ([fb-api](crates/fb-api/README.md), zum Ausprobieren `deploy/probe.sh`, [Installation auf dem Server](docs/installation.md)), bisher nur am Simulator erprobt; Tesla-Anmeldung, Siegel und eigene CA fehlen noch. Übernommener Code aus PPCShop und ppc-sealservice liegt als Kopie bereit ([crates/HERKUNFT.md](crates/HERKUNFT.md)). Jede Änderung am Plan bekommt eine neue Versionsnummer und einen Eintrag im [CHANGELOG](CHANGELOG.md).
 
 **Produkt:** PPC Fahrtenbuch – für Tesla-Fahrzeuge, unter `tfb.ppc.at`. **Hersteller:** Ing. Wolfgang Preier (Einzelunternehmen PPC, Pilgersdorf); Co-Autor: Claude (Anthropic), siehe [AUTHORS.md](AUTHORS.md).
 
@@ -76,7 +76,7 @@ Weitere Verzeichnisse:
 | [recht/](recht/) | Rechtsquellen mit Fundstellen und Prüfstand |
 | [vorlagen/](vorlagen/) | Entwürfe: Datenschutzinformation, Fahrerinformation, Verarbeitungsverzeichnis, DSFA, Betriebsvereinbarung |
 | [tesla/](tesla/) | Telemetrie-Felder, OAuth-Scopes, Beispielkonfiguration |
-| [deploy/](deploy/README.md) | Inbetriebnahme: DNS, seda- und sedat-Ausschnitte, App-Schlüssel, Tesla-Antrag |
+| [deploy/](deploy/README.md) | Installation auf dem Server, Inbetriebnahme: DNS, seda- und sedat-Ausschnitte, App-Schlüssel, Tesla-Antrag |
 | [texte/](texte/) | Texte aller Sprachen, Vorlagen und Betreiberangaben für die Website ([Kapitel 26](docs/26-sprachen.md)) |
 | [site/](site/) | statische Seiten für seda, aus `texte/` erzeugt: `tfb.ppc.at` (Start, Impressum, Datenschutz) und `ca.tfb.ppc.at` |
 | [diagramme/](diagramme/) | Diagramme als Graphviz-Quelle und PNG |

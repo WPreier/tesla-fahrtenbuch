@@ -8,6 +8,7 @@ Jede Fassung ist ein Commit auf `main`. Tags `vX.Y.Z` werden auf diese Commits g
 
 | Fassung | Commit | Inhalt |
 |---|---|---|
+| 0.12.0 | `HASH` | Installation auf dem Server |
 | 0.11.0 | `f07ff7b` | Monats-Fahrtenbuch als PDF und CSV |
 | 0.10.0 | `a71a8c7` | Weboberfläche mit Fahrer-Check-in |
 | 0.9.0 | `68e4881` | Mock-Tesla-Dienst mit „Hedwig“ |
@@ -24,6 +25,14 @@ Jede Fassung ist ein Commit auf `main`. Tags `vX.Y.Z` werden auf diese Commits g
 | 0.2.1 | `f77a1ea` | Malama, Betriebsrat, Rechtsform, Auftrag an sedat |
 | 0.2.0 | `5242a63` | Code kopiert statt eingebunden, CRA von Anfang an |
 | 0.1.0 | `982aebf` | Vorab-Plan |
+
+## [0.12.0] – 2026-12-25
+
+- **Installation auf dem Server** ([Anleitung](docs/installation.md)): fertiges Paket für Debian 13, ein Skript für Datenbank, Benutzer, Schlüssel und Dienste, wahlweise als Probebetrieb mit „Hedwig“ in eigener Datenbank oder echt. Vor jeder Aktualisierung wird die Datenbank gesichert.
+- `deploy/server/verbinden.sh` ergänzt seda und sedat, zeigt jede Änderung vorher an und spielt bei einem Fehler den alten Stand zurück.
+- Vorlage für sedat berichtigt: Der Pfad `/api` wurde abgeschnitten und das PROXY-Protokoll mitgeschickt, `fb-api` wäre so nicht erreichbar gewesen.
+- `fb-ledger` liest den Hauptschlüssel jetzt auch mit den Rechten, die systemd vergibt; der Dienst wäre sonst nicht gestartet.
+- Noch offen: Probe auf einem echten Debian 13 mit systemd.
 
 ## [0.11.0] – 2026-12-25
 

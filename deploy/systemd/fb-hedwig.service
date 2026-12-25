@@ -1,0 +1,42 @@
+# Testfahrzeug „Hedwig“ für die Probe-Installation (docs/installation.md). Die Bedienseite
+# hört nur auf 127.0.0.1 und darf nie über sedat erreichbar sein.
+[Unit]
+Description=Fahrtenbuch: Testfahrzeug Hedwig
+Wants=fb-ingest.service
+After=fb-ingest.service
+StartLimitIntervalSec=0
+
+[Service]
+DynamicUser=yes
+# Darf den Socket von fb-ingest öffnen.
+SupplementaryGroups=fb-bus
+ExecStart=/usr/local/bin/tesla-sim mock HEDWIG 127.0.0.1:8600 /run/fb-ingest/bus.sock
+IPAddressDeny=any
+IPAddressAllow=localhost
+Restart=always
+RestartSec=2
+
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+LimitCORE=0
+
+[Install]
+WantedBy=multi-user.target

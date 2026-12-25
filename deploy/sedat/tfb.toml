@@ -1,28 +1,53 @@
-# Ausschnitt für die sedat-Konfiguration bei Malama (sedat ab 0.3.2).
-# In die bestehende sedat.toml übernehmen.
+# Ausschnitt für die sedat-Konfiguration (geprüft mit sedat aus dem Repository WPreier/sedat).
+# In die bestehende sedat.toml übernehmen, danach: sedat --config /etc/sedat/sedat.toml --validate
 
-# [acme] – die bestehende Liste um diese zwei Namen ergänzen.
-# tm.tfb.ppc.at gehört NICHT hierher: dort terminiert fleet-telemetry selbst
-# mit dem Zertifikat der eigenen CA (docs/25-eigene-ca.md).
-#   domains = [ …, "tfb.ppc.at", "ca.tfb.ppc.at" ]
+# Läuft ACME, dort die Liste ergänzen; sonst muss das vorhandene Zertifikat tfb.ppc.at enthalten:
+#   domains = [ …, "tfb.ppc.at" ]
 
 [[routes.hosts]]
 host = "tfb.ppc.at"
+
 [[routes.hosts.paths]]
 prefix = "/"
-upstream = "http://127.0.0.1:8031"      # seda, Site tfb
-# sobald fb-api läuft, zusätzlich:
+upstream = "http://127.0.0.1:8007"      # seda, Site tfb
+
+# fb-api. Beide Zusätze sind nötig: Der Pfad muss vollständig ankommen, und
+# fb-api versteht das PROXY-Protokoll nicht.
+[[routes.hosts.paths]]
+prefix = "/api"
+upstream = "http://127.0.0.1:8040"
+strip_prefix = false
+proxy_protocol_outbound = "off"
+max_body_bytes = 65536
+max_response_body_bytes = 16777216      # Fahrtenbuch als PDF
+
+# Anmelden und Einladungen strenger begrenzen.
+[[routes.hosts.paths]]
+prefix = "/api/anmelden"
+upstream = "http://127.0.0.1:8040"
+strip_prefix = false
+proxy_protocol_outbound = "off"
+max_body_bytes = 65536
+rate_limit_per_ip = 1
+rate_limit_burst = 10
+
+[[routes.hosts.paths]]
+prefix = "/api/einladung"
+upstream = "http://127.0.0.1:8040"
+strip_prefix = false
+proxy_protocol_outbound = "off"
+max_body_bytes = 65536
+rate_limit_per_ip = 1
+rate_limit_burst = 10
+
+# Später: öffentliche Seite der eigenen CA (docs/25-eigene-ca.md).
+# [[routes.hosts]]
+# host = "ca.tfb.ppc.at"
 # [[routes.hosts.paths]]
-# prefix = "/api"
-# upstream = "http://127.0.0.1:8040"    # fb-api
+# prefix = "/"
+# upstream = "http://127.0.0.1:8032"
 
-[[routes.hosts]]
-host = "ca.tfb.ppc.at"
-[[routes.hosts.paths]]
-prefix = "/"
-upstream = "http://127.0.0.1:8032"      # seda, Site tfbca
-
-# Telemetrie der Fahrzeuge: unverändert durchreichen (O-25, ab Modulwoche 3,
+# Später: Telemetrie der Fahrzeuge unverändert durchreichen (O-25, ab Modulwoche 3,
 # sobald fleet-telemetry läuft).
 # [[passthrough]]
 # sni = "tm.tfb.ppc.at"

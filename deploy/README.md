@@ -1,12 +1,13 @@
 # Inbetriebnahme Teil 1: Website, App-Schlüssel und Tesla-Antrag
 
-**Kurz:** Vorarbeiten V-01, V-02 und V-07 aus [docs/22](../docs/22-umsetzungsplan.md). Am Ende ist die App bei Tesla beantragt, nach der Freigabe für die Region EU registriert, und `https://tfb.ppc.at` zeigt Startseite, Impressum, Datenschutzerklärung und den öffentlichen App-Schlüssel. Es läuft noch kein eigener Dienst; alles ist statisch in seda hinter sedat.
+**Kurz:** Vorarbeiten V-01, V-02 und V-07 aus [docs/22](../docs/22-umsetzungsplan.md). Am Ende ist die App bei Tesla beantragt, nach der Freigabe für die Region EU registriert, und `https://tfb.ppc.at` zeigt Startseite, Impressum, Datenschutzerklärung und den öffentlichen App-Schlüssel. Dafür braucht es noch keinen eigenen Dienst; alles ist statisch in seda hinter sedat.
 
 | Datei | Inhalt |
 |---|---|
 | [dns/tfb.ppc.at.zone](dns/tfb.ppc.at.zone) | DNS-Einträge mit CAA |
 | [seda/tfb.toml](seda/tfb.toml) | zwei statische Sites in seda (`tfb`, `tfbca`) |
 | [sedat/tfb.toml](sedat/tfb.toml) | Routen und ACME-Namen in sedat, Durchleitung für später |
+| [server/](server/) | Installation der Dienste, Verbindung mit seda und sedat, Paketbau ([Anleitung](../docs/installation.md)) |
 | [../site/fahrtenbuch/](../site/fahrtenbuch/) | Startseite, Impressum, Datenschutzerklärung in 22 Sprachen, erzeugt aus [../texte/](../texte/) ([Kapitel 26](../docs/26-sprachen.md)) |
 | [../site/ca/](../site/ca/) | öffentliche Seite der eigenen CA (wird in MW 3 befüllt) |
 
@@ -43,6 +44,8 @@ sudo -u fb-proxy openssl ec -pubin -in /etc/fb/tesla/public-key.pem -text -noout
 Den Benutzer `fb-proxy` vorher anlegen (`useradd --system --no-create-home fb-proxy`). Sicherung: `private-key.pem` mit `age` oder `gpg` verschlüsselt auf den WORM-Speicher bzw. USB-Stick im Safe; nie unverschlüsselt kopieren, nie ins Repository.
 
 ## Schritt 4: Sites in seda und Routen in sedat
+
+Wer das ganze Fahrtenbuch einrichtet, folgt der [Installation](../docs/installation.md); hier fehlt dann nur noch der Tesla-Schlüssel unter `.well-known`.
 
 ```sh
 sudo install -d /opt/tfb/site/.well-known/appspecific /opt/tfb/ca
