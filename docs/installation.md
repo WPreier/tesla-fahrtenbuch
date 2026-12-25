@@ -58,7 +58,7 @@ Die Bedienseite ist absichtlich nicht über das Internet erreichbar, nur über S
 ssh -L 8600:127.0.0.1:8600 <Benutzer>@<Server>
 ```
 
-Solange die Verbindung offen ist, am eigenen Rechner `http://127.0.0.1:8600` öffnen und eine Fahrt starten. Sie erscheint in der App unter „Fahrten“.
+Solange die Verbindung offen ist, am eigenen Rechner `http://127.0.0.1:8600` öffnen und eine Fahrt starten, dann „Hier parken“. Etwa fünf Minuten nach dem Abstellen steht sie in der App unter „Alle Fahrten“; so lange wartet die Fahrterkennung, ob es nur ein kurzer Halt war.
 
 ## Aktualisieren, Umschalten, Entfernen
 
