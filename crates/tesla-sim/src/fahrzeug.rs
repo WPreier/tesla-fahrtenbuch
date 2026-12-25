@@ -1,5 +1,7 @@
 //! Zustand eines Fahrzeugs in jeder Sekunde eines Szenarios.
 
+use std::sync::Arc;
+
 use crate::szenario::{Fahrzeug, Ladeart, Ort, Schritt};
 
 /// Nutzbare Batterie der simulierten Fahrzeuge.
@@ -44,6 +46,50 @@ pub struct Zustand {
     pub geladen_batterie_wh: i64,
     pub zuhause: bool,
     pub firma: bool,
+    pub bord: Bord,
+    pub version: Arc<str>,
+}
+
+/// Was sich am stehenden Fahrzeug durch Befehle ändert.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Bord {
+    pub verriegelt: bool,
+    pub waechter: bool,
+    /// Prozent.
+    pub ladelimit: i64,
+    pub ladeklappe: bool,
+    pub klima: bool,
+    /// Alle Temperaturen in Zehntelgrad.
+    pub soll_e1: i64,
+    pub innen_e1: i64,
+    pub aussen_e1: i64,
+    /// Sekunde, für die `innen_e1` gilt.
+    seit_s: i64,
+}
+
+/// Sekunden je Zehntelgrad: mit Klimaanlage 2 Grad je Minute, sonst 1 Grad in 5 Minuten.
+const KLIMA_S: i64 = 3;
+const AUSKUEHLEN_S: i64 = 30;
+
+impl Bord {
+    /// Innentemperatur in einer Sekunde des Szenarios.
+    pub fn innen_bei(&self, sekunde: i64) -> i64 {
+        let (ziel, takt) = if self.klima {
+            (self.soll_e1, KLIMA_S)
+        } else {
+            (self.aussen_e1, AUSKUEHLEN_S)
+        };
+        let weg = (sekunde - self.seit_s).max(0) / takt;
+        self.innen_e1 + (ziel - self.innen_e1).clamp(-weg, weg)
+    }
+
+    /// Schaltet die Klimaanlage; die Temperatur läuft von hier aus weiter.
+    pub fn klima_schalten(&mut self, sekunde: i64, an: bool, soll_e1: i64) {
+        self.innen_e1 = self.innen_bei(sekunde);
+        self.seit_s = sekunde;
+        self.klima = an;
+        self.soll_e1 = soll_e1;
+    }
 }
 
 /// Ein Ladevorgang mit Beginn und Ende in Sekunden ab Szenario-Beginn.
@@ -90,7 +136,7 @@ fn nahe(a: Ort, b: Option<Ort>) -> bool {
 
 /// Rechnet das Szenario eines Fahrzeugs durch. Gleiche Eingabe, gleiches Ergebnis.
 pub fn verlauf(f: &Fahrzeug) -> Verlauf {
-    let mut z = Zustand {
+    let z = Zustand {
         gang: Gang::P,
         km_stand_m: f.km_stand_m,
         ort: f.ort,
@@ -105,83 +151,143 @@ pub fn verlauf(f: &Fahrzeug) -> Verlauf {
         geladen_batterie_wh: 0,
         zuhause: false,
         firma: false,
+        bord: Bord {
+            verriegelt: true,
+            waechter: false,
+            ladelimit: f.ladelimit,
+            ladeklappe: false,
+            klima: false,
+            soll_e1: 210,
+            innen_e1: f.innen_e1,
+            aussen_e1: f.aussen_e1,
+            seit_s: 0,
+        },
+        version: f.version.as_str().into(),
     };
-    let mut zustaende = Vec::new();
-    let mut ladevorgaenge = Vec::new();
-    let mut merken = |z: &Zustand| {
-        let mut z = z.clone();
-        z.zuhause = nahe(z.ort, f.zuhause);
-        z.firma = nahe(z.ort, f.firma);
-        zustaende.push(z);
+    let mut v = Verlauf {
+        zustaende: Vec::new(),
+        ladevorgaenge: Vec::new(),
     };
-    let mut beginn = 0i64;
-    for schritt in &f.ablauf {
-        let dauer = schritt.sekunden();
-        let a = z.clone(); // Zustand am Beginn des Schritts
-        match schritt {
-            Schritt::Parken { .. } => {
-                z.laden = Ladezustand::Getrennt;
-                z.ladeart = None;
-                (0..dauer).for_each(|_| merken(&z));
-            }
-            Schritt::Fahren {
-                nach,
-                meter,
-                kmh,
-                ziel,
-            } => {
-                z.gang = Gang::D;
-                z.laden = Ladezustand::Getrennt;
-                z.ladeart = None;
-                z.ziel = ziel.clone().map(|n| (n, *nach));
-                for s in 0..dauer {
-                    // In der ersten Sekunde steht das Fahrzeug noch.
-                    z.kmh = if s == 0 { 0 } else { *kmh };
-                    fahren(&mut z, &a, *nach, meter * s / dauer, *meter);
-                    merken(&z);
-                }
-                fahren(&mut z, &a, *nach, *meter, *meter);
-                z.gang = Gang::P;
-                z.kmh = 0;
-                z.ziel = None;
-            }
-            Schritt::Laden {
-                ladeart,
-                watt,
-                wh,
-                ort_name,
-                cent_je_kwh,
-            } => {
-                z.ladeart = Some(*ladeart);
-                for s in 0..dauer {
-                    z.laden = if s == 0 {
-                        Ladezustand::Beginnt
-                    } else {
-                        Ladezustand::Laedt
-                    };
-                    z.watt = if s == 0 { 0 } else { *watt };
-                    laden(&mut z, &a, *ladeart, (watt * s / 3600).min(*wh));
-                    merken(&z);
-                }
-                laden(&mut z, &a, *ladeart, *wh);
-                z.laden = Ladezustand::Fertig;
-                z.watt = 0;
-                ladevorgaenge.push(Ladevorgang {
-                    ab_s: beginn,
-                    bis_s: beginn + dauer,
-                    ladeart: *ladeart,
-                    wh: *wh,
-                    ort_name: ort_name.clone(),
-                    cent_je_kwh: *cent_je_kwh,
-                });
-            }
+    v.rechnen(f, z, &f.ablauf);
+    v
+}
+
+impl Verlauf {
+    /// Bricht ab, was in `sekunde` läuft, und beginnt dort mit `schritt`.
+    pub fn eingreifen(&mut self, f: &Fahrzeug, sekunde: i64, schritt: &Schritt) {
+        let mut z = self.bei(sekunde).clone();
+        let laenge = usize::try_from(sekunde.max(0)).unwrap_or(usize::MAX);
+        self.zustaende.resize(laenge, z.clone());
+        self.ladevorgaenge.retain(|l| l.ab_s < sekunde);
+        for l in self.ladevorgaenge.iter_mut().filter(|l| l.bis_s > sekunde) {
+            l.bis_s = sekunde;
+            l.wh = z.geladen_wh;
         }
-        beginn += dauer;
+        if z.gang == Gang::D {
+            z.gang = Gang::P;
+            z.bord.verriegelt = true;
+        }
+        if z.ladeart.take().is_some() {
+            z.laden = Ladezustand::Getrennt;
+            z.bord.ladeklappe = false;
+        }
+        z.kmh = 0;
+        z.ziel = None;
+        z.watt = 0;
+        self.rechnen(f, z, std::slice::from_ref(schritt));
     }
-    merken(&z);
-    Verlauf {
-        zustaende,
-        ladevorgaenge,
+
+    /// Ändert die Ausstattung ab `sekunde`.
+    pub fn bord_aendern(&mut self, sekunde: i64, aendern: impl Fn(&mut Bord)) {
+        let ab = usize::try_from(sekunde.max(0)).unwrap_or(usize::MAX);
+        if ab >= self.zustaende.len() {
+            let z = self.bei(sekunde).clone();
+            self.zustaende.resize(ab + 1, z);
+        }
+        for z in &mut self.zustaende[ab..] {
+            aendern(&mut z.bord);
+        }
+    }
+
+    /// Hängt den Ablauf ab dem Zustand `z` an.
+    fn rechnen(&mut self, f: &Fahrzeug, mut z: Zustand, ablauf: &[Schritt]) {
+        let zustaende = &mut self.zustaende;
+        let ladevorgaenge = &mut self.ladevorgaenge;
+        let mut beginn = i64::try_from(zustaende.len()).unwrap_or(i64::MAX);
+        let mut merken = |z: &Zustand| {
+            let mut z = z.clone();
+            z.zuhause = nahe(z.ort, f.zuhause);
+            z.firma = nahe(z.ort, f.firma);
+            if z.gang == Gang::D {
+                z.bord.verriegelt = false;
+            }
+            z.bord.ladeklappe |= z.ladeart.is_some();
+            zustaende.push(z);
+        };
+        for schritt in ablauf {
+            let dauer = schritt.sekunden();
+            let a = z.clone(); // Zustand am Beginn des Schritts
+            match schritt {
+                Schritt::Parken { .. } => {
+                    z.laden = Ladezustand::Getrennt;
+                    z.ladeart = None;
+                    (0..dauer).for_each(|_| merken(&z));
+                }
+                Schritt::Fahren {
+                    nach,
+                    meter,
+                    kmh,
+                    ziel,
+                } => {
+                    z.gang = Gang::D;
+                    z.laden = Ladezustand::Getrennt;
+                    z.ladeart = None;
+                    z.ziel = ziel.clone().map(|n| (n, *nach));
+                    for s in 0..dauer {
+                        // In der ersten Sekunde steht das Fahrzeug noch.
+                        z.kmh = if s == 0 { 0 } else { *kmh };
+                        fahren(&mut z, &a, *nach, meter * s / dauer, *meter);
+                        merken(&z);
+                    }
+                    fahren(&mut z, &a, *nach, *meter, *meter);
+                    z.gang = Gang::P;
+                    z.kmh = 0;
+                    z.ziel = None;
+                }
+                Schritt::Laden {
+                    ladeart,
+                    watt,
+                    wh,
+                    ort_name,
+                    cent_je_kwh,
+                } => {
+                    z.ladeart = Some(*ladeart);
+                    for s in 0..dauer {
+                        z.laden = if s == 0 {
+                            Ladezustand::Beginnt
+                        } else {
+                            Ladezustand::Laedt
+                        };
+                        z.watt = if s == 0 { 0 } else { *watt };
+                        laden(&mut z, &a, *ladeart, (watt * s / 3600).min(*wh));
+                        merken(&z);
+                    }
+                    laden(&mut z, &a, *ladeart, *wh);
+                    z.laden = Ladezustand::Fertig;
+                    z.watt = 0;
+                    ladevorgaenge.push(Ladevorgang {
+                        ab_s: beginn,
+                        bis_s: beginn + dauer,
+                        ladeart: *ladeart,
+                        wh: *wh,
+                        ort_name: ort_name.clone(),
+                        cent_je_kwh: *cent_je_kwh,
+                    });
+                }
+            }
+            beginn += dauer;
+        }
+        merken(&z);
     }
 }
 
@@ -249,5 +355,50 @@ mod tests {
         assert_ne!(v.bei(l.ab_s - 1).laden, Ladezustand::Beginnt);
         assert_eq!(v.bei(l.bis_s - 1).laden, Ladezustand::Laedt);
         assert_eq!(v.bei(l.bis_s).geladen_wh, l.wh);
+    }
+
+    #[test]
+    fn eingreifen_bricht_ab_und_rechnet_weiter() {
+        let s = Szenario::laden("T-LADEN-01").unwrap();
+        let f = &s.fahrzeuge[0];
+        let mut v = verlauf(f);
+        let l = v.ladevorgaenge[0].clone();
+        let mitte = l.ab_s + (l.bis_s - l.ab_s) / 2;
+        let geladen = v.bei(mitte).geladen_wh;
+        v.eingreifen(f, mitte, &Schritt::Parken { sekunden: 10 });
+        assert_eq!(v.ladevorgaenge.len(), 1);
+        assert_eq!(
+            (v.ladevorgaenge[0].bis_s, v.ladevorgaenge[0].wh),
+            (mitte, geladen)
+        );
+        assert_eq!(v.bei(mitte).laden, Ladezustand::Getrennt);
+        assert_eq!(v.zustaende.len() as i64, mitte + 11);
+        // Lange nach dem Ende: dazwischen steht das Fahrzeug.
+        let km = v.bei(mitte).km_stand_m;
+        let schritt = Schritt::Fahren {
+            nach: f.ort,
+            meter: 5000,
+            kmh: 50,
+            ziel: None,
+        };
+        v.eingreifen(f, mitte + 5000, &schritt);
+        assert_eq!(v.bei(mitte + 4999).km_stand_m, km);
+        assert_eq!(v.bei(mitte + 5010).gang, Gang::D);
+        assert_eq!(v.bei(mitte + 9000).km_stand_m, km + 5000);
+    }
+
+    #[test]
+    fn innentemperatur_folgt_klima_und_wetter() {
+        let s = Szenario::laden("HEDWIG").unwrap();
+        let mut v = verlauf(&s.fahrzeuge[0]);
+        let innen = |v: &Verlauf, s: i64| v.bei(s).bord.innen_bei(s);
+        assert_eq!(innen(&v, 5000), 20);
+        v.bord_aendern(100, |b| b.klima_schalten(100, true, 210));
+        assert_eq!(innen(&v, 99), 20);
+        assert_eq!(innen(&v, 160), 40);
+        assert_eq!(innen(&v, 5000), 210);
+        v.bord_aendern(5000, |b| b.klima_schalten(5000, false, 210));
+        assert_eq!(innen(&v, 5300), 200);
+        assert_eq!(innen(&v, 99_999), 20);
     }
 }

@@ -150,6 +150,54 @@ fn funkloch_trennt_die_verbindung() {
     assert!(zeiten.is_sorted());
 }
 
+/// Mock-Dienst: Eine Fahrt von Hand kommt laufend beim Server an.
+#[test]
+fn mock_sendet_laufend() {
+    let mut s = Szenario::laden("HEDWIG").unwrap();
+    tesla_sim::mock::ab_jetzt(&mut s);
+    let satz = satz(&s);
+    let (adresse, empfangen) = empfaenger(&satz, Some(3));
+    let vin = s.fahrzeuge[0].vin.clone();
+    let api = Arc::new(FleetApi::neu(&s, "https://tfb.example/anmeldung/tesla"));
+    let ziel = Ziel {
+        adresse,
+        servername: NAME.into(),
+        ca: satz.server_ca.clone(),
+    };
+    let sender = Sender::neu(&vin, None, &satz.fahrzeuge[0].1, ziel, TEMPO).unwrap();
+    tesla_sim::mock::telemetrie_starten(
+        api.clone(),
+        vin.clone(),
+        Takte::projekt().unwrap(),
+        sender,
+    );
+    tesla_sim::mock::uhr_starten(api.clone(), 300);
+    let schritt = serde_json::json!({"vin": vin, "schritt": {
+        "tun": "fahren", "nach": {"lat_e6": 47_500_000, "lon_e6": 16_516_700},
+        "meter": 5_000, "kmh": 50,
+    }});
+    let a = fleet_api::Anfrage::neu("POST", "/sim/schritt").mit_json(&schritt);
+    assert_eq!(api.behandeln(&a).status, 200);
+    let gaenge = || -> Vec<i32> {
+        let l = empfangen.lock().unwrap();
+        let mut g: Vec<i32> = l
+            .iter()
+            .flat_map(|(_, p)| &p.data)
+            .filter_map(|d| match d.value.as_ref()?.value.as_ref()? {
+                draht::Wert::Gang(g) => Some(*g),
+                _ => None,
+            })
+            .collect();
+        g.dedup();
+        g
+    };
+    let frist = Instant::now() + Duration::from_secs(20);
+    while !gaenge().ends_with(&[5, 2]) {
+        assert!(Instant::now() < frist, "{:?}", gaenge());
+        std::thread::sleep(Duration::from_millis(50));
+    }
+}
+
 #[test]
 fn fremde_ca_wird_auf_beiden_seiten_abgelehnt() {
     let s = Szenario::laden("T-FAHRT-04").unwrap();

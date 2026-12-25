@@ -2,6 +2,23 @@
 
 Ersatz für Tesla in Entwicklung und Tests: Fahrzeuge, die Telemetrie senden, und eine Fleet API mit Anmeldung, Ladehistorie, Rechnungen und Befehlen. Alles läuft mit simulierter Zeit und liefert bei jedem Lauf dieselben Werte. Wird nicht ausgeliefert.
 
+## Mock-Dienst mit „Hedwig“
+
+```sh
+cargo run -p tesla-sim -- mock        # dann http://127.0.0.1:8600 im Browser öffnen
+```
+
+Ein Model Y Long Range in echter Zeit, mit den am 25.12.2026 in der Tesla-App abgelesenen Werten: 88 %, 107.107 km, geparkt, innen und außen 2 °C, Version 2026.44.25.2. Auf der Seite fährt, lädt und parkt man es von Hand oder stellt die Zeit vor. Dieselbe Adresse beantwortet die Fleet API; Befehle von dort und von der Seite wirken auf dasselbe Fahrzeug.
+
+Mit einem Telemetrie-Server sendet es auch laufend Daten, so lassen sich Fahrten bis ins Journal verfolgen:
+
+```sh
+tesla-sim zertifikate HEDWIG tm.sim.test /tmp/zert
+tesla-sim mock HEDWIG 127.0.0.1:8600 127.0.0.1:4443 tm.sim.test /tmp/zert
+```
+
+Angaben zum Ändern stehen in [szenarien/hedwig.json](szenarien/hedwig.json). **Nicht abgelesen, sondern angenommen:** die VIN (erfunden), das Ladelimit 90 %, 75 kWh Batterie mit 180 Wh/km (daraus die Reichweite) und die Koordinaten; sie zeigen auf die Ortsmitte von Pilgersdorf, nicht auf das Haus. Ein Lauf rechnet höchstens vier Tage.
+
 ## Benutzen
 
 ```sh
@@ -23,6 +40,9 @@ Die Uhr der Fleet API steht, bis sie jemand vorstellt:
 | `POST /sim/uhr` `{"vor_sekunden": 3600}` | Zeit vorstellen, nur vorwärts |
 | `POST /sim/stoerung` `{"status": 503, "anzahl": 2, "pfad": "/api/1/vehicles"}` | die nächsten Anfragen schlagen fehl |
 | `GET /sim/befehle` | angenommene Fahrzeugbefehle |
+| `GET /sim/zustand` | alle Fahrzeuge in km, °C und kWh |
+| `POST /sim/schritt` `{"vin": "…", "schritt": {"tun": "parken", "sekunden": 60}}` | ab jetzt fahren, laden oder parken; Form wie `ablauf` im Szenario |
+| `POST /sim/befehl` `{"vin": "…", "name": "door_lock", "inhalt": {}}` | Befehl wie aus der Tesla-App, ohne Anmeldung und Tageslimit |
 
 ## Was belegt ist
 
@@ -47,9 +67,9 @@ Diese Punkte beschreibt Tesla nicht oder nicht genau. **Mit den ersten echten Da
 
 ## Was fehlt
 
-- Signierte Befehle: Der Simulator prüft keine Signatur und ersetzt den Vehicle-Command-Proxy nicht. Befehle werden gezählt und vermerkt, ändern aber nichts am Fahrzeug.
+- Signierte Befehle: Der Simulator prüft keine Signatur und ersetzt den Vehicle-Command-Proxy nicht. Es wirken Schloss, Klima, Temperatur, Ladelimit, Ladeklappe, Wächter-Modus und `charge_stop`; alle anderen Befehle, auch `charge_start`, werden nur vermerkt.
 - `fleet_telemetry_errors` ist immer leer. Rechnungen sind mit „SIMULATION“ gekennzeichnet.
-- Gang R und N, Rekuperation, Höhenprofil und Temperaturverlauf.
+- Gang R und N, Rekuperation, Höhenprofil und Verlauf der Außentemperatur.
 
 ## Tests
 

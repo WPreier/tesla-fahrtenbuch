@@ -71,17 +71,24 @@ const FELDER: [(&str, i32, Lesen); 30] = [
     ("ChargingCableType", 185, |z| {
         z.ladeart.map_or(Wert::Ungueltig(true), |_| Wert::Kabel(1))
     }),
-    ("ChargeLimitSoc", 38, |_| Wert::Ganz(80)),
-    ("ChargePortDoorOpen", 183, |z| {
-        Wert::JaNein(z.ladeart.is_some())
+    ("ChargeLimitSoc", 38, |z| {
+        Wert::Ganz(i32::try_from(z.bord.ladelimit).unwrap_or(100))
     }),
-    ("Locked", 59, |z| Wert::JaNein(z.gang == Gang::P)),
-    ("SentryMode", 65, |_| Wert::Waechter(1)),
-    ("OutsideTemp", 86, |_| Wert::Zahl(bruch(85, 10))),
+    ("ChargePortDoorOpen", 183, |z| {
+        Wert::JaNein(z.bord.ladeklappe)
+    }),
+    ("Locked", 59, |z| Wert::JaNein(z.bord.verriegelt)),
+    // 1 = aus, 3 = scharf
+    ("SentryMode", 65, |z| {
+        Wert::Waechter(if z.bord.waechter { 3 } else { 1 })
+    }),
+    ("OutsideTemp", 86, |z| {
+        Wert::Zahl(bruch(z.bord.aussen_e1, 10))
+    }),
     ("LocatedAtHome", 229, |z| Wert::JaNein(z.zuhause)),
     ("LocatedAtWork", 230, |z| Wert::JaNein(z.firma)),
     ("SoftwareUpdateVersion", 220, |_| Wert::Text(" ".into())),
-    ("Version", 68, |_| Wert::Text("2026.44.3 sim".into())),
+    ("Version", 68, |z| Wert::Text(z.version.to_string())),
     ("TpmsPressureFl", 69, |_| Wert::Zahl(bruch(29, 10))),
     ("TpmsPressureFr", 70, |_| Wert::Zahl(bruch(29, 10))),
     ("TpmsPressureRl", 71, |_| Wert::Zahl(bruch(30, 10))),
@@ -183,8 +190,7 @@ pub fn zustellungen(s: &Szenario, f: &Fahrzeug, takte: &Takte) -> Vec<Zustellung
     let v = verlauf(f);
     let mut aus = Vec::new();
     let mut puffer: VecDeque<Nachricht> = VecDeque::new();
-    let mut gesendet: BTreeMap<i32, (i64, Wert)> = BTreeMap::new();
-    let mut nr = 0u64;
+    let mut melder = Melder::neu(takte.clone());
     let mut war_offline = false;
     let letzte = i64::try_from(v.zustaende.len()).unwrap_or(i64::MAX) - 1;
     // Ein Funkloch kann das Szenario überdauern; der Puffer kommt trotzdem an.
@@ -208,15 +214,13 @@ pub fn zustellungen(s: &Szenario, f: &Fahrzeug, takte: &Takte) -> Vec<Zustellung
                 .any(|l| l.neustart && l.ab_s + l.dauer_s == sek);
             if neustart {
                 puffer.clear();
-                gesendet.clear();
+                melder.neustart();
             }
         }
         war_offline = loch.is_some();
 
-        let werte = faellig(&v, sek, takte, &mut gesendet);
-        if !werte.is_empty() {
-            nr += 1;
-            puffer.push_back(Nachricht { nr, zeit, werte });
+        if let Some(n) = melder.sekunde(&v, sek, zeit) {
+            puffer.push_back(n);
             if puffer.len() > s.puffer_nachrichten {
                 puffer.pop_front();
             }
@@ -246,32 +250,63 @@ pub fn zustellungen(s: &Szenario, f: &Fahrzeug, takte: &Takte) -> Vec<Zustellung
     aus
 }
 
-/// Felder, deren Takt abgelaufen ist und deren Wert sich geändert hat.
-fn faellig(
-    v: &Verlauf,
-    sek: i64,
-    takte: &Takte,
-    gesendet: &mut BTreeMap<i32, (i64, Wert)>,
-) -> Vec<(&'static str, i32, Wert)> {
-    let z = v.bei(sek);
-    let mut aus = Vec::new();
-    for (name, nummer, lesen) in &FELDER {
-        let Some(takt) = takte.0.get(*name) else {
-            continue;
-        };
-        if let Some((zuletzt, _)) = gesendet.get(nummer)
-            && sek - zuletzt < *takt
-        {
-            continue;
+/// Entscheidet je Sekunde, was ein Fahrzeug sendet.
+#[derive(Debug)]
+pub struct Melder {
+    takte: Takte,
+    gesendet: BTreeMap<i32, (i64, Wert)>,
+    nr: u64,
+}
+
+impl Melder {
+    pub fn neu(takte: Takte) -> Self {
+        Self {
+            takte,
+            gesendet: BTreeMap::new(),
+            nr: 0,
         }
-        let wert = lesen(z);
-        if gesendet.get(nummer).is_some_and(|(_, alt)| *alt == wert) {
-            continue;
-        }
-        gesendet.insert(*nummer, (sek, wert.clone()));
-        aus.push((*name, *nummer, wert));
     }
-    aus
+
+    /// Danach gelten alle Werte als neu.
+    fn neustart(&mut self) {
+        self.gesendet.clear();
+    }
+
+    /// Nachricht mit den Feldern, deren Takt abgelaufen ist und deren Wert
+    /// sich geändert hat. Für jede Sekunde genau einmal und der Reihe nach aufrufen.
+    pub fn sekunde(&mut self, v: &Verlauf, sek: i64, zeit: Timestamp) -> Option<Nachricht> {
+        let z = v.bei(sek);
+        let mut werte = Vec::new();
+        for (name, nummer, lesen) in &FELDER {
+            let Some(takt) = self.takte.0.get(*name) else {
+                continue;
+            };
+            if let Some((zuletzt, _)) = self.gesendet.get(nummer)
+                && sek - zuletzt < *takt
+            {
+                continue;
+            }
+            let wert = lesen(z);
+            if self
+                .gesendet
+                .get(nummer)
+                .is_some_and(|(_, alt)| *alt == wert)
+            {
+                continue;
+            }
+            self.gesendet.insert(*nummer, (sek, wert.clone()));
+            werte.push((*name, *nummer, wert));
+        }
+        if werte.is_empty() {
+            return None;
+        }
+        self.nr += 1;
+        Some(Nachricht {
+            nr: self.nr,
+            zeit,
+            werte,
+        })
+    }
 }
 
 impl Zustellung {

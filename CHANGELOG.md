@@ -8,6 +8,7 @@ Jede Fassung ist ein Commit auf `main`. Tags `vX.Y.Z` werden auf diese Commits g
 
 | Fassung | Commit | Inhalt |
 |---|---|---|
+| 0.9.0 | `68e4881` | Mock-Tesla-Dienst mit „Hedwig“ |
 | 0.8.0 | `51db7f0` | Empfangsdienst für die Fahrzeugdaten |
 | 0.7.1 | `c15f4c2` | Anleitung zur Fahrterkennung |
 | 0.7.0 | `cff71ab` | Fahrterkennung mit Lückenfahrten |
@@ -21,6 +22,12 @@ Jede Fassung ist ein Commit auf `main`. Tags `vX.Y.Z` werden auf diese Commits g
 | 0.2.1 | `f77a1ea` | Malama, Betriebsrat, Rechtsform, Auftrag an sedat |
 | 0.2.0 | `5242a63` | Code kopiert statt eingebunden, CRA von Anfang an |
 | 0.1.0 | `982aebf` | Vorab-Plan |
+
+## [0.9.0] – 2026-12-25
+
+- **Mock-Tesla-Dienst** (`tesla-sim mock`, [README](crates/tesla-sim/README.md#mock-dienst-mit-hedwig)): das Model Y „Hedwig“ in echter Zeit mit Bedienseite im Browser. Es fährt, lädt und parkt auf Knopfdruck, beantwortet die Fleet API und sendet auf Wunsch laufend Telemetrie an Teslas `fleet-telemetry`.
+- Befehle für Schloss, Klima, Temperatur, Ladelimit, Ladeklappe, Wächter-Modus und Ladeende wirken jetzt am simulierten Fahrzeug.
+- Szenarien kennen Modell, Adresse, Version, Ladelimit und Temperaturen.
 
 ## [0.8.0] – 2026-12-23
 

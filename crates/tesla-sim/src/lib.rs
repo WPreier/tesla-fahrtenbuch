@@ -5,6 +5,7 @@
 //! * [`telemetrie`]: Signale nach Takt und Änderung, Puffer im Funkloch.
 //! * [`draht`]: Umschlag und Protobuf wie beim echten Fahrzeug.
 //! * [`sender`]: Verbindung mit mTLS zu Teslas `fleet-telemetry`.
+//! * [`mock`]: Fahrzeug in echter Zeit mit Bedienseite im Browser.
 //! * [`zertifikate`]: Test-CAs und Fahrzeugzertifikate.
 //! * [`fleet_api`]: Fleet API mit OAuth, Ladehistorie, Befehlen, Limits, Fehlern.
 //!
@@ -13,6 +14,7 @@
 pub mod draht;
 pub mod fahrzeug;
 pub mod fleet_api;
+pub mod mock;
 pub mod sender;
 pub mod szenario;
 pub mod telemetrie;

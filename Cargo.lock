@@ -517,7 +517,7 @@ checksum = "4443176a9f2c162692bd3d352d745ef9413eec5782a80d8fd6f8a1ac692a07f7"
 
 [[package]]
 name = "fb-fahrt"
-version = "0.8.0"
+version = "0.9.0"
 dependencies = [
  "fb-ledger",
  "fb-verify",
@@ -533,7 +533,7 @@ dependencies = [
 
 [[package]]
 name = "fb-ingest"
-version = "0.8.0"
+version = "0.9.0"
 dependencies = [
  "fb-fahrt",
  "fb-ledger",
@@ -550,7 +550,7 @@ dependencies = [
 
 [[package]]
 name = "fb-journal"
-version = "0.8.0"
+version = "0.9.0"
 dependencies = [
  "hex",
  "jiff",
@@ -562,7 +562,7 @@ dependencies = [
 
 [[package]]
 name = "fb-ledger"
-version = "0.8.0"
+version = "0.9.0"
 dependencies = [
  "chacha20poly1305",
  "fb-journal",
@@ -581,7 +581,7 @@ dependencies = [
 
 [[package]]
 name = "fb-log"
-version = "0.8.0"
+version = "0.9.0"
 dependencies = [
  "base64 0.22.1",
  "hex",
@@ -590,7 +590,7 @@ dependencies = [
 
 [[package]]
 name = "fb-netz"
-version = "0.8.0"
+version = "0.9.0"
 dependencies = [
  "rustls",
  "ureq",
@@ -598,7 +598,7 @@ dependencies = [
 
 [[package]]
 name = "fb-siegel"
-version = "0.8.0"
+version = "0.9.0"
 dependencies = [
  "aws-lc-rs",
  "fb-journal",
@@ -611,7 +611,7 @@ dependencies = [
 
 [[package]]
 name = "fb-signer"
-version = "0.8.0"
+version = "0.9.0"
 dependencies = [
  "fb-netz",
  "fb-siegel",
@@ -627,7 +627,7 @@ dependencies = [
 
 [[package]]
 name = "fb-site"
-version = "0.8.0"
+version = "0.9.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -635,21 +635,21 @@ dependencies = [
 
 [[package]]
 name = "fb-texte"
-version = "0.8.0"
+version = "0.9.0"
 dependencies = [
  "serde_json",
 ]
 
 [[package]]
 name = "fb-uhr"
-version = "0.8.0"
+version = "0.9.0"
 dependencies = [
  "jiff",
 ]
 
 [[package]]
 name = "fb-verify"
-version = "0.8.0"
+version = "0.9.0"
 dependencies = [
  "ed25519-dalek",
  "fb-texte",
@@ -662,7 +662,7 @@ dependencies = [
 
 [[package]]
 name = "fb-worm"
-version = "0.8.0"
+version = "0.9.0"
 dependencies = [
  "fb-netz",
  "hex",
@@ -673,7 +673,7 @@ dependencies = [
 
 [[package]]
 name = "fb-zeitstempel"
-version = "0.8.0"
+version = "0.9.0"
 dependencies = [
  "aws-lc-rs",
  "cmpv2",
@@ -1733,7 +1733,7 @@ dependencies = [
 
 [[package]]
 name = "tesla-sim"
-version = "0.8.0"
+version = "0.9.0"
 dependencies = [
  "fb-uhr",
  "flatbuffers",

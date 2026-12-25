@@ -1,0 +1,29 @@
+{
+  "kennung": "HEDWIG",
+  "beschreibung": "Model Y Long Range im Stand für den Mock-Dienst (tesla-sim mock).",
+  "start": "2026-12-25T13:00:00+01:00",
+  "fahrzeuge": [
+    {
+      "vin": "XP7YGTEST00107107",
+      "name": "Hedwig",
+      "modell": "Model Y Long Range",
+      "adresse": "Sportplatzgasse 3, 7441 Pilgersdorf",
+      "version": "2026.44.25.2",
+      "km_stand_m": 107107000,
+      "ladestand_e2": 8800,
+      "ladelimit": 90,
+      "innen_e1": 20,
+      "aussen_e1": 20,
+      "ort": {
+        "lat_e6": 47433300,
+        "lon_e6": 16350000
+      },
+      "ablauf": [
+        {
+          "tun": "parken",
+          "sekunden": 60
+        }
+      ]
+    }
+  ]
+}
