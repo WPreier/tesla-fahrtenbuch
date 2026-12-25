@@ -152,6 +152,16 @@ async function zeigen() {
     haupt.replaceChildren(anmeldeSeite());
     return;
   }
+  if (seite === "tesla") {
+    // Zurück von Tesla. Der Code gilt nur einmal, also gleich aus der Adresse nehmen.
+    history.replaceState(null, "", "#verwaltung");
+    if (rest.length === 2) {
+      await tun(null, () => api("tesla/abschliessen", { zeichen: rest[0], code: rest[1] }));
+    } else {
+      melden(t("f.tesla_abgebrochen"), true);
+    }
+    return zeigen();
+  }
   const alle = seiten();
   const [name, bauen] = alle.find(([n]) => n === seite) ?? alle[0];
   kopf.replaceChildren(
@@ -440,6 +450,7 @@ function autoKarte(f, offen, nfc) {
 
 async function verwaltungSeite() {
   const { unbekannt } = await stammdaten();
+  const tesla = await api("tesla");
   const neu = () => zeigen();
   return [
     h("h1", {}, t("nav.verwaltung")),
@@ -447,10 +458,38 @@ async function verwaltungSeite() {
     ...unbekannt.map((vin) => h("p", {}, h("span", { class: "fehlt" }, t("fahrzeug.neu_gesehen", { vin })))),
     ...fahrzeuge.map((f) => fahrzeugKarte(f, neu)),
     h("details", { class: "block", open: fahrzeuge.length === 0 }, h("summary", {}, t("fahrzeug.anlegen")), fahrzeugForm({ vin: unbekannt[0] ?? "" }, neu)),
+    ...teslaBlock(tesla, neu),
     h("h2", {}, t("personen")),
     ...personen.map((p) => personKarte(p, neu)),
     h("details", { class: "block" }, h("summary", {}, t("person.anlegen")), personForm(null, neu)),
   ];
+}
+
+/** Verbindung mit dem Tesla-Konto des Unternehmens. */
+function teslaBlock(a, neu) {
+  if (!a.eingerichtet && a.zustand === "getrennt") return [];
+  if (a.wartet) setTimeout(() => { if (teile()[0] === "verwaltung") zeigen(); }, 2500);
+  const knopf = (k, haupt, f) => h("button", { class: haupt ? "haupt" : null, disabled: a.wartet, onclick: (e) => tun(e, () => f(e)) }, t(k));
+  const verbinden = knopf(a.zustand === "verbunden" ? "tesla.erneut" : "tesla.verbinden", a.zustand !== "verbunden", async () => {
+    location.assign((await bestaetigt("tesla/beginnen", {})).adresse);
+  });
+  const verbunden = a.zustand === "verbunden";
+  return [
+    h("h2", {}, t("tesla.titel")),
+    h("p", {}, a.wartet ? t("tesla.wartet") : t(`tesla.${a.zustand}`, { zeit: a.abgeglichen ? zeitpunkt(a.abgeglichen) : "–" })),
+    a.fehler && !a.wartet && h("p", {}, h("span", { class: "fehlt" }, T[`tesla.f.${a.fehler}`] ?? t("tesla.f.stoerung"))),
+    ...a.fahrzeuge.filter((f) => !f.bekannt).map((f) => h("details", { class: "block" },
+      h("summary", {}, t("tesla.uebernehmen", { name: f.name || f.vin })),
+      fahrzeugForm({ vin: f.vin, name: f.name }, neu))),
+    h("div", { class: "reihe" },
+      a.eingerichtet && verbinden,
+      verbunden && knopf("tesla.abgleichen", false, async () => { await api("tesla/abgleichen", {}); neu(); }),
+      verbunden && knopf("tesla.trennen", false, async (e) => {
+        if (!frage(e.currentTarget, t("tesla.sicher"))) return;
+        await bestaetigt("tesla/trennen", {});
+        neu();
+      })),
+  ].filter(Boolean);
 }
 
 function fahrzeugKarte(f, neu) {

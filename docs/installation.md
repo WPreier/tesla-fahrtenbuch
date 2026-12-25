@@ -21,9 +21,9 @@ Das [Skript](../deploy/server/installieren.sh) prüft zuerst alles und ändert d
 
 | Was | Wo |
 |---|---|
-| Programme | `/usr/local/bin/fb-api`, `fb-ingest`, `fb-ledger`, `tesla-sim`, `/usr/local/sbin/fb-einladen` |
-| Dienste | `fb-api` (127.0.0.1:8040), `fb-ingest` (Unix-Socket), im Probebetrieb `fb-hedwig` (127.0.0.1:8600) |
-| Benutzer | `fb_api`, `fb_ingest`, Gruppe `fb-bus` |
+| Programme | `/usr/local/bin/fb-api`, `fb-ingest`, `fb-ledger`, `fb-fleet`, `tesla-sim`, `/usr/local/sbin/fb-einladen` |
+| Dienste | `fb-api` (127.0.0.1:8040), `fb-ingest` (Unix-Socket), `fb-fleet` (Tesla-Konto, nimmt nichts an), im Probebetrieb `fb-hedwig` (127.0.0.1:8600) |
+| Benutzer | `fb_api`, `fb_ingest`, `fb_fleet`, Gruppe `fb-bus` |
 | Datenbank | `fahrtenbuch_probe` oder `fahrtenbuch` mit eigenen Rollen; andere Datenbanken bleiben unberührt |
 | Einstellungen | `/etc/fb/`, nur für root lesbar |
 | Oberfläche | `/opt/tfb/site` |
@@ -60,11 +60,22 @@ ssh -L 8600:127.0.0.1:8600 <Benutzer>@<Server>
 
 Solange die Verbindung offen ist, am eigenen Rechner `http://127.0.0.1:8600` öffnen und eine Fahrt starten, dann „Hier parken“. Etwa fünf Minuten nach dem Abstellen steht sie in der App unter „Alle Fahrten“; so lange wartet die Fahrterkennung, ob es nur ein kurzer Halt war.
 
+Mit offener Verbindung lässt sich unter „Verwaltung“ auch „Mit Tesla verbinden“ ausprobieren: Der Simulator stimmt ohne Nachfrage zu.
+
+## Echtes Tesla-Konto verbinden
+
+Erst nach der Freigabe durch Tesla ([deploy/README.md](../deploy/README.md)) und nur im echten Betrieb:
+
+1. Fahrgestellnummern der eigenen Fahrzeuge, mit Komma getrennt, in `/etc/fb/fahrzeuge` schreiben. Nur ihre Ladungen werden gebucht.
+2. `sudo sh deploy/server/tesla-app.sh` fragt Client ID und Client Secret ab und speichert sie verschlüsselt.
+3. `sudo sh deploy/server/installieren.sh echt` noch einmal starten.
+4. In der Oberfläche unter „Verwaltung“ auf „Mit Tesla verbinden“ klicken.
+
 ## Aktualisieren, Umschalten, Entfernen
 
 - **Aktualisieren:** neues Paket auspacken, dasselbe Skript mit derselben Betriebsart starten. Vorher sichert es die Datenbank nach `/var/backups/fahrtenbuch`. Danach `verbinden.sh`, damit seda die neue Oberfläche lädt.
 - **Auf echten Betrieb umschalten:** `installieren.sh echt`. Das Fahrtenbuch beginnt leer in der Datenbank `fahrtenbuch`, „Hedwig“ wird abgeschaltet; Zugänge neu einladen. Vorher Impressum und Datenschutzerklärung ausfüllen ([deploy/README.md, Schritt 1](../deploy/README.md#schritt-1-platzhalter-ausfüllen-10-minuten)). Fahrten lassen sich ab dann nachtragen; automatisch kommen sie erst mit dem Tesla-Zugang.
-- **Anhalten:** `sudo systemctl disable --now fb-api fb-ingest fb-hedwig`.
+- **Anhalten:** `sudo systemctl disable --now fb-api fb-ingest fb-fleet fb-hedwig`.
 - **Probedaten entfernen:** nach dem Anhalten `sudo -u postgres dropdb fahrtenbuch_probe`. Nie die Datenbank `fahrtenbuch` löschen: sie ist aufbewahrungspflichtig ([Kapitel 12](12-finanzamt-steuer.md)).
 
 Regelmäßige Sicherung und Überwachung: [Kapitel 21](21-betrieb.md).
@@ -80,4 +91,4 @@ Regelmäßige Sicherung und Überwachung: [Kapitel 21](21-betrieb.md).
 
 ## Selbst bauen
 
-Mit Rust ab 1.92 im Git-Stand: `deploy/server/paket.sh` baut und packt alles nach `target/`. Ohne Paket geht `cargo build --release --locked -p fb-ledger -p fb-ingest -p fb-api -p tesla-sim`, danach dieselben Schritte im Quellordner.
+Mit Rust ab 1.92 im Git-Stand: `deploy/server/paket.sh` baut und packt alles nach `target/`. Ohne Paket geht `cargo build --release --locked -p fb-ledger -p fb-ingest -p fb-api -p fb-fleet -p tesla-sim`, danach dieselben Schritte im Quellordner.

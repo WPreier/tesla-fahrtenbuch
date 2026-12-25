@@ -1,5 +1,7 @@
 //! Wege, Rechte und Regeln.
 
+mod tesla;
+
 use std::sync::{Mutex, MutexGuard};
 
 use fb_export::{Auswahl, Buch};
@@ -56,6 +58,8 @@ pub struct Antwort {
     pub cookie: Option<String>,
     /// Statt `inhalt` eine Datei zum Herunterladen.
     pub datei: Option<Datei>,
+    /// Weiterleitung im Browser (Status 303).
+    pub weiter: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -72,6 +76,7 @@ impl From<Value> for Antwort {
             inhalt,
             cookie: None,
             datei: None,
+            weiter: None,
         }
     }
 }
@@ -83,6 +88,15 @@ pub struct Angaben {
     pub mandant: String,
     pub haupt: Hauptschluessel,
     pub partei: Partei,
+    /// Tesla-App des Betreibers, sobald sie eingerichtet ist.
+    pub tesla: Option<TeslaApp>,
+}
+
+#[derive(Debug, Clone)]
+pub struct TeslaApp {
+    pub client_id: String,
+    /// Adresse der Anmeldung ohne `/oauth2/v3/authorize`.
+    pub anmeldung: String,
 }
 
 struct Innen {
@@ -284,6 +298,7 @@ impl Lauf<'_> {
             }
             (true, ["einladung", "beginnen"]) => return self.einladung_beginnen(a),
             (true, ["einladung"]) => return self.einladung_annehmen(a),
+            (false, ["tesla", "callback"]) => return self.tesla_zurueck(a),
             _ => {}
         }
 
@@ -420,6 +435,11 @@ impl Lauf<'_> {
                 }
                 self.abschliessen(m, Some(ich.id))?;
                 Ok(json!({}).into())
+            }
+
+            (_, ["tesla", rest @ ..]) => {
+                verwaltung()?;
+                self.tesla(ich, schreibt, rest, a)
             }
 
             (false, ["personen"]) => {

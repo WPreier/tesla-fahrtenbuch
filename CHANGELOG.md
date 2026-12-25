@@ -8,6 +8,7 @@ Jede Fassung ist ein Commit auf `main`. Tags `vX.Y.Z` werden auf diese Commits g
 
 | Fassung | Commit | Inhalt |
 |---|---|---|
+| 0.13.0 | `HASH` | Anmeldung am Tesla-Konto, bisher am Simulator |
 | 0.12.0 | `9db5dd0` | Installation auf dem Server |
 | 0.11.0 | `f07ff7b` | Monats-Fahrtenbuch als PDF und CSV |
 | 0.10.0 | `a71a8c7` | Weboberfläche mit Fahrer-Check-in |
@@ -25,6 +26,14 @@ Jede Fassung ist ein Commit auf `main`. Tags `vX.Y.Z` werden auf diese Commits g
 | 0.2.1 | `f77a1ea` | Malama, Betriebsrat, Rechtsform, Auftrag an sedat |
 | 0.2.0 | `5242a63` | Code kopiert statt eingebunden, CRA von Anfang an |
 | 0.1.0 | `982aebf` | Vorab-Plan |
+
+## [0.13.0] – 2026-12-25
+
+- **Dienst `fb-fleet`** ([README](crates/fb-fleet/README.md), [ADR-024](adr/README.md#adr-024-tesla-zugang-in-einem-eigenen-dienst)): Anmeldung am Tesla-Konto mit OAuth, Token erneuern, tägliche Fahrzeugliste und Supercharger-Sitzungen ins Journal. Bisher nur am Simulator erprobt.
+- Weboberfläche: Tesla-Konto verbinden, abgleichen und trennen unter „Verwaltung“; Fahrzeuge aus dem Konto übernehmen.
+- Migration 0005: Schema `fleet` und Rolle `fb_fleet`. Die Zugangsdaten sind verschlüsselt und für `fb-api` nicht lesbar.
+- `deploy/server/tesla-app.sh` hinterlegt Client ID und Client Secret; im Probebetrieb ist der Simulator schon eingerichtet.
+- Noch offen: Rechnungs-PDF, Telemetrie-Konfiguration der Fahrzeuge, Anmeldung bei Tesla selbst.
 
 ## [0.12.0] – 2026-12-25
 

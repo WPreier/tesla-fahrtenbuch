@@ -110,5 +110,14 @@
   "api.bereit": "fb-api {version} ready on {adresse}, web interface {oberflaeche}",
   "api.eingeladen": "Invitation, valid for 24 hours, can be used once:\n{link}",
   "api.abschluss": "Month {monat} closed after the deadline",
-  "api.takt": "Periodic run failed: {fehler}"
+  "api.takt": "Periodic run failed: {fehler}",
+  "fleet.aufruf": "Usage: fb-fleet | fb-fleet --version",
+  "fleet.adresse": "{name}: “{wert}” is not an address like https://… without a trailing slash",
+  "fleet.doppelt": "Another fb-fleet is already running on this database",
+  "fleet.bereit": "fb-fleet {version} ready",
+  "fleet.verbunden": "Tesla account connected",
+  "fleet.getrennt": "Tesla account disconnected, credentials deleted",
+  "fleet.abgeglichen": "Synchronised: {fahrzeuge} vehicles, {neu} new charging sessions",
+  "fleet.abgelehnt": "Charging session not recorded: {grund}",
+  "fleet.fehler": "Tesla: {wort}"
 }

@@ -56,7 +56,7 @@ pub fn client(e: &Einstellung) -> Result<Agent, String> {
                 .unwrap_or(Duration::from_secs(30))
                 .min(Duration::from_secs(30)),
         ))
-        .user_agent(concat!("ppcshop/", env!("CARGO_PKG_VERSION")))
+        .user_agent(concat!("fb-netz/", env!("CARGO_PKG_VERSION")))
         .build()
         .new_agent())
 }

@@ -21,11 +21,12 @@ members = [
     "crates/fb-sicht",
     "crates/fb-export",
     "crates/fb-api",
+    "crates/fb-fleet",
     "crates/tesla-sim",
 ]
 
 [workspace.package]
-version = "0.12.0"
+version = "0.13.0"
 edition = "2024"
 license = "Apache-2.0"
 repository = "https://github.com/WPreier/tesla-fahrtenbuch"
@@ -77,6 +78,7 @@ fb-texte = { path = "crates/fb-texte" }
 fb-sicht = { path = "crates/fb-sicht" }
 fb-export = { path = "crates/fb-export" }
 fb-api = { path = "crates/fb-api" }
+fb-fleet = { path = "crates/fb-fleet" }
 fb-fahrt = { path = "crates/fb-fahrt" }
 tesla-sim = { path = "crates/tesla-sim" }
 proptest = { version = "1", default-features = false, features = ["std"] }

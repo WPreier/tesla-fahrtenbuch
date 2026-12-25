@@ -10,6 +10,7 @@ StartLimitIntervalSec=0
 DynamicUser=yes
 # Darf den Socket von fb-ingest öffnen.
 SupplementaryGroups=fb-bus
+EnvironmentFile=/etc/fb/hedwig.env
 ExecStart=/usr/local/bin/tesla-sim mock HEDWIG 127.0.0.1:8600 /run/fb-ingest/bus.sock
 IPAddressDeny=any
 IPAddressAllow=localhost

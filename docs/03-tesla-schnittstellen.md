@@ -55,7 +55,7 @@ Der Dienst zählt selbst mit und lehnt Anfragen vor dem Limit ab ([08](08-schrei
 | `GET /api/1/vehicles/{vin}/fleet_telemetry_config` | – | Prüfen, ob `synced = true` |
 | `GET /api/1/partner_accounts/fleet_telemetry_errors` | Partner-Token | Fehlerdiagnose |
 
-Region für Österreich: `https://fleet-api.prd.eu.vn.cloud.tesla.com`. Token-Austausch über `fleet-auth.prd.vn.cloud.tesla.com`.
+Region für Österreich: `https://fleet-api.prd.eu.vn.cloud.tesla.com`. Token-Austausch über `fleet-auth.prd.vn.cloud.tesla.com`, Zustimmung im Browser auf `auth.tesla.com`. Das Refresh-Token gilt einmal und drei Monate, das zuletzt verwendete noch 24 Stunden ([Quelle](https://developer.tesla.com/docs/fleet-api/authentication/third-party-tokens), geprüft am 25.12.2026).
 
 ## Einrichtung (einmalig)
 

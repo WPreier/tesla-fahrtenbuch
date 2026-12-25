@@ -118,9 +118,13 @@ fn als_http(a: &Antwort) -> Http {
         let w = format!("attachment; filename=\"{}\"", d.name);
         h = mit(h, &[("Content-Disposition", &w)]);
     }
+    if let Some(w) = &a.weiter {
+        h = mit(h, &[("Location", w)]);
+    }
     let h = mit(
         h,
         &[
+            ("Referrer-Policy", "no-referrer"),
             ("Content-Type", typ),
             ("Cache-Control", "no-store"),
             ("X-Content-Type-Options", "nosniff"),

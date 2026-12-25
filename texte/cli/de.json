@@ -110,5 +110,14 @@
   "api.bereit": "fb-api {version} bereit auf {adresse}, Oberfläche {oberflaeche}",
   "api.eingeladen": "Einladung, 24 Stunden gültig, nur einmal verwendbar:\n{link}",
   "api.abschluss": "Monat {monat} nach Ablauf der Frist abgeschlossen",
-  "api.takt": "Regelmäßiger Lauf fehlgeschlagen: {fehler}"
+  "api.takt": "Regelmäßiger Lauf fehlgeschlagen: {fehler}",
+  "fleet.aufruf": "Aufruf: fb-fleet | fb-fleet --version",
+  "fleet.adresse": "{name}: „{wert}“ ist keine Adresse wie https://… ohne Schrägstrich am Ende",
+  "fleet.doppelt": "In dieser Datenbank läuft schon ein fb-fleet",
+  "fleet.bereit": "fb-fleet {version} bereit",
+  "fleet.verbunden": "Tesla-Konto verbunden",
+  "fleet.getrennt": "Tesla-Konto getrennt, Zugangsdaten gelöscht",
+  "fleet.abgeglichen": "Abgeglichen: {fahrzeuge} Fahrzeuge, {neu} neue Ladungen",
+  "fleet.abgelehnt": "Ladung nicht gebucht: {grund}",
+  "fleet.fehler": "Tesla: {wort}"
 }

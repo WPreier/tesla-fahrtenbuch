@@ -42,6 +42,7 @@ fn dienst(e: Einstellungen) -> Result<Dienst, String> {
         mandant: e.mandant,
         haupt: e.haupt,
         partei: e.partei,
+        tesla: e.tesla,
     })
 }
 

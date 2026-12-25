@@ -29,7 +29,7 @@
 | `fb-ca` | Rust, offline | Root `ca.tfb.ppc.at`, signiert Serverzertifikate für `tm.tfb.ppc.at`, Sperrliste, Ausstellungsjournal ([25](25-eigene-ca.md)) | Hardware-Schlüssel | nie, eigener Rechner ohne Netz im Büro |
 | `fb-zert` | Rust | Schlüssel und Antrag, Zertifikat prüfen und einspielen, Ablauf überwachen, Root und Sperrliste nach seda | – | lokal je Telemetrie-Server |
 | `fb-siegeldienst` | Rust (Vorlage `uebernahme/seal-api`, `fb-log`) | Tagessiegel, lokales Transparenz-Log, qualifizierter Zeitstempel (`fb-zeitstempel`) | TSA-Zugang | intern; Checkpoint öffentlich über seda |
-| `fb-fleet` | Rust | OAuth, Fahrzeugliste, Ladehistorie, Rechnungs-PDFs | Tesla-Refresh-Tokens | ausgehend zu Tesla |
+| `fb-fleet` | Rust, **seit 0.13.0** ([README](../crates/fb-fleet/README.md)) | OAuth, Fahrzeugliste, Ladehistorie; später Rechnungs-PDFs | Tesla-Refresh-Tokens | ausgehend zu Tesla |
 | `fb-befehl` | Rust | Fahrzeugbefehle nach Rechtestufen | – | intern zum Proxy |
 | `fb-belege` | Rust | IMAP-Import, Upload, PDF-Prüfung, WORM-Ablage (`fb-worm`) | IMAP-Zugang | ausgehend IMAP |
 | `fb-geo` | Rust | Adressen aus eigenem OSM-Auszug, Geozonen | – | intern |

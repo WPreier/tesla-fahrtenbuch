@@ -2,9 +2,11 @@
 //!
 //! * [`migration`]: Migrationslauf mit Prüfsummen und Rückwärtsskripten.
 //! * [`schluessel`]: Hauptschlüssel, Jahresschlüssel, Ver- und Entschlüsseln.
+//! * [`fleet`]: Vereinbarung zwischen `fb-api` und `fb-fleet`.
 //! * [`journal`]: Buchen, Lesen, Export im Format `fb/1`.
 //! * [`verbindung`]: Datenbankzugang, nur über Unix-Sockets.
 
+pub mod fleet;
 pub mod journal;
 pub mod migration;
 pub mod schluessel;

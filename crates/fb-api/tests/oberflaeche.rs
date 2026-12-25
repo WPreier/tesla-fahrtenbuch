@@ -8,7 +8,7 @@
 
 use aws_lc_rs::signature::{ECDSA_P256_SHA256_ASN1_SIGNING, EcdsaKeyPair, KeyPair};
 use fb_api::b64;
-use fb_api::dienst::{Anfrage, Angaben, Antwort, Dienst};
+use fb_api::dienst::{Anfrage, Angaben, Antwort, Dienst, TeslaApp};
 use fb_api::einstellungen::partei;
 use fb_api::zugang::Rolle;
 use fb_fahrt::flotte::Flotte;
@@ -80,6 +80,10 @@ impl Umgebung {
             mandant: "ppc".into(),
             haupt: Hauptschluessel::neu(schluessel).unwrap(),
             partei: partei(ORIGIN).unwrap(),
+            tesla: Some(TeslaApp {
+                client_id: "app 1".into(),
+                anmeldung: "http://127.0.0.1:8600".into(),
+            }),
         })
         .unwrap();
         Some(Self {
@@ -533,4 +537,112 @@ fn fremde_seiten_und_alte_sitzungen() {
         .admin
         .batch_execute("SET SESSION AUTHORIZATION fb_api; DELETE FROM journal.ereignis");
     assert!(e.is_err());
+}
+
+#[test]
+fn tesla_konto_verbinden() {
+    let Some(mut u) = Umgebung::neu(&Timestamp::now().to_string()) else {
+        return;
+    };
+    let neu = |u: &Umgebung, name: &str, rolle| {
+        let link = u.dienst.person_anlegen(name, rolle).unwrap();
+        u.einrichten(&link)
+    };
+    let mut chef = neu(&u, "Anna Chef", Rolle::Verwaltung);
+    let mut zweite = neu(&u, "Zora Chef", Rolle::Verwaltung);
+    let fahrer = neu(&u, "Bert", Rolle::Fahrer);
+    assert_eq!(
+        u.roh(Some(&fahrer), "GET", "tesla", &json!(null)).status,
+        403
+    );
+    assert_eq!(u.holen(&chef, "tesla")["zustand"], "getrennt");
+    assert_eq!(
+        u.nein(&chef, "tesla/beginnen", json!({})),
+        "form",
+        "ohne Passkey"
+    );
+
+    let a = u.bestaetigen(&mut chef, "tesla/beginnen", json!({}));
+    let adresse = a.inhalt["adresse"].as_str().unwrap();
+    assert!(adresse.starts_with("http://127.0.0.1:8600/oauth2/v3/authorize?"));
+    assert!(adresse.contains("client_id=app%201&"));
+    assert!(
+        adresse.contains("redirect_uri=http%3A%2F%2Flocalhost%3A8040%2Fapi%2Ftesla%2Fcallback")
+    );
+    let zeichen = adresse
+        .split_once("&state=")
+        .unwrap()
+        .1
+        .split('&')
+        .next()
+        .unwrap();
+
+    // Zurück von Tesla kommt der Browser ohne Cookie.
+    let ziel = |abfrage: &str| {
+        let a = u.roh(
+            None,
+            "GET",
+            &format!("tesla/callback?{abfrage}"),
+            &json!(null),
+        );
+        assert_eq!(a.status, 303);
+        a.weiter.unwrap()
+    };
+    assert_eq!(
+        ziel(&format!("code=EU_abc-1&state={zeichen}")),
+        format!("{ORIGIN}/app/#tesla/{zeichen}/EU_abc-1")
+    );
+    for schlecht in [
+        "error=access_denied&state=x",
+        "code=a%0d%0aSet-Cookie&state=x",
+        "code=<script>&state=x",
+        "",
+    ] {
+        assert_eq!(ziel(schlecht), format!("{ORIGIN}/app/#tesla"));
+    }
+
+    let ein = json!({"zeichen": zeichen, "code": "EU_abc-1"});
+    // Nur wer begonnen hat, und nur einmal.
+    assert_eq!(
+        u.nein(&zweite, "tesla/abschliessen", ein.clone()),
+        "tesla_abgelaufen"
+    );
+    u.senden(&chef, "tesla/abschliessen", ein.clone());
+    assert_eq!(u.nein(&chef, "tesla/abschliessen", ein), "tesla_abgelaufen");
+    assert_eq!(u.holen(&chef, "tesla")["wartet"], true);
+    let c: Vec<u8> = u
+        .admin
+        .query_one("SELECT code FROM fleet.auftrag", &[])
+        .unwrap()
+        .get(0);
+    assert!(!c.windows(6).any(|w| w == b"EU_abc"));
+
+    // Zu spät.
+    let a = u.bestaetigen(&mut zweite, "tesla/beginnen", json!({}));
+    let adresse = a.inhalt["adresse"].as_str().unwrap().to_string();
+    let zeichen = adresse
+        .split_once("&state=")
+        .unwrap()
+        .1
+        .split('&')
+        .next()
+        .unwrap();
+    u.jetzt += SignedDuration::from_mins(16);
+    assert_eq!(
+        u.nein(
+            &zweite,
+            "tesla/abschliessen",
+            json!({"zeichen": zeichen, "code": "x"})
+        ),
+        "tesla_abgelaufen"
+    );
+    assert_eq!(
+        u.nein(&chef, "tesla/trennen", json!({})),
+        "form",
+        "ohne Passkey"
+    );
+    assert_eq!(
+        u.bestaetigen(&mut chef, "tesla/trennen", json!({})).status,
+        200
+    );
 }

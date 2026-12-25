@@ -3,9 +3,11 @@
 use std::net::SocketAddr;
 use std::path::PathBuf;
 
+use fb_ledger::fleet::adresse_gueltig;
 use fb_ledger::schluessel::Hauptschluessel;
 use fb_texte::text;
 
+use crate::dienst::TeslaApp;
 use crate::webauthn::Partei;
 
 #[derive(Debug)]
@@ -17,6 +19,7 @@ pub struct Einstellungen {
     pub partei: Partei,
     /// Weboberfläche gleich mit ausliefern, nur zum Ausprobieren.
     pub site: Option<PathBuf>,
+    pub tesla: Option<TeslaApp>,
 }
 
 fn wert(name: &str) -> Option<String> {
@@ -41,7 +44,20 @@ impl Einstellungen {
         if site.is_some() && partei.rp_id != "localhost" {
             return Err(text("api.site", &[]));
         }
+        let anmeldung =
+            wert("FB_TESLA_ANMELDUNG").unwrap_or_else(|| "https://auth.tesla.com".into());
+        if !adresse_gueltig(&anmeldung) {
+            return Err(text(
+                "fleet.adresse",
+                &[("name", &"FB_TESLA_ANMELDUNG"), ("wert", &anmeldung)],
+            ));
+        }
+        let tesla = wert("FB_TESLA_CLIENT_ID").map(|client_id| TeslaApp {
+            client_id,
+            anmeldung,
+        });
         Ok(Self {
+            tesla,
             adresse: pflicht("FB_DATABASE_URL")?,
             mandant: pflicht("FB_MANDANT")?,
             haupt: Hauptschluessel::aus_umgebung()?,

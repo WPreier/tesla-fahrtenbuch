@@ -1,0 +1,27 @@
+[package]
+name = "fb-fleet"
+description = "Verbindung zum Tesla-Konto: Anmeldung mit OAuth, Fahrzeugliste, Supercharger-Sitzungen (docs/03)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+publish = false
+
+[dependencies]
+fb-ledger.workspace = true
+fb-netz.workspace = true
+fb-texte.workspace = true
+jiff.workspace = true
+postgres.workspace = true
+serde_json.workspace = true
+uuid.workspace = true
+zeroize.workspace = true
+
+[dev-dependencies]
+fb-uhr.workspace = true
+tesla-sim.workspace = true
+tiny_http.workspace = true
+
+[lints]
+workspace = true

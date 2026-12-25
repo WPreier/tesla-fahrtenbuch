@@ -36,8 +36,8 @@ Für den sachbezugsfreien Kostenersatz an Dienstnehmer verlangt das BMF einen Na
 
 ## Supercharger
 
-1. `fb-fleet` holt täglich `GET /api/1/dx/charging/history` ab dem letzten Stand (Seiten bis leer).
-2. Je Sitzung: Ereignis `SUPERCHARGER_SITZUNG`, danach Rechnungs-PDF über `GET /api/1/dx/charging/invoice/{contentId}`.
+1. `fb-fleet` holt täglich `GET /api/1/dx/charging/history` der letzten 45 Tage (Seiten bis leer), **seit 0.13.0**, bisher am Simulator ([fb-fleet](../crates/fb-fleet/README.md)).
+2. Je Sitzung: Ereignis `SUPERCHARGER_SITZUNG`; noch offen: danach Rechnungs-PDF über `GET /api/1/dx/charging/invoice/{contentId}`.
 3. Zuordnung zum Ladevorgang über VIN, Zeitfenster ±30 Minuten und Ort ±300 m.
 4. Gratis-Sitzungen haben keine Rechnung; Vermerk statt Fehler.
 

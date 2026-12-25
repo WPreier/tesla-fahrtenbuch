@@ -22,6 +22,7 @@ const AUFRUF: &str = "Aufruf:
 
 <Szenario> = Kennung (z. B. T-FAHRT-01) oder JSON-Datei.
 mock: Fahrzeug in echter Zeit mit Bedienseite, ohne Angabe HEDWIG auf 127.0.0.1:8600;
+TESLA_SIM_RUECKSPRUNG = erlaubte Rücksprungadresse der Anmeldung;
 mit Host, Servername und Zertifikaten sendet es auch laufend Telemetrie.
 Zeitfaktor 60 = eine Stunde in einer Minute; ohne Angabe wird ohne Pausen gesendet.";
 
@@ -153,8 +154,9 @@ fn mock(name: &str, adresse: &str, telemetrie: Weg<'_>) -> Result<(), String> {
     let mut s = Szenario::laden(name)?;
     mock::ab_jetzt(&mut s);
     let server = oeffnen(adresse)?;
-    let ruecksprung = "http://127.0.0.1:8080/anmeldung/tesla";
-    let mut api = FleetApi::neu(&s, ruecksprung);
+    let ruecksprung = std::env::var("TESLA_SIM_RUECKSPRUNG")
+        .unwrap_or_else(|_| "http://127.0.0.1:8080/anmeldung/tesla".into());
+    let mut api = FleetApi::neu(&s, &ruecksprung);
     if !matches!(telemetrie, Weg::Keiner) {
         api = api.nur_echtzeit();
     }

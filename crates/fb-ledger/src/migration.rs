@@ -54,6 +54,12 @@ pub const MIGRATIONEN: &[Migration] = &[
         vorwaerts: include_str!("../../../migrationen/0004_export.sql"),
         zurueck: include_str!("../../../migrationen/0004_export.zurueck.sql"),
     },
+    Migration {
+        nummer: 5,
+        name: "fleet",
+        vorwaerts: include_str!("../../../migrationen/0005_fleet.sql"),
+        zurueck: include_str!("../../../migrationen/0005_fleet.zurueck.sql"),
+    },
 ];
 
 /// Schlüssel der Advisory-Sperre für Migrationen ('FBMG').

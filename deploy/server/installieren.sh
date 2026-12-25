@@ -30,7 +30,7 @@ for p in systemctl systemd-creds psql runuser curl ss; do
 done
 bin=bin # im Paket (deploy/server/paket.sh), sonst selbst gebaut
 [ -d "$bin" ] || bin=target/release
-for p in fb-ledger fb-ingest fb-api tesla-sim; do
+for p in fb-ledger fb-ingest fb-api fb-fleet tesla-sim; do
     [ -x "$bin/$p" ] || halt "$bin/$p fehlt, zuerst bauen (docs/installation.md, „Selbst bauen“)"
 done
 soll="$(cat VERSION)"
@@ -51,6 +51,7 @@ verbindung() { echo "host=$sockel port=$port user=$1 dbname=$db"; }
 getent group fb-bus >/dev/null || groupadd --system fb-bus
 getent passwd fb_api >/dev/null || useradd --system --user-group --no-create-home --shell /usr/sbin/nologin fb_api
 getent passwd fb_ingest >/dev/null || useradd --system --gid fb-bus --no-create-home --shell /usr/sbin/nologin fb_ingest
+getent passwd fb_fleet >/dev/null || useradd --system --user-group --no-create-home --shell /usr/sbin/nologin fb_fleet
 install -d -m 0700 -o root -g root /etc/fb
 
 # ---- Datenbank ----
@@ -69,8 +70,8 @@ als_pg env FB_DATABASE_URL="$(verbindung postgres)" /usr/local/bin/fb-ledger mig
 # Andere Anwendungen im selben PostgreSQL kommen nicht in diese Datenbank.
 als_pg psql -Xq -v ON_ERROR_STOP=1 -d "$db" -c "
     REVOKE ALL ON DATABASE $db FROM PUBLIC;
-    GRANT CONNECT ON DATABASE $db TO fb_api, fb_ingest, fb_ledger, fb_core, fb_verify"
-for u in fb_api fb_ingest; do
+    GRANT CONNECT ON DATABASE $db TO fb_api, fb_ingest, fb_fleet, fb_ledger, fb_core, fb_verify"
+for u in fb_api fb_ingest fb_fleet; do
     (cd / && runuser -u "$u" -- psql -XtAc 'SELECT 1' "$(verbindung "$u")" >/dev/null) ||
         halt "PostgreSQL lässt $u nicht über den Socket herein. In pg_hba.conf fehlt vor den anderen local-Zeilen: local $db $u peer"
 done
@@ -103,12 +104,45 @@ FB_MANDANT=$mandant
 FB_INGEST_VINS=$vin
 X
 fi
+
+# Tesla-Konto: im Probebetrieb der Simulator, sonst die App aus tesla-app.sh.
+tesla=
+if [ "$art" = probe ]; then
+    tesla=tesla-sim-client
+    printf 'tesla-sim-geheimnis' |
+        systemd-creds encrypt --with-key=auto --name=tesla-geheimnis - /etc/fb/tesla-geheimnis.cred
+    echo "FB_TESLA_ANMELDUNG=http://127.0.0.1:8600" >>/etc/fb/api.env
+    echo "TESLA_SIM_RUECKSPRUNG=$adresse/api/tesla/callback" >/etc/fb/hedwig.env
+elif [ -f /etc/fb/tesla-app ] && [ -f /etc/fb/tesla-app.cred ]; then
+    tesla="$(cat /etc/fb/tesla-app)"
+    cp /etc/fb/tesla-app.cred /etc/fb/tesla-geheimnis.cred
+fi
+if [ -n "$tesla" ]; then
+    echo "FB_TESLA_CLIENT_ID=$tesla" >>/etc/fb/api.env
+    cat >/etc/fb/fleet.env <<X
+FB_DATABASE_URL="$(verbindung fb_fleet)"
+FB_MANDANT=$mandant
+FB_API_ORIGIN=$adresse
+FB_TESLA_CLIENT_ID=$tesla
+X
+    if [ "$art" = probe ]; then
+        cat >>/etc/fb/fleet.env <<X
+FB_FLEET_VINS=$vin
+FB_FLEET_API=http://127.0.0.1:8600
+FB_FLEET_TOKEN=http://127.0.0.1:8600
+FB_FLEET_AUDIENCE=https://fleet-api.prd.eu.vn.cloud.tesla.com
+X
+    else
+        # Fahrgestellnummern der eigenen Fahrzeuge, mit Komma getrennt.
+        echo "FB_FLEET_VINS=$(cat /etc/fb/fahrzeuge 2>/dev/null || true)" >>/etc/fb/fleet.env
+    fi
+fi
 umask 022
 
-for p in fb-ingest fb-api tesla-sim; do install -m 0755 "$bin/$p" "/usr/local/bin/$p"; done
+for p in fb-ingest fb-api fb-fleet tesla-sim; do install -m 0755 "$bin/$p" "/usr/local/bin/$p"; done
 install -m 0755 deploy/server/fb-einladen /usr/local/sbin/fb-einladen
 install -m 0644 deploy/systemd/fb-api.service deploy/systemd/fb-ingest.service \
-    deploy/systemd/fb-hedwig.service /etc/systemd/system/
+    deploy/systemd/fb-fleet.service deploy/systemd/fb-hedwig.service /etc/systemd/system/
 systemctl daemon-reload
 if [ "$art" = probe ]; then
     systemctl enable -q fb-ingest fb-hedwig
@@ -120,6 +154,13 @@ else
 fi
 systemctl enable -q fb-api
 systemctl restart fb-api
+if [ -n "$tesla" ]; then
+    systemctl enable -q fb-fleet
+    systemctl restart fb-fleet
+else
+    systemctl disable -q --now fb-fleet
+    rm -f /etc/fb/fleet.env /etc/fb/tesla-geheimnis.cred
+fi
 
 # ---- Oberfläche für seda ----
 

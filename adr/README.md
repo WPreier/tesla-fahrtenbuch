@@ -26,6 +26,8 @@ Jede Entscheidung mit Kontext, Entscheidung, Folgen. Status: **angenommen** (gil
 | [ADR-020](#adr-020-eigene-offline-ca-für-die-telemetrie) | Eigene Offline-CA für die Telemetrie | angenommen (0.4.0) |
 | [ADR-021](#adr-021-mehrsprachige-oberflächen) | Mehrsprachige Oberflächen | angenommen (0.5.1) |
 | [ADR-022](#adr-022-direkte-annahme-ohne-bus) | Direkte Annahme ohne Bus | vorgeschlagen (0.8.0) |
+| [ADR-023](#adr-023-exporte-mit-kleinem-eigenem-schriftsatz-statt-typst) | Exporte mit kleinem eigenem Schriftsatz statt Typst | vorgeschlagen (0.11.0) |
+| [ADR-024](#adr-024-tesla-zugang-in-einem-eigenen-dienst) | Tesla-Zugang in einem eigenen Dienst | vorgeschlagen (0.13.0) |
 
 ## ADR-001 Eigenbau statt Fork
 
@@ -174,3 +176,9 @@ Jede Entscheidung mit Kontext, Entscheidung, Folgen. Status: **angenommen** (gil
 **Kontext:** Geplant war Typst als Bibliothek wie in `ppc-docgen` (PPCShop). Beim Einbau kamen damit rund 200 zusätzliche Pakete ins Programm; OSV meldete dazu zwei Schwachstellen mit CVSS 7,5 (`quick-xml`) und sechs nicht mehr gepflegte Pakete. Für Listen und Summen braucht es davon fast nichts.
 **Entscheidung (0.11.0):** `fb-export` setzt Absätze und Tabellen selbst (`satz.rs`) und schreibt das PDF mit `krilla`, derselben PDF-Bibliothek, die auch Typst verwendet. `krilla` lehnt ab, was PDF/A-3b verletzt. Schrift ist Source Sans 3 (SIL OFL 1.1), sie liegt im Repository.
 **Folgen:** keine Ausnahmen in der Schwachstellenprüfung; kürzerer Bau; `rust-version` steigt auf 1.92. Kein Blocksatz, keine Silbentrennung; Zeichen außerhalb der Schrift (etwa Emojis) erscheinen im PDF als „?“, in der CSV unverändert. Für aufwendige Dokumente wäre neu zu entscheiden.
+
+## ADR-024 Tesla-Zugang in einem eigenen Dienst
+
+**Kontext:** Mit dem Refresh-Token lassen sich Standort und Ladehistorie aller Fahrzeuge abrufen. `fb-api` nimmt Anfragen aus dem Internet an und wäre der falsche Ort dafür. Nach der Zustimmung kommt der Browser außerdem von Teslas Seite zurück, ohne das Sitzungscookie (`SameSite=Strict`).
+**Entscheidung (0.13.0):** Nur `fb-fleet` spricht mit Tesla und liest die Token; es nimmt selbst keine Verbindungen an. `fb-api` legt den Anmeldecode verschlüsselt als Auftrag in die Datenbank und darf ihn danach nicht mehr lesen. Der Rücksprung leitet nur in die Oberfläche weiter, die Code und Zeichen mit gültiger Sitzung einreicht.
+**Folgen:** `fb-api` bleibt ohne Zugang zum Netz; kein weiterer Weg in sedat; der Code steht im Browser nur hinter `#`. Aufträge werden im Abstand von zwei Sekunden abgeholt.
