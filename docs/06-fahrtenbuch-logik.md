@@ -37,6 +37,10 @@ Fahrer und Kategorie bestimmt `fb-sicht` (seit 0.10.0). Eine Lückenfahrt gehör
 | Telemetrie-Konfiguration weg (Scope entzogen) | sofortiger Alarm, Lückenfahrten bis zur Wiederherstellung |
 | Fahrzeug in Werkstatt | Fahrer markiert Zeitraum als „Werkstatt“; km-Differenz wird als Werkstattfahrt geführt |
 
+**Kontrolle seit 0.14.0** (`fb-sicht`, Modul `luecke`): Passt der Kilometerstand am Beginn einer Fahrt nicht zum Ende der vorigen, zeigt die Fahrtenliste der Verwaltung den Unterschied ab 0,1 km, und das Fahrtenbuch des Fahrzeugs vermerkt ihn bei der Fahrt danach. Von Hand eingetragene Fahrten ohne Kilometerstand werden abgezogen. Das macht die kleinen Bewegungen sichtbar, die unter der Grenze für eine Lückenfahrt liegen.
+
+**Fehlende Angaben:** Die Fahrtenliste nennt, wie vielen Fahrten Fahrer, Art oder Zweck fehlt, und die Frist, auch für andere offene Monate.
+
 ## Kategorie, Zweck, Kunde
 
 Kategorien: **betrieblich**, **privat**, **Arbeitsweg** (Wohnung–Betrieb), optional **Werkstatt** und **Mischfahrt** (wird beim Export aufgeteilt).
@@ -49,6 +53,19 @@ Vorschlagsregeln, erste Treffer gewinnt; jede Quelle wird im Ereignis vermerkt:
 4. Zuhause ↔ Firma → Arbeitsweg.
 5. Wochenende oder Urlaub (Clockify-Abwesenheit) ohne Kundenbezug → privat.
 6. Sonst offen.
+
+**Umgesetzt seit 0.14.0** (`fb-sicht`, Modul `vorschlag`), mit dem, was das Fahrzeug und das Journal heute hergeben:
+
+| Reihenfolge | Regel | Vorschlag |
+|---|---|---|
+| 1 | Die Person war schon am selben Ziel (höchstens 250 m entfernt, ohne Koordinaten bei gleichem Namen) und hat die Art damals selbst bestimmt. Ein Arbeitsweg zählt in beide Richtungen, braucht aber beide Orte. Waren die zwei zeitlich nächsten Fahrten verschieden, gibt es keinen Vorschlag. | Art, Zweck und Kunde von damals |
+| 2 | Ziel oder Navigationsziel enthält den Namen eines Kunden, der schon im Fahrtenbuch steht (ab vier Zeichen) | betrieblich, dieser Kunde |
+| 3 | Art noch offen, Samstag, Sonntag oder gesetzlicher Feiertag | privat |
+
+- Vorgeschlagen wird bei Fahrten mit fehlenden Angaben und bei solchen, die nur mangels Anmeldung als privat gelten. „War privat“ bestätigt das und beendet den Vorschlag. Was jemand selbst bestimmt hat, stellt kein Vorschlag in Frage, auch nicht die Anmeldung als betrieblich.
+- Regel 1 nutzt nur Fahrten derselben Person, und nur sie sieht ihre Vorschläge. Sonst verriete ein Vorschlag fremde Privatziele.
+- Das Ereignis (`ZWECK_GESETZT` oder `KORREKTUR`) nennt im Feld `vorschlag` die Regel. Übernehmen lässt sich nur, was im selben Moment noch gilt.
+- Clockify, Kalender, Geozonen und Urlaub (Regeln 1, 3, 4, 5 der Liste oben) folgen mit den jeweiligen Anbindungen.
 
 Bestätigung: Liste offener Fahrten in App, Web oder Fahrzeug-Browser; „alle Vorschläge übernehmen“ ist erlaubt, zählt aber als Bestätigung durch die angemeldete Person. Erinnerung täglich um 18 Uhr per Push und optional Mail über M-Con.
 

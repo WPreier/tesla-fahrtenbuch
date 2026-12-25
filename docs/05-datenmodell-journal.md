@@ -36,7 +36,7 @@ Die Sichten `fahrt` und `stamm` sind seit 0.10.0 keine Tabellen: `fb-sicht` bere
 | `FAHRT_IGNORIERT` / `FAHRT_WIEDER_AUFGENOMMEN` | Fahrer, Verwaltung | Fahrt, Grund |
 | `ZIEL_GEAENDERT` | Fahrer, Verwaltung | Fahrt, Name/Adresse alt und neu (Koordinaten unverändert) |
 | `LUECKE_ERKANNT` | `fb-ingest` | km-Stand vorher/nachher, Zeitraum |
-| `ZWECK_GESETZT` | Fahrer, Regel | Fahrt, Kategorie, Zweck, Kunde, Quelle (manuell, Geozone, Clockify, Navigation) |
+| `ZWECK_GESETZT` | Fahrer, Regel | Fahrt, Kategorie, Zweck, Kunde, Regel eines übernommenen Vorschlags (seit 0.14.0) |
 | `REISE_GEBILDET` | Fahrer | Fahrten, Zweck |
 | `KORREKTUR` | Fahrer, Verwaltung | Bezug, alt, neu, Grund |
 | `LADEN_BEGONNEN` / `LADEN_BEENDET` | `fb-ingest` | Ort, Ladeart, kWh, Ladestand, Leistung |

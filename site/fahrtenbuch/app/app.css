@@ -100,3 +100,8 @@ details[open] > summary { margin-bottom: .8rem; }
   .monat .filter { margin-left: 0; width: 100%; }
   .monat h1 { flex: 1; }
 }
+.hinweis { margin-bottom: 1rem; align-items: center; }
+.hinweis p { margin: 0; flex: 1 1 18rem; }
+.vorschlag { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .6rem; margin-top: .7rem; padding-left: .8rem; border-left: 3px solid var(--akzent); }
+.vorschlag p { margin: 0; flex: 1 1 15rem; }
+.luecke { margin: 0 0 .6rem; padding: 0 1rem; }

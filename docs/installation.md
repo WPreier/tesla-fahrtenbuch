@@ -46,7 +46,11 @@ Von beiden Dateien bleibt eine Kopie mit der Endung `.vor-fahrtenbuch-<Zeit>`. A
 ```sh
 sudo fb-einladen "Vorname Nachname"          # Verwaltung
 sudo fb-einladen "Vorname Nachname" fahrer   # Fahrer
+sudo fb-einladen --offen                     # offene Einladungen zeigen
+sudo fb-einladen --zurueckziehen "Vorname Nachname"
 ```
+
+Die Anführungszeichen gehören dazu. Zurückziehen geht auch mit dem Link statt des Namens, etwa wenn er in falsche Hände geraten ist; wer noch keinen Passkey hatte, ist danach gesperrt.
 
 Den Link am eigenen Handy oder PC öffnen und einen Passkey anlegen. Er gilt 24 Stunden und nur einmal, also nicht weitergeben. In der Verwaltung dann das Fahrzeug eintragen; die Fahrgestellnummer von „Hedwig“ steht in `sudo cat /etc/fb/ingest.env`.
 

@@ -5,6 +5,8 @@
 //! nur vom Journal ab. Regeln für Fahrer und Kategorie: docs/06, docs/09.
 
 pub mod laden;
+pub mod luecke;
+pub mod vorschlag;
 pub mod zeit;
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -170,13 +172,23 @@ impl Fahrt {
         self.angaben.kategorie == Some(Kategorie::Betrieblich)
     }
 
-    /// Fehlt noch etwas, das ein Mensch ergänzen muss?
+    /// Was ein Mensch noch ergänzen muss.
+    pub fn fehlt(&self) -> Vec<&'static str> {
+        if self.ignoriert.is_some() || self.ende.is_none() {
+            return Vec::new();
+        }
+        [
+            ("fahrer", self.fahrer.is_none()),
+            ("kategorie", self.angaben.kategorie.is_none()),
+            ("zweck", self.betrieblich() && self.angaben.zweck.is_empty()),
+        ]
+        .into_iter()
+        .filter_map(|(was, fehlt)| fehlt.then_some(was))
+        .collect()
+    }
+
     pub fn offen(&self) -> bool {
-        self.ignoriert.is_none()
-            && self.ende.is_some()
-            && (self.fahrer.is_none()
-                || self.angaben.kategorie.is_none()
-                || (self.betrieblich() && self.angaben.zweck.is_empty()))
+        !self.fehlt().is_empty()
     }
 
     pub fn verspaetet(&self) -> bool {
@@ -482,9 +494,8 @@ fn setzen(f: &mut Fahrt, neu: &Map<String, Value>, k: &Kopf, durch: Option<Optio
         let w = w.as_str().and_then(Kategorie::aus_wort);
         let als_wort = |k: Option<Kategorie>| k.map_or("", Kategorie::wort).to_string();
         geaendert.push(("kategorie", als_wort(a.kategorie), als_wort(w)));
-        if a.kategorie != w {
-            f.kategorie_quelle = Some(Quelle::Eingabe);
-        }
+        // Auch wer nur bestätigt, was schon dasteht, hat sich entschieden.
+        f.kategorie_quelle = Some(Quelle::Eingabe);
         a.kategorie = w;
     }
     for (name, feld) in [

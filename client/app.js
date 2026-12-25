@@ -32,6 +32,9 @@ const datum = (iso, form) =>
   new Intl.DateTimeFormat(land(), { timeZone: ZONE, ...form }).format(new Date(iso));
 const uhr = (iso) => datum(iso, { hour: "2-digit", minute: "2-digit" });
 const tag = (iso) => datum(iso, { weekday: "long", day: "numeric", month: "long" });
+const kurztag = (iso) => datum(iso, { day: "numeric", month: "long" });
+const kalendertag = (d) =>
+  new Intl.DateTimeFormat(land(), { day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${d}T00:00:00Z`));
 const zeitpunkt = (iso) => datum(iso, { dateStyle: "short", timeStyle: "short" });
 const km = (m, stellen = 1) =>
   m === null || m === undefined ? "–"
@@ -207,6 +210,7 @@ const einladungSeite = (einladung) => h("div", { class: "schmal" },
 
 let monat = null;
 let auswahl = "";
+let nurOffene = false;
 
 async function fahrtenSeite() {
   monat ??= ich.monat;
@@ -218,6 +222,7 @@ async function fahrtenSeite() {
   const zaehlt = a.fahrten.filter((f) => !f.ignoriert);
   const summe = (k) => zaehlt.filter((f) => !k || f.kategorie === k).reduce((s, f) => s + (f.strecke_m ?? 0), 0);
   const offen = a.fahrten.filter((f) => f.offen).length;
+  if (!offen) nurOffene = false;
   const kopf = [
     h("div", { class: "monat" },
       h("button", { onclick: blaettern(-1), "aria-label": t("monat.vor") }, "‹"),
@@ -230,14 +235,18 @@ async function fahrtenSeite() {
     ].map(([k, w]) => h("div", {}, h("dt", {}, t(`k.${k}`)), h("dd", {}, w)))),
     a.abgeschlossen
       ? h("p", { class: "leise" }, t("monat.zu", { zeit: zeitpunkt(a.abgeschlossen) }))
-      : offen > 0 && h("p", {}, h("span", { class: "fehlt" }, t(offen === 1 ? "offen.eine" : "offen.viele", { n: offen }))),
-  ];
+      : [offenBlock(a, offen, neu), vorschlagBlock(a, neu)],
+    ...a.andere_monate.map((m) => h("p", { class: "leise" },
+      t(m.offen === 1 ? "offen.monat_eine" : "offen.monat", { n: m.offen, monat: monatsname(m.monat), frist: kalendertag(m.frist) }), " ",
+      h("button", { class: "text", onclick: () => { monat = m.monat; nurOffene = true; neu(); } }, t("offen.ansehen")))),
+  ].flat();
   const liste = [];
   let letzter = "";
-  for (const f of a.fahrten.toReversed()) {
+  for (const f of a.fahrten.filter((f) => !nurOffene || f.offen || f.vorschlag).toReversed()) {
     const heute = tag(f.beginn);
     if (heute !== letzter) liste.push(h("h2", { class: "tag" }, (letzter = heute)));
     liste.push(fahrtKarte(f, Boolean(a.abgeschlossen), neu));
+    if (!nurOffene) liste.push(...a.luecken.filter((l) => l.vor === f.id).map(luecke));
   }
   if (!liste.length) liste.push(h("p", { class: "leise" }, t("fahrten.keine")));
   if (a.fahrten.length) liste.push(buchBlock(Boolean(a.abgeschlossen)));
@@ -254,6 +263,45 @@ async function fahrtenSeite() {
       }, t("abschluss.knopf", { monat: monatsname(monat) }))),
   ];
   return [...kopf, ...liste, ...fuss].filter(Boolean);
+}
+
+/** Was in diesem Monat noch fehlt, und bis wann es sich ergänzen lässt. */
+function offenBlock(a, offen, neu) {
+  if (!offen) return null;
+  const n = (k) => a.fahrten.filter((f) => f.fehlt.includes(k)).length;
+  const teil = ["fahrer", "kategorie", "zweck"].filter(n).map((k) => t(`fehlt.${k}`, { n: n(k) })).join(", ");
+  return h("div", { class: "reihe hinweis" },
+    h("p", {}, h("span", { class: "fehlt" }, t(offen === 1 ? "offen.eine" : "offen.viele", { n: offen })),
+      ` ${teil}. ${t("offen.frist", { frist: kalendertag(a.frist) })}`),
+    h("button", { "aria-pressed": String(nurOffene), onclick: () => { nurOffene = !nurOffene; neu(); } }, t(nurOffene ? "offen.alle" : "offen.nur")));
+}
+
+/** Alle Vorschläge auf einmal; jeder steht auch einzeln bei seiner Fahrt. */
+function vorschlagBlock(a, neu) {
+  const l = a.fahrten.filter((f) => f.vorschlag);
+  return l.length > 1 && h("p", {}, h("button", {
+    onclick: (e) => tun(e, async () => {
+      if (!frage(e.currentTarget, t("vorschlag.sicher", { n: l.length }))) return;
+      await uebernehmen(l, neu);
+    }),
+  }, t("vorschlag.alle", { n: l.length })));
+}
+
+async function uebernehmen(l, neu) {
+  try {
+    await api("vorschlaege", { liste: l.map((f) => ({ id: f.id, vorschlag: f.vorschlag })) });
+    melden(t("gespeichert"));
+  } finally {
+    // Auch wenn inzwischen ein anderer Vorschlag gilt: den neuen zeigen.
+    neu();
+  }
+}
+
+/** Kilometer, zu denen es keine Fahrt gibt. */
+function luecke(l) {
+  const zeit = { von: l.von ? zeitpunkt(l.von) : "–", bis: zeitpunkt(l.bis), name: l.fahrzeug.name ?? "", km: km(Math.abs(l.fehlt_m)) };
+  return h("p", { class: "luecke" }, h("span", { class: "fehlt" }, t(l.fehlt_m > 0 ? "luecke" : "luecke.zurueck", zeit)),
+    " ", h("span", { class: "leise klein" }, t("luecke.stand", { von: km(l.von_m), bis: km(l.bis_m), ...{ ab: zeit.von, an: zeit.bis } })));
 }
 
 /** Fahrtenbuch zum Herunterladen; „Alle Fahrten“ gibt es nur je Fahrzeug oder Person. */
@@ -319,6 +367,7 @@ function fahrtKarte(f, zu, neu) {
       h("span", { class: "km" }, f.ende ? km(f.strecke_m) : ""),
       h("span", { class: "neben" }, kurz)));
   if (!f.ende) return karte;
+  if (!zu && f.vorschlag) karte.append(vorschlagZeile(f, aendern, neu));
   if (!zu && !f.ignoriert) {
     karte.append(h("div", { class: "schnell" },
       h("div", { class: "wahl", role: "group", "aria-label": t("kategorie") },
@@ -330,6 +379,17 @@ function fahrtKarte(f, zu, neu) {
   }
   if (!f.verdeckt || ich.rolle === "verwaltung") karte.append(fahrtDetails(f, zu, aendern, neu));
   return karte;
+}
+
+function vorschlagZeile(f, aendern, neu) {
+  const v = f.vorschlag;
+  const was = [t(`k.${v.kategorie}`), v.zweck, v.kunde].filter(Boolean).join(", ");
+  return h("div", { class: "vorschlag" },
+    h("p", {}, h("strong", {}, t("vorschlag", { was })), " ",
+      h("span", { class: "leise klein" }, t(`vorschlag.${v.regel}`, { tag: v.wie ? kurztag(v.wie) : "" }))),
+    h("button", { onclick: (e) => tun(e, () => uebernehmen([f], neu)) }, t("vorschlag.nehmen")),
+    // „Privat“ stand bisher nur da, weil niemand angemeldet war.
+    f.kategorie === "privat" && h("button", { onclick: (e) => tun(e, aendern({ kategorie: "privat" })) }, t("vorschlag.privat")));
 }
 
 function fahrtDetails(f, zu, aendern, neu) {

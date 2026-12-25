@@ -369,6 +369,58 @@ fn vom_einsteigen_bis_zum_abschluss() {
         (&json!("privat"), &json!("stammfahrer"))
     );
 
+    // Beide Fahrten enden am selben Ort, aber aus Berts privater Fahrt folgt für Cara nichts.
+    assert_eq!(f["vorschlag"], json!(null));
+    // Seit der ersten Fahrt fehlt kein Kilometer, das Szenario beginnt aber wieder von vorn.
+    let l = u.holen(&chef, &alle);
+    assert!(l["luecken"][0]["fehlt_m"].as_i64().unwrap() < 0);
+    assert!(
+        u.holen(&cara, &liste)["luecken"]
+            .as_array()
+            .unwrap()
+            .is_empty()
+    );
+
+    // Cara trägt den Zweck ein, die nächste Fahrt dorthin bekommt ihn als Vorschlag.
+    let caras = format!("fahrten/{}", f["id"].as_str().unwrap());
+    u.senden(
+        &cara,
+        &caras,
+        json!({"kategorie": "betrieblich", "zweck": "Abholung", "kunde": "Muster"}),
+    );
+    zweites.start = u.jetzt + SignedDuration::from_hours(1);
+    u.fahren(&zweites);
+    let f = u.holen(&cara, &liste)["fahrten"][1].clone();
+    let v = f["vorschlag"].clone();
+    assert_eq!(
+        (&v["regel"], &v["kategorie"], &v["zweck"], &v["kunde"]),
+        (
+            &json!("frueher"),
+            &json!("betrieblich"),
+            &json!("Abholung"),
+            &json!("Muster")
+        )
+    );
+    let l = u.holen(&chef, &alle);
+    assert_eq!(
+        l["fahrten"][2]["vorschlag"],
+        json!(null),
+        "nur für Cara selbst"
+    );
+    let nimm = |v: &Value| json!({"liste": [{"id": f["id"], "vorschlag": v}]});
+    let mut falsch = v.clone();
+    falsch["zweck"] = json!("Anderes");
+    assert_eq!(u.nein(&cara, "vorschlaege", nimm(&falsch)), "vorschlag_alt");
+    assert_eq!(u.nein(&bert, "vorschlaege", nimm(&v)), "unbekannt");
+    assert_eq!(u.nein(&cara, "vorschlaege", json!({"liste": []})), "form");
+    u.senden(&cara, "vorschlaege", nimm(&v));
+    let f = u.holen(&cara, &liste)["fahrten"][1].clone();
+    assert_eq!(
+        (&f["zweck"], &f["vorschlag"]),
+        (&json!("Abholung"), &json!(null))
+    );
+    assert_eq!(u.nein(&cara, "vorschlaege", nimm(&v)), "vorschlag_alt");
+
     // Nachtrag, zweimal gesendet, steht einmal im Buch.
     let neu = json!({"id": Uuid::new_v4(), "fahrzeug": auto,
         "beginn": (vorher - SignedDuration::from_hours(5)).to_string(),
@@ -420,7 +472,7 @@ fn vom_einsteigen_bis_zum_abschluss() {
         .datei
         .unwrap();
     let csv = String::from_utf8(csv.inhalt).unwrap();
-    assert_eq!(csv.lines().count(), 4, "{csv}");
+    assert_eq!(csv.lines().count(), 5, "{csv}");
     assert!(
         csv.contains(";Wien;Graz;") && csv.contains(";42,000;betrieblich;Messe;"),
         "{csv}"
@@ -537,6 +589,37 @@ fn fremde_seiten_und_alte_sitzungen() {
         .admin
         .batch_execute("SET SESSION AUTHORIZATION fb_api; DELETE FROM journal.ereignis");
     assert!(e.is_err());
+}
+
+#[test]
+fn einladung_zurueckziehen() {
+    let Some(u) = Umgebung::neu(&Timestamp::now().to_string()) else {
+        return;
+    };
+    let d = &u.dienst;
+    assert!(d.person_anlegen("--api", Rolle::Verwaltung).is_err());
+    let anna = d.person_anlegen("Anna Chef", Rolle::Verwaltung).unwrap();
+    let bert = d.person_anlegen("Bert", Rolle::Fahrer).unwrap();
+    let namen = || -> Vec<String> {
+        let l = d.einladungen().unwrap();
+        l.into_iter().map(|(n, _)| n).collect()
+    };
+    assert_eq!(namen().len(), 2);
+    assert_eq!(d.einladung_zurueckziehen("Ann").unwrap(), 0);
+    assert_eq!(d.einladung_zurueckziehen(&bert).unwrap(), 1);
+    assert_eq!(d.einladung_zurueckziehen(&bert).unwrap(), 0);
+    assert_eq!(namen(), ["Anna Chef"]);
+    let link = bert.rsplit('/').next().unwrap();
+    let ein = json!({ "einladung": link });
+    assert_eq!(u.roh(None, "POST", "einladung/beginnen", &ein).status, 410);
+
+    // Verwendete Einladungen sind nicht mehr offen.
+    let chef = u.einrichten(&anna);
+    assert!(namen().is_empty());
+    assert_eq!(d.einladung_zurueckziehen("Anna Chef").unwrap(), 0);
+    let l = u.holen(&chef, "personen");
+    assert_eq!(l["personen"][0]["aktiv"], true);
+    assert_eq!(l["personen"][1]["aktiv"], false);
 }
 
 #[test]

@@ -103,7 +103,7 @@
   "ingest.kanal": "ALERT: rejected a message on an unknown channel; expected <namespace>_V_{muster}",
   "ingest.unterdrueckt": "{meldung} ({anzahl} similar ones since the last message)",
   "ingest.geloescht": "deleted {anzahl} months of raw signals after 90 days",
-  "api.aufruf": "Usage: fb-api | fb-api einladen <name> [fahrer] | fb-api --version",
+  "api.aufruf": "Usage: fb-api | fb-api einladen \"<first and last name>\" [fahrer] | fb-api einladungen | fb-api zurueckziehen \"<name or link>\" | fb-api --version",
   "api.origin": "FB_API_ORIGIN: \"{wert}\" is not an address like https://tfb.ppc.at or http://localhost:8040",
   "api.lauschen": "FB_API_LISTEN: \"{wert}\" is not a local address like 127.0.0.1:8040",
   "api.site": "FB_API_SITE is only for trying things out with FB_API_ORIGIN=http://localhost:<port>",
@@ -119,5 +119,9 @@
   "fleet.getrennt": "Tesla account disconnected, credentials deleted",
   "fleet.abgeglichen": "Synchronised: {fahrzeuge} vehicles, {neu} new charging sessions",
   "fleet.abgelehnt": "Charging session not recorded: {grund}",
-  "fleet.fehler": "Tesla: {wort}"
+  "fleet.fehler": "Tesla: {wort}",
+  "api.einladung": "{name}, valid until {bis}",
+  "api.keine_einladung": "No open invitations",
+  "api.zurueckgezogen": "Invitations withdrawn: {n}. Anyone without a passkey is now locked.",
+  "api.nicht_gefunden": "No open invitation found: already used, expired or withdrawn. \"einladungen\" lists the open ones."
 }

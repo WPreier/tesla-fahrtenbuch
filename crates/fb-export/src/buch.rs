@@ -1,5 +1,7 @@
 //! Inhalt des Fahrtenbuchs für einen Monat und ein Fahrzeug oder eine Person.
 
+use std::collections::BTreeMap;
+
 use fb_sicht::zeit::wien;
 use fb_sicht::{Art, Fahrt, Kategorie, Ort, Sicht, Stand};
 use jiff::Timestamp;
@@ -169,6 +171,14 @@ fn hinweise(f: &Fahrt) -> Vec<String> {
     l
 }
 
+fn luecke(fehlt_m: i64) -> String {
+    if fehlt_m > 0 {
+        format!("davor {} km ohne Fahrt", km(fehlt_m, 1))
+    } else {
+        format!("Kilometerstand davor um {} km höher", km(-fehlt_m, 1))
+    }
+}
+
 impl Buch {
     /// `None`, wenn es das Fahrzeug oder die Person nicht gibt.
     pub fn neu(s: &Sicht, monat: &str, wahl: &Auswahl, jetzt: Timestamp) -> Option<Self> {
@@ -214,6 +224,11 @@ impl Buch {
             b.stand_seq = a.seq;
             b.stand_hash.clone_from(&a.hash);
         }
+        // Nur je Fahrzeug: Eine Person fährt nicht jeden Kilometer eines Fahrzeugs.
+        let luecken: BTreeMap<Uuid, i64> = match wahl {
+            Auswahl::Fahrzeug(vin) => s.luecken(vin).iter().map(|l| (l.vor, l.fehlt_m)).collect(),
+            Auswahl::Person(_) => BTreeMap::new(),
+        };
         for f in s.monat(monat) {
             let dabei = match wahl {
                 Auswahl::Fahrzeug(vin) => f.vin == *vin,
@@ -257,7 +272,10 @@ impl Buch {
                 kategorie: f.angaben.kategorie,
                 zweck: zeigen(f.angaben.zweck.clone()),
                 kunde: zeigen(f.angaben.kunde.clone()),
-                hinweise: hinweise(f),
+                hinweise: hinweise(f)
+                    .into_iter()
+                    .chain(luecken.get(&f.id).map(|m| luecke(*m)))
+                    .collect(),
                 zaehlt,
             });
             for a in f.aenderungen.iter().filter(|a| ist_korrektur(a)) {

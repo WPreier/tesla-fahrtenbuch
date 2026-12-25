@@ -175,6 +175,26 @@ pub fn eingeladen<C: GenericClient>(
     .ok_or(Nein::neu(410, "einladung_ungueltig"))
 }
 
+/// Offene Einladungen mit Person und Ablauf.
+pub fn einladungen<C: GenericClient>(
+    c: &mut C,
+    jetzt: Timestamp,
+) -> Result<Vec<(Uuid, Timestamp)>, Nein> {
+    Ok(c.query(
+        "SELECT person, (extract(epoch FROM gueltig_bis))::bigint FROM zugang.einladung
+          WHERE gueltig_bis > $1::text::timestamptz ORDER BY gueltig_bis",
+        &[&zeit(jetzt)],
+    )?
+    .iter()
+    .map(|z| {
+        (
+            z.get(0),
+            Timestamp::from_second(z.get(1)).unwrap_or_default(),
+        )
+    })
+    .collect())
+}
+
 pub fn einladung_verbrauchen<C: GenericClient>(c: &mut C, zeichen: &str) -> Result<(), Nein> {
     let n = c.execute(
         "DELETE FROM zugang.einladung WHERE zeichen = $1",

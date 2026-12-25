@@ -16,8 +16,10 @@ fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let ergebnis = match args.iter().map(String::as_str).collect::<Vec<_>>()[..] {
         [] => laufen(),
-        ["einladen", name] => einladen(name, Rolle::Verwaltung),
-        ["einladen", name, "fahrer"] => einladen(name, Rolle::Fahrer),
+        ["einladen", name] if !name.starts_with('-') => einladen(name, Rolle::Verwaltung),
+        ["einladen", name, "fahrer"] if !name.starts_with('-') => einladen(name, Rolle::Fahrer),
+        ["einladungen"] => einladungen(),
+        ["zurueckziehen", gesucht] => zurueckziehen(gesucht),
         ["--version"] => {
             println!("fb-api {}", env!("CARGO_PKG_VERSION"));
             Ok(())
@@ -52,6 +54,34 @@ fn einladen(name: &str, rolle: Rolle) -> Result<(), String> {
         .person_anlegen(name, rolle)
         .map_err(|n| n.intern.unwrap_or_else(|| n.grund.into()))?;
     println!("{}", text("api.eingeladen", &[("link", &link)]));
+    Ok(())
+}
+
+fn einladungen() -> Result<(), String> {
+    let l = dienst(Einstellungen::aus_umgebung()?)?
+        .einladungen()
+        .map_err(|n| n.intern.unwrap_or_else(|| n.grund.into()))?;
+    if l.is_empty() {
+        println!("{}", text("api.keine_einladung", &[]));
+    }
+    for (name, bis) in l {
+        let bis = fb_sicht::zeit::wien(bis).strftime("%d.%m.%Y %H:%M");
+        println!(
+            "{}",
+            text("api.einladung", &[("name", &name), ("bis", &bis)])
+        );
+    }
+    Ok(())
+}
+
+fn zurueckziehen(gesucht: &str) -> Result<(), String> {
+    let n = dienst(Einstellungen::aus_umgebung()?)?
+        .einladung_zurueckziehen(gesucht)
+        .map_err(|n| n.intern.unwrap_or_else(|| n.grund.into()))?;
+    if n == 0 {
+        return Err(text("api.nicht_gefunden", &[]));
+    }
+    println!("{}", text("api.zurueckgezogen", &[("n", &n)]));
     Ok(())
 }
 

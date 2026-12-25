@@ -2,6 +2,7 @@
 
 mod tesla;
 
+use std::collections::BTreeMap;
 use std::sync::{Mutex, MutexGuard};
 
 use fb_export::{Auswahl, Buch};
@@ -9,7 +10,8 @@ use fb_ledger::journal::{self, Antrag};
 use fb_ledger::schluessel::Hauptschluessel;
 use fb_ledger::verbindung;
 use fb_sicht::laden::nachlesen;
-use fb_sicht::{Art, Fahrt, Kategorie, Sicht, zeit};
+use fb_sicht::vorschlag::{Regel, Vorschlag};
+use fb_sicht::{Art, Fahrt, Kategorie, Quelle, Sicht, zeit};
 use jiff::{SignedDuration, Timestamp};
 use postgres::{Client, GenericClient};
 use serde::Deserialize;
@@ -221,6 +223,55 @@ impl Dienst {
     pub fn person_anlegen(&self, name: &str, rolle: Rolle) -> Result<String, Nein> {
         self.mit(Timestamp::now(), |l| l.person_neu(name, rolle, None))
     }
+
+    /// Offene Einladungen: Name und Ablauf (Befehlszeile).
+    pub fn einladungen(&self) -> Result<Vec<(String, Timestamp)>, Nein> {
+        let jetzt = Timestamp::now();
+        self.mit(jetzt, |l| {
+            Ok(zugang::einladungen(l.db, jetzt)?
+                .into_iter()
+                .map(|(p, bis)| (l.name(Some(p)).unwrap_or_default().to_string(), bis))
+                .collect())
+        })
+    }
+
+    /// Zieht eine offene Einladung zurück, gefunden über den Link oder den
+    /// Namen, und sperrt, wer noch keinen Passkey hat. Gibt die Zahl der
+    /// zurückgezogenen Einladungen zurück (Befehlszeile).
+    pub fn einladung_zurueckziehen(&self, gesucht: &str) -> Result<usize, Nein> {
+        let jetzt = Timestamp::now();
+        self.mit(jetzt, |l| {
+            let personen: Vec<Uuid> = match gesucht.rsplit_once("#einladung/") {
+                Some((_, zeichen)) => match zugang::eingeladen(l.db, zeichen, jetzt) {
+                    Ok(p) => vec![p],
+                    Err(n) if n.intern.is_none() => Vec::new(),
+                    Err(n) => return Err(n),
+                },
+                None => zugang::einladungen(l.db, jetzt)?
+                    .into_iter()
+                    .map(|(p, _)| p)
+                    .filter(|p| l.name(Some(*p)) == Some(gesucht.trim()))
+                    .collect(),
+            };
+            let mut tx = l.db.transaction()?;
+            for id in &personen {
+                tx.execute("DELETE FROM zugang.einladung WHERE person = $1", &[id])?;
+                let p = zugang::person(&mut tx, *id)?.ok_or(FEHLT)?;
+                let aktiv = p.passkeys > 0;
+                if !aktiv {
+                    tx.execute(
+                        "UPDATE zugang.person SET aktiv = false WHERE id = $1",
+                        &[id],
+                    )?;
+                }
+                let i = json!({"person": id, "was": "einladung_zurueckgezogen", "rolle": p.rolle,
+                               "aktiv": aktiv, "durch": durch(None)});
+                buchen(&mut tx, l.a, jetzt, "ZUGANG_GEAENDERT", None, i)?;
+            }
+            tx.commit()?;
+            Ok(personen.len())
+        })
+    }
 }
 
 #[derive(Deserialize)]
@@ -241,6 +292,15 @@ fn text(v: &str, max: usize) -> Result<String, Nein> {
 fn pflichttext(v: &str, max: usize) -> Result<String, Nein> {
     let t = text(v, max)?;
     if t.is_empty() {
+        return Err(Nein::neu(400, "text"));
+    }
+    Ok(t)
+}
+
+/// Kein Name beginnt mit einem Strich, ein vertippter Schalter schon.
+fn personenname(v: &str) -> Result<String, Nein> {
+    let t = pflichttext(v, 80)?;
+    if t.starts_with('-') {
         return Err(Nein::neu(400, "text"));
     }
     Ok(t)
@@ -390,6 +450,7 @@ impl Lauf<'_> {
             (false, ["fahrten"]) => self.fahrten(ich, a),
             (false, ["fahrtenbuch"]) => self.fahrtenbuch(ich, a),
             (true, ["fahrten"]) => self.fahrt_hinzufuegen(ich, a),
+            (true, ["vorschlaege"]) => self.vorschlaege_uebernehmen(ich, a),
             (true, ["fahrten", id]) => {
                 let f = self.fahrt(ich, id)?;
                 self.fahrt_aendern(ich, &f, a)
@@ -571,7 +632,7 @@ impl Lauf<'_> {
     }
 
     fn person_neu(&mut self, name: &str, rolle: Rolle, von: Option<Uuid>) -> Result<String, Nein> {
-        let name = pflichttext(name, 80)?;
+        let name = personenname(name)?;
         let id = Uuid::new_v4();
         let mut tx = self.db.transaction()?;
         tx.execute(
@@ -600,7 +661,7 @@ impl Lauf<'_> {
         self.bestaetigt(ich, &e.nachweis)?;
         let e = e.rest;
         let id: Uuid = id.parse().map_err(|_| FEHLT)?;
-        let name = pflichttext(&e.name, 80)?;
+        let name = personenname(&e.name)?;
         let alle = zugang::personen(self.db)?;
         let alt = alle.iter().find(|p| p.id == id).ok_or(FEHLT)?;
         // Sonst käme niemand mehr an die Verwaltung heran.
@@ -863,13 +924,23 @@ impl Lauf<'_> {
             return Err(VERBOTEN);
         }
         let person = if fremd { person } else { Some(ich.id) };
+        let passt = |f: &Fahrt| {
+            fahrzeug.as_ref().is_none_or(|v| *v == f.vin)
+                && (person.is_none() || f.fahrer == person)
+        };
         let liste: Vec<&Fahrt> = self
             .sicht
             .monat(monat)
             .into_iter()
-            .filter(|f| fahrzeug.as_ref().is_none_or(|v| *v == f.vin))
-            .filter(|f| person.is_none() || f.fahrer == person)
+            .filter(|f| passt(f))
             .collect();
+        let andere = self.andere_monate(monat, passt);
+        // Der Kilometerstand läuft über alle Fahrer; für eine Person allein sagt er nichts.
+        let luecken = if fremd && person.is_none() {
+            self.luecken(monat, fahrzeug.as_ref())
+        } else {
+            Vec::new()
+        };
         let gesehen: Vec<Uuid> = liste.iter().filter_map(|f| f.fahrer).collect();
         let werte: Vec<Value> = liste.iter().map(|f| self.zeigen(ich, f)).collect();
         self.zugriff_vermerken(ich, gesehen, "fahrten", monat)?;
@@ -878,6 +949,8 @@ impl Lauf<'_> {
             "monat": monat, "fahrten": werte,
             "abgeschlossen": abschluss.map(|x| x.zeit.to_string()),
             "vorbei": zeit::vorbei(monat, self.jetzt),
+            "frist": zeit::frist(monat).map(|d| d.to_string()),
+            "andere_monate": andere, "luecken": luecken,
         })
         .into())
     }
@@ -977,7 +1050,9 @@ impl Lauf<'_> {
             "kategorie_quelle": f.kategorie_quelle,
             "fahrer": f.fahrer, "fahrer_name": self.name(f.fahrer),
             "fahrer_quelle": f.fahrer_quelle,
-            "offen": f.offen(), "verspaetet": f.verspaetet(),
+            "offen": f.offen(), "fehlt": f.fehlt(),
+            "vorschlag": self.vorschlag(ich, f).as_ref().map(vorschlag_zeigen),
+            "verspaetet": f.verspaetet(),
             "ignoriert": f.ignoriert.is_some(), "ohne_parken": f.ohne_parken,
             "kurzer_halt": f.kurzer_halt_nach.is_some(),
         });
@@ -1016,39 +1091,108 @@ impl Lauf<'_> {
         if verdeckt(ich, f) && felder.keys().any(|k| k != "kategorie") {
             return Err(Nein::neu(403, "verdeckt"));
         }
-        let alt = json!({
-            "kategorie": f.angaben.kategorie, "zweck": f.angaben.zweck, "kunde": f.angaben.kunde,
-            "notiz": f.angaben.notiz, "start": f.angaben.start, "ziel": f.angaben.ziel,
-        });
-        felder.retain(|k, w| alt[k.as_str()] != *w);
-        let teil = |orte: bool| -> Map<String, Value> {
-            felder
-                .iter()
-                .filter(|(k, _)| matches!(k.as_str(), "start" | "ziel") == orte)
-                .map(|(k, w)| (k.clone(), w.clone()))
-                .collect()
-        };
+        // Dieselbe Art noch einmal ist nichts Neues, außer sie bestätigt eine Vermutung.
+        let vermutet = f.kategorie_quelle == Some(Quelle::Stammfahrer);
+        let alt = angaben(f);
+        felder.retain(|k, w| alt[k.as_str()] != *w || (vermutet && k == "kategorie"));
         let mut tx = self.db.transaction()?;
-        for (neu, orte) in [(teil(false), false), (teil(true), true)] {
-            if neu.is_empty() {
-                continue;
-            }
-            let vorher: Map<String, Value> = neu
-                .keys()
-                .map(|k| (k.clone(), alt[k.as_str()].clone()))
-                .collect();
-            let typ = if orte {
-                "ZIEL_GEAENDERT"
-            } else if f.zweck_seit.is_none() {
-                "ZWECK_GESETZT"
-            } else {
-                "KORREKTUR"
-            };
-            let i = json!({"alt": vorher, "neu": neu, "durch": durch(Some(ich.id))});
-            buchen(&mut tx, self.a, self.jetzt, typ, Some((f.id, &f.monat)), i)?;
-        }
+        angaben_buchen(&mut tx, self.a, self.jetzt, ich, f, &felder, None)?;
         tx.commit()?;
         Ok(json!({}).into())
+    }
+
+    /// Übernimmt Vorschläge, einen oder alle auf einmal. Jeder muss noch so
+    /// gelten, wie ihn die Person gesehen hat.
+    fn vorschlaege_uebernehmen(&mut self, ich: Person, a: &Anfrage) -> Result<Antwort, Nein> {
+        #[derive(Deserialize)]
+        struct E {
+            liste: Vec<Gesehen>,
+        }
+        #[derive(Deserialize)]
+        struct Gesehen {
+            id: String,
+            vorschlag: Value,
+        }
+        let e: E = a.lesen()?;
+        if e.liste.is_empty() || e.liste.len() > 500 {
+            return Err(Nein::neu(400, "form"));
+        }
+        let mut ids: Vec<&str> = e.liste.iter().map(|g| g.id.as_str()).collect();
+        ids.sort_unstable();
+        ids.dedup();
+        if ids.len() != e.liste.len() {
+            return Err(Nein::neu(400, "form"));
+        }
+        let mut l = Vec::new();
+        for g in &e.liste {
+            let f = self.fahrt(ich, &g.id)?;
+            let v = self
+                .vorschlag(ich, &f)
+                .filter(|v| vorschlag_zeigen(v) == g.vorschlag)
+                .ok_or(Nein::neu(409, "vorschlag_alt"))?;
+            l.push((f, v));
+        }
+        let mut tx = self.db.transaction()?;
+        for (f, v) in &l {
+            let mut felder = Map::new();
+            if f.angaben.kategorie != Some(v.kategorie) {
+                felder.insert("kategorie".into(), json!(v.kategorie));
+            }
+            for (k, w) in [("zweck", &v.zweck), ("kunde", &v.kunde)] {
+                if !w.is_empty() {
+                    felder.insert(k.into(), json!(w));
+                }
+            }
+            angaben_buchen(&mut tx, self.a, self.jetzt, ich, f, &felder, Some(v.regel))?;
+        }
+        tx.commit()?;
+        Ok(json!({ "uebernommen": l.len() }).into())
+    }
+
+    /// Vorschläge bekommt nur, wer gefahren ist: Sie stützen sich auf die
+    /// eigenen Fahrten.
+    fn vorschlag(&self, ich: Person, f: &Fahrt) -> Option<Vorschlag> {
+        (f.fahrer == Some(ich.id))
+            .then(|| self.sicht.vorschlag(f))
+            .flatten()
+    }
+
+    /// Andere offene Monate, in denen noch Angaben fehlen, mit Frist.
+    fn andere_monate(&self, monat: &str, passt: impl Fn(&Fahrt) -> bool) -> Vec<Value> {
+        let mut l: BTreeMap<&str, usize> = BTreeMap::new();
+        for f in self.sicht.fahrten.values() {
+            if f.monat != monat
+                && !self.sicht.abgeschlossen.contains_key(&f.monat)
+                && passt(f)
+                && f.offen()
+            {
+                *l.entry(&f.monat).or_default() += 1;
+            }
+        }
+        l.into_iter()
+            .map(|(m, n)| {
+                json!({"monat": m, "offen": n, "frist": zeit::frist(m).map(|d| d.to_string())})
+            })
+            .collect()
+    }
+
+    /// Kilometer ohne Fahrt, für die Verwaltung.
+    fn luecken(&self, monat: &str, fahrzeug: Option<&String>) -> Vec<Value> {
+        let vins = self.sicht.fahrzeuge.keys();
+        vins.filter(|v| fahrzeug.is_none_or(|x| x == *v))
+            .flat_map(|v| self.sicht.luecken(v))
+            .filter_map(|l| {
+                let (davor, danach) = (
+                    self.sicht.fahrten.get(&l.nach)?,
+                    self.sicht.fahrten.get(&l.vor)?,
+                );
+                (danach.monat == monat).then(|| {
+                    json!({"fahrzeug": self.fahrzeug_kurz(&danach.vin), "vor": l.vor,
+                           "von": davor.ende.map(|e| e.to_string()), "bis": danach.beginn.to_string(),
+                           "von_m": l.von_m, "bis_m": l.bis_m, "fehlt_m": l.fehlt_m})
+                })
+            })
+            .collect()
     }
 
     fn fahrer_zuordnen(&mut self, ich: Person, f: &Fahrt, a: &Anfrage) -> Result<Antwort, Nein> {
@@ -1179,6 +1323,58 @@ impl Lauf<'_> {
             .collect();
         Ok(json!({ "zugriffe": l }).into())
     }
+}
+
+fn angaben(f: &Fahrt) -> Value {
+    json!({
+        "kategorie": f.angaben.kategorie, "zweck": f.angaben.zweck, "kunde": f.angaben.kunde,
+        "notiz": f.angaben.notiz, "start": f.angaben.start, "ziel": f.angaben.ziel,
+    })
+}
+
+/// Bucht geänderte Angaben; Orte stehen in einem eigenen Ereignis.
+fn angaben_buchen<C: GenericClient>(
+    c: &mut C,
+    a: &Angaben,
+    jetzt: Timestamp,
+    ich: Person,
+    f: &Fahrt,
+    felder: &Map<String, Value>,
+    regel: Option<Regel>,
+) -> Result<(), Nein> {
+    let alt = angaben(f);
+    for orte in [false, true] {
+        let neu: Map<String, Value> = felder
+            .iter()
+            .filter(|(k, _)| matches!(k.as_str(), "start" | "ziel") == orte)
+            .map(|(k, w)| (k.clone(), w.clone()))
+            .collect();
+        if neu.is_empty() {
+            continue;
+        }
+        let vorher: Map<String, Value> = neu
+            .keys()
+            .map(|k| (k.clone(), alt[k.as_str()].clone()))
+            .collect();
+        let typ = if orte {
+            "ZIEL_GEAENDERT"
+        } else if f.zweck_seit.is_none() {
+            "ZWECK_GESETZT"
+        } else {
+            "KORREKTUR"
+        };
+        let mut i = json!({"alt": vorher, "neu": neu, "durch": durch(Some(ich.id))});
+        if let Some(r) = regel {
+            i["vorschlag"] = json!(r.wort());
+        }
+        buchen(c, a, jetzt, typ, Some((f.id, &f.monat)), i)?;
+    }
+    Ok(())
+}
+
+fn vorschlag_zeigen(v: &Vorschlag) -> Value {
+    json!({"regel": v.regel.wort(), "kategorie": v.kategorie, "zweck": v.zweck,
+           "kunde": v.kunde, "wie": v.wie.map(|t| t.to_string())})
 }
 
 /// Von fremden Privatfahrten sieht die Verwaltung nur Zeit und Kilometer.

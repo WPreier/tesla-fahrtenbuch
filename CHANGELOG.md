@@ -8,6 +8,7 @@ Jede Fassung ist ein Commit auf `main`. Tags `vX.Y.Z` werden auf diese Commits g
 
 | Fassung | Commit | Inhalt |
 |---|---|---|
+| 0.14.0 | `HASH` | Vorschläge und Hinweise auf fehlende Angaben |
 | 0.13.0 | `3c2868d` | Anmeldung am Tesla-Konto, bisher am Simulator |
 | 0.12.0 | `9db5dd0` | Installation auf dem Server |
 | 0.11.0 | `f07ff7b` | Monats-Fahrtenbuch als PDF und CSV |
@@ -26,6 +27,15 @@ Jede Fassung ist ein Commit auf `main`. Tags `vX.Y.Z` werden auf diese Commits g
 | 0.2.1 | `f77a1ea` | Malama, Betriebsrat, Rechtsform, Auftrag an sedat |
 | 0.2.0 | `5242a63` | Code kopiert statt eingebunden, CRA von Anfang an |
 | 0.1.0 | `982aebf` | Vorab-Plan |
+
+## [0.14.0] – 2026-12-25
+
+- **Vorschläge für Art, Zweck und Kunde**: wie bei der letzten eigenen Fahrt an dasselbe Ziel (Umkreis 250 m), Kunde aus dem Navigationsziel, offene Fahrten an freien Tagen als privat. Einzeln oder alle auf einmal zu übernehmen; das Journal vermerkt die Regel ([Kapitel 06](docs/06-fahrtenbuch-logik.md#kategorie-zweck-kunde)).
+- Vorschläge stützen sich nur auf Fahrten derselben Person und sind nur für sie sichtbar.
+- **Hinweise auf fehlende Angaben**: wie vielen Fahrten Fahrer, Art oder Zweck fehlt, bis wann sich das ergänzen lässt, auch in früheren offenen Monaten.
+- **Lücken im Kilometerstand** ab 0,1 km sieht die Verwaltung zwischen den Fahrten; im Fahrtenbuch eines Fahrzeugs stehen sie als Hinweis bei der Fahrt danach.
+- `fb-einladen --offen` und `--zurueckziehen` für Einladungen am Server. Ein vertippter Schalter wie `--api` wird nicht mehr als Name genommen (Rückmeldung aus der ersten Installation).
+- Noch offen: Clockify, Kalender, Urlaub, Erinnerungen per Push oder Mail.
 
 ## [0.13.0] – 2026-12-25
 

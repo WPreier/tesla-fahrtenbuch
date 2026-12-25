@@ -103,7 +103,7 @@
   "ingest.kanal": "ALARM: Nachricht auf einem unbekannten Kanal abgelehnt; erwartet wird <Namensraum>_V_{muster}",
   "ingest.unterdrueckt": "{meldung} ({anzahl} gleichartige seit der letzten Meldung)",
   "ingest.geloescht": "{anzahl} Monate mit Rohsignalen nach 90 Tagen gelöscht",
-  "api.aufruf": "Aufruf: fb-api | fb-api einladen <Name> [fahrer] | fb-api --version",
+  "api.aufruf": "Aufruf: fb-api | fb-api einladen \"<Vorname Nachname>\" [fahrer] | fb-api einladungen | fb-api zurueckziehen \"<Name oder Link>\" | fb-api --version",
   "api.origin": "FB_API_ORIGIN: „{wert}“ ist keine Adresse wie https://tfb.ppc.at oder http://localhost:8040",
   "api.lauschen": "FB_API_LISTEN: „{wert}“ ist keine lokale Adresse wie 127.0.0.1:8040",
   "api.site": "FB_API_SITE gibt es nur zum Ausprobieren mit FB_API_ORIGIN=http://localhost:<Port>",
@@ -119,5 +119,9 @@
   "fleet.getrennt": "Tesla-Konto getrennt, Zugangsdaten gelöscht",
   "fleet.abgeglichen": "Abgeglichen: {fahrzeuge} Fahrzeuge, {neu} neue Ladungen",
   "fleet.abgelehnt": "Ladung nicht gebucht: {grund}",
-  "fleet.fehler": "Tesla: {wort}"
+  "fleet.fehler": "Tesla: {wort}",
+  "api.einladung": "{name}, gültig bis {bis}",
+  "api.keine_einladung": "Keine offenen Einladungen",
+  "api.zurueckgezogen": "Zurückgezogene Einladungen: {n}. Wer noch keinen Passkey hatte, ist jetzt gesperrt.",
+  "api.nicht_gefunden": "Keine offene Einladung gefunden: schon verwendet, abgelaufen oder zurückgezogen. Offene zeigt „einladungen“."
 }
