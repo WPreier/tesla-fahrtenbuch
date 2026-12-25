@@ -95,22 +95,31 @@ impl Sender {
 
     /// Sendet alles der Reihe nach und wartet auf jede Bestätigung.
     pub fn senden(&self, zustellungen: &[Zustellung]) -> Result<Bilanz, String> {
+        self.laufend(zustellungen.iter().cloned())
+    }
+
+    /// Wie [`Self::senden`], aber die Zustellungen dürfen erst nach und nach
+    /// entstehen. Die Verbindung bleibt dazwischen offen.
+    pub fn laufend(
+        &self,
+        zustellungen: impl IntoIterator<Item = Zustellung>,
+    ) -> Result<Bilanz, String> {
         let mut bilanz = Bilanz::default();
         let mut leitung: Option<Leitung> = None;
         let beginn = Instant::now();
-        for z in zustellungen {
+        let mut erste = None;
+        for mut z in zustellungen {
             if z.neu_verbunden {
                 // Das Funkloch trennt sofort, nicht erst bei der nächsten Nachricht.
                 trennen(leitung.take());
             }
-            self.abwarten(beginn, zustellungen[0].um, z);
+            self.abwarten(beginn, *erste.get_or_insert(z.um), &z);
             let txid = uuid::Uuid::new_v5(
                 &uuid::Uuid::NAMESPACE_OID,
                 format!("{}:{}", self.vin, z.nachricht.nr).as_bytes(),
             )
             .to_string();
-            let mut z = z.clone();
-            let mut fehlschlaege = 0;
+            let mut fehlschlaege = 0u32;
             loop {
                 let ergebnis = match leitung.as_mut() {
                     Some(l) => self.eine(l, &txid, &z),

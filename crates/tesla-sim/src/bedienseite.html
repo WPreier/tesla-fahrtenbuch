@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mock-Tesla</title>
+<style>
+:root { color-scheme: light dark; --rand: light-dark(#d5d9de, #3a4047); --leise: light-dark(#5b6570, #a3adb8);
+  --flaeche: light-dark(#fff, #1d2126); --akzent: light-dark(#1f6f43, #58c98b); }
+* { box-sizing: border-box; }
+body { margin: 0; font: 16px/1.45 system-ui, sans-serif; background: light-dark(#f2f4f6, #121519); }
+main { max-width: 46rem; margin: 0 auto; padding: 1rem; }
+.hinweis { color: var(--leise); font-size: .9rem; margin: 0 0 1rem; }
+article { background: var(--flaeche); border: 1px solid var(--rand); border-radius: 12px; padding: 1.25rem; margin-bottom: 1rem; }
+h1 { margin: 0; font-size: 1.8rem; }
+.modell, dt, legend { color: var(--leise); }
+.lage { font-size: 1.1rem; margin: .75rem 0; }
+.akku { height: 14px; border-radius: 7px; background: var(--rand); overflow: hidden; }
+.akku div { height: 100%; background: var(--akzent); }
+dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); gap: .9rem; margin: 1.1rem 0; }
+dt { font-size: .85rem; } dd { margin: 0; font-size: 1.15rem; font-variant-numeric: tabular-nums; }
+fieldset { border: 0; border-top: 1px solid var(--rand); padding: .6rem 0 .4rem; margin: 0; display: flex; flex-wrap: wrap; gap: .5rem; }
+legend { font-size: .85rem; padding: 0 .5rem 0 0; }
+button { font: inherit; min-height: 44px; padding: 0 .9rem; border-radius: 8px; border: 1px solid var(--rand); background: transparent; color: inherit; cursor: pointer; }
+button:hover:enabled { border-color: var(--akzent); } button:disabled { opacity: .45; cursor: default; }
+button[aria-pressed=true] { border-color: var(--akzent); color: var(--akzent); }
+#fehler { color: light-dark(#a3271b, #ff8f80); min-height: 1.5rem; margin: 0; }
+</style>
+</head>
+<body>
+<main>
+<p class="hinweis">Simulation, keine Verbindung zu Tesla. Uhr: <span id="uhr">–</span></p>
+<div id="wagen"></div>
+<article>
+<fieldset><legend>Zeit vorstellen</legend>
+<button data-vor="60">1 Minute</button><button data-vor="600">10 Minuten</button><button data-vor="3600">1 Stunde</button>
+</fieldset>
+</article>
+<p id="fehler" role="alert"></p>
+</main>
+<script>
+"use strict";
+const z = (n, s = 0) => n.toLocaleString("de-AT", { minimumFractionDigits: s, maximumFractionDigits: s });
+const ZIELE = [["Oberpullendorf", 47500000, 16516700]];
+const karten = new Map();
+const el = (tag, text, klasse) => { const e = document.createElement(tag); if (text) e.textContent = text; if (klasse) e.className = klasse; return e; };
+
+async function rufen(pfad, inhalt) {
+  try {
+    const a = await fetch(pfad, inhalt && { method: "POST", body: JSON.stringify(inhalt) });
+    const j = await a.json();
+    if (!a.ok) throw new Error(j.error);
+    document.getElementById("fehler").textContent = "";
+    return j;
+  } catch (e) {
+    document.getElementById("fehler").textContent = "Simulator: " + e.message;
+  }
+}
+async function tun(pfad, inhalt) { await rufen(pfad, inhalt); await laden(); }
+
+// Straßenkilometer: Luftlinie mal 1,3.
+function meter(a, b) {
+  const y = (b[0] - a[0]) * 0.1112, x = (b[1] - a[1]) * 0.1112 * Math.cos(a[0] / 1e6 * Math.PI / 180);
+  return Math.max(500, Math.round(Math.hypot(x, y) * 1.3));
+}
+
+function karte(f) {
+  const k = { f, werte: {}, knoepfe: [] };
+  const a = el("article");
+  a.append(el("h1", f.name), el("div", [f.modell, "Version " + f.version].filter(Boolean).join(" · "), "modell"));
+  k.lage = a.appendChild(el("div", "", "lage"));
+  const akku = a.appendChild(el("div", "", "akku"));
+  k.akku = akku.appendChild(el("div"));
+  const dl = a.appendChild(el("dl"));
+  for (const n of ["Ladestand", "Reichweite", "Kilometerstand", "Innen", "Außen", "Ladelimit"]) {
+    const d = dl.appendChild(el("div"));
+    d.append(el("dt", n));
+    k.werte[n] = d.appendChild(el("dd"));
+  }
+  const gruppe = (name) => { const g = a.appendChild(el("fieldset")); g.append(el("legend", name)); return g; };
+  // geht: wann der Knopf bedienbar ist; an: ob er gerade eingeschaltet ist
+  const knopf = (g, text, was, geht, an) => {
+    const b = g.appendChild(el("button", text));
+    b.addEventListener("click", () => was(k.f));
+    k.knoepfe.push([b, geht || (() => true), an]);
+  };
+  const vin = f.vin;
+  const befehl = (name, inhalt) => tun("/sim/befehl", { vin, name, inhalt: inhalt || {} });
+  const schritt = (s) => tun("/sim/schritt", { vin, schritt: s });
+  const fahren = (f, name, lat_e6, lon_e6) =>
+    schritt({ tun: "fahren", nach: { lat_e6, lon_e6 }, meter: meter(f.ort_e6, [lat_e6, lon_e6]), kmh: 60, ziel: name });
+  const steht = (f) => !f.faehrt && !f.watt;
+
+  const fahrt = gruppe("Fahren");
+  for (const [n, lat, lon] of ZIELE)
+    knopf(fahrt, "Nach " + n, (f) => fahren(f, n, lat, lon), (f) => steht(f) && (f.ort_e6[0] !== lat || f.ort_e6[1] !== lon));
+  knopf(fahrt, "Zurück zum Ausgangsort", (f) => fahren(f, "Ausgangsort", ...f.start_e6), (f) => steht(f) && String(f.ort_e6) !== String(f.start_e6));
+  knopf(fahrt, "Hier parken", () => schritt({ tun: "parken", sekunden: 1 }), (f) => f.faehrt);
+  const strom = gruppe("Laden");
+  knopf(strom, "Supercharger, 20 kWh", () => schritt({ tun: "laden", ladeart: "supercharger", watt: 120000, wh: 20000, ort_name: "Simulierter Supercharger", cent_je_kwh: 52 }), steht);
+  knopf(strom, "Wallbox, 10 kWh", () => schritt({ tun: "laden", ladeart: "wallbox", watt: 11000, wh: 10000, ort_name: "Wallbox" }), steht);
+  knopf(strom, "Laden beenden", () => befehl("charge_stop"), (f) => f.watt > 0);
+  for (const p of [80, 90, 100])
+    knopf(strom, "Limit " + p + " %", () => befehl("set_charge_limit", { percent: p }), null, (f) => f.ladelimit === p);
+  const bord = gruppe("Fahrzeug");
+  knopf(bord, "Klima", (f) => befehl(f.klima ? "auto_conditioning_stop" : "auto_conditioning_start"), null, (f) => f.klima);
+  knopf(bord, "Verriegelt", (f) => befehl(f.verriegelt ? "door_unlock" : "door_lock"), (f) => !f.faehrt, (f) => f.verriegelt);
+  knopf(bord, "Wächter-Modus", (f) => befehl("set_sentry_mode", { on: !f.waechter }), null, (f) => f.waechter);
+  document.getElementById("wagen").append(a);
+  return k;
+}
+
+function zeigen(f) {
+  if (!karten.has(f.vin)) karten.set(f.vin, karte(f));
+  const k = karten.get(f.vin);
+  k.f = f;
+  const ort = f.adresse || z(f.ort_e6[0] / 1e6, 4) + ", " + z(f.ort_e6[1] / 1e6, 4);
+  const wo = f.faehrt ? "Fährt mit " + z(f.kmh) + " km/h" + (f.ziel ? " nach " + f.ziel : "")
+    : f.watt ? "Lädt mit " + z(f.watt / 1000) + " kW, bisher " + z(f.geladen_wh / 1000, 1) + " kWh" : "Geparkt in " + ort;
+  const wach = { online: "", asleep: " · schläft", offline: " · nicht erreichbar" }[f.erreichbar];
+  k.lage.textContent = wo + wach;
+  k.akku.style.width = f.ladestand_e2 / 100 + "%";
+  const w = { Ladestand: z(Math.floor(f.ladestand_e2 / 100)) + " %", Reichweite: z(f.reichweite_m / 1000) + " km",
+    Kilometerstand: z(f.km_stand_m / 1000) + " km", Innen: z(f.innen_e1 / 10, 1) + " °C", Außen: z(f.aussen_e1 / 10, 1) + " °C",
+    Ladelimit: f.ladelimit + " %" };
+  for (const n in w) k.werte[n].textContent = w[n];
+  for (const [b, geht, an] of k.knoepfe) {
+    b.disabled = !geht(f);
+    if (an) b.setAttribute("aria-pressed", String(an(f)));
+  }
+}
+
+async function laden() {
+  const j = await rufen("/sim/zustand");
+  if (!j) return;
+  document.getElementById("uhr").textContent = new Date(j.jetzt).toLocaleString("de-AT", { timeZone: "Europe/Vienna" });
+  j.fahrzeuge.forEach(zeigen);
+}
+for (const b of document.querySelectorAll("[data-vor]"))
+  b.addEventListener("click", () => tun("/sim/uhr", { vor_sekunden: Number(b.dataset.vor) }));
+laden();
+setInterval(laden, 1000);
+</script>
+</body>
+</html>

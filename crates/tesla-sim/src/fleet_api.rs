@@ -5,7 +5,7 @@
 
 use std::collections::BTreeMap;
 use std::net::SocketAddr;
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError, RwLock};
 
 use fb_uhr::{TestUhr, Uhr};
 use jiff::tz::TimeZone;
@@ -13,9 +13,9 @@ use jiff::{SignedDuration, Timestamp};
 use serde_json::{Value, json};
 use uuid::Uuid;
 
-use crate::fahrzeug::{Gang, Ladevorgang, Ladezustand, Verlauf, Zustand, verlauf};
-use crate::szenario::{Fahrzeug, Ladeart, Szenario};
-use crate::telemetrie::feld_bekannt;
+use crate::fahrzeug::{Bord, Gang, Ladevorgang, Ladezustand, Verlauf, Zustand, verlauf};
+use crate::szenario::{Fahrzeug, Ladeart, MAX_SEKUNDEN, Schritt, Szenario};
+use crate::telemetrie::{Melder, Zustellung, feld_bekannt};
 use crate::{MM_JE_MEILE, bruch};
 
 /// Zugangsdaten der App im Simulator. Kein Geheimnis: sie gelten nirgends sonst.
@@ -32,6 +32,8 @@ const ERNEUERN_GILT_S: i64 = 90 * TAG;
 const NACHFRIST_S: i64 = TAG;
 /// Nach so langer Standzeit schläft das Fahrzeug.
 const SCHLAF_NACH_S: i64 = 900;
+/// So lange rechnet ein Lauf mit Eingriffen von Hand: hält den Speicherbedarf klein.
+const MAX_LAUFZEIT_S: i64 = 4 * TAG;
 /// Größter angenommener Inhalt einer Anfrage.
 const MAX_INHALT: u64 = 1024 * 1024;
 
@@ -218,8 +220,22 @@ struct Innen {
 #[derive(Debug)]
 struct Wagen {
     f: Fahrzeug,
-    v: Verlauf,
+    v: RwLock<Arc<Verlauf>>,
     id: u64,
+}
+
+impl Wagen {
+    fn verlauf(&self) -> Arc<Verlauf> {
+        self.v
+            .read()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone()
+    }
+
+    fn aendern(&self, f: impl FnOnce(&mut Verlauf)) {
+        let mut v = self.v.write().unwrap_or_else(PoisonError::into_inner);
+        f(Arc::make_mut(&mut v));
+    }
 }
 
 #[derive(Debug)]
@@ -245,7 +261,7 @@ impl FleetApi {
                 .zip(1u64..)
                 .map(|(f, n)| Wagen {
                     f: f.clone(),
-                    v: verlauf(f),
+                    v: RwLock::new(Arc::new(verlauf(f))),
                     id: 100_000 + n,
                 })
                 .collect(),
@@ -273,6 +289,14 @@ impl FleetApi {
 
     fn verteilen(&self, a: &Anfrage) -> Ergebnis {
         let teile: Vec<&str> = a.pfad.trim_matches('/').split('/').collect();
+        if (a.methode.as_str(), a.pfad.as_str()) == ("GET", "/") {
+            return Ok(Antwort {
+                status: 200,
+                typ: "text/html; charset=utf-8",
+                kopf: Vec::new(),
+                inhalt: include_bytes!("bedienseite.html").to_vec(),
+            });
+        }
         if teile.first() == Some(&"sim") {
             return self.steuern(a, &teile[1..]);
         }
@@ -342,6 +366,9 @@ impl FleetApi {
                     pfad: j["pfad"].as_str().unwrap_or("/").into(),
                 });
             }
+            ("GET", ["zustand"]) => return Ok(antwort(200, &self.zustand())),
+            ("POST", ["schritt"]) => return self.schritt(a),
+            ("POST", ["befehl"]) => return self.von_hand(a),
             ("GET", ["befehle"]) => {
                 let b: Vec<Value> = self
                     .innen()
@@ -538,9 +565,10 @@ impl FleetApi {
             .geweckt
             .get(&w.f.vin)
             .is_some_and(|t| self.uhr.jetzt().duration_since(*t).as_secs() < SCHLAF_NACH_S);
-        let ruhig = |z: &Zustand| z.gang == Gang::P && z.watt == 0;
+        let ruhig = |z: &Zustand| z.gang == Gang::P && z.watt == 0 && !z.bord.klima;
+        let v = w.verlauf();
         let schlaeft =
-            s >= SCHLAF_NACH_S && (s - SCHLAF_NACH_S..=s).all(|s| ruhig(w.v.bei(s))) && !geweckt;
+            s >= SCHLAF_NACH_S && !geweckt && (s - SCHLAF_NACH_S..=s).all(|s| ruhig(v.bei(s)));
         if schlaeft { "asleep" } else { "online" }
     }
 
@@ -622,7 +650,8 @@ impl FleetApi {
             .unwrap_or("charge_state;climate_state;drive_state;vehicle_state")
             .split(';')
             .collect();
-        let s = w.v.bei(self.sekunde());
+        let (v, sekunde) = (w.verlauf(), self.sekunde());
+        let s = v.bei(sekunde);
         let zeit = self.uhr.jetzt().as_millisecond();
         let meilen = |m: i64| bruch(m * 1000, MM_JE_MEILE);
         let mut j = self.kurz(w);
@@ -641,7 +670,8 @@ impl FleetApi {
                         },
                         "charge_energy_added": bruch(s.geladen_batterie_wh, 1000),
                         "charger_power": s.watt / 1000,
-                        "charge_limit_soc": 80,
+                        "charge_limit_soc": s.bord.ladelimit,
+                        "charge_port_door_open": s.bord.ladeklappe,
                         "timestamp": zeit,
                     }),
                 ),
@@ -665,14 +695,20 @@ impl FleetApi {
                 "vehicle_state" => (
                     "vehicle_state",
                     json!({
-                        "odometer": meilen(s.km_stand_m), "car_version": "2026.44.3 sim",
-                        "locked": s.gang == Gang::P, "sentry_mode": false,
+                        "odometer": meilen(s.km_stand_m), "car_version": w.f.version,
+                        "locked": s.bord.verriegelt, "sentry_mode": s.bord.waechter,
                         "vehicle_name": w.f.name, "timestamp": zeit,
                     }),
                 ),
                 "climate_state" => (
                     "climate_state",
-                    json!({"outside_temp": bruch(85, 10), "timestamp": zeit}),
+                    json!({
+                        "inside_temp": bruch(s.bord.innen_bei(sekunde), 10),
+                        "outside_temp": bruch(s.bord.aussen_e1, 10),
+                        "is_climate_on": s.bord.klima,
+                        "driver_temp_setting": bruch(s.bord.soll_e1, 10),
+                        "timestamp": zeit,
+                    }),
                 ),
                 _ => continue,
             };
@@ -714,6 +750,12 @@ impl FleetApi {
                 "vehicle rejected request: your public key has not been paired with the vehicle",
             ));
         }
+        let inhalt = if a.inhalt.is_empty() {
+            Value::Null
+        } else {
+            a.json()?
+        };
+        self.ausfuehren(w, name, &inhalt)?;
         self.innen().befehle.push(Befehl {
             zeit: self.uhr.jetzt(),
             vin: w.f.vin.clone(),
@@ -721,6 +763,126 @@ impl FleetApi {
             inhalt: String::from_utf8_lossy(&a.inhalt).into_owned(),
         });
         Ok(ok(json!({"result": true, "reason": ""})))
+    }
+
+    /// Wirkung eines Befehls am Fahrzeug. Die übrigen werden nur vermerkt.
+    fn ausfuehren(&self, w: &Wagen, name: &str, j: &Value) -> Result<(), Antwort> {
+        let s = self.sekunde();
+        laufzeit_pruefen(s)?;
+        let bord = |f: &dyn Fn(&mut Bord)| w.aendern(|v| v.bord_aendern(s, f));
+        let falsch = |feld: &str| fehler(400, &format!("invalid {feld}"));
+        match name {
+            "door_lock" => bord(&|b| b.verriegelt = true),
+            "door_unlock" => bord(&|b| b.verriegelt = false),
+            "charge_port_door_open" => bord(&|b| b.ladeklappe = true),
+            "charge_port_door_close" => bord(&|b| b.ladeklappe = false),
+            "auto_conditioning_start" => bord(&|b| b.klima_schalten(s, true, b.soll_e1)),
+            "auto_conditioning_stop" => bord(&|b| b.klima_schalten(s, false, b.soll_e1)),
+            "set_sentry_mode" => {
+                let an = j["on"].as_bool().ok_or_else(|| falsch("on"))?;
+                bord(&|b| b.waechter = an);
+            }
+            "set_charge_limit" => {
+                let p = j["percent"]
+                    .as_i64()
+                    .filter(|p| (50..=100).contains(p))
+                    .ok_or_else(|| falsch("percent"))?;
+                bord(&|b| b.ladelimit = p);
+            }
+            "set_temps" => {
+                let t = zehntel(&j["driver_temp"])
+                    .filter(|t| (150..=280).contains(t))
+                    .ok_or_else(|| falsch("driver_temp"))?;
+                bord(&|b| b.klima_schalten(s, b.klima, t));
+            }
+            "charge_stop" if w.verlauf().bei(s).watt > 0 => {
+                w.aendern(|v| v.eingreifen(&w.f, s, &Schritt::Parken { sekunden: 1 }));
+            }
+            _ => {}
+        }
+        Ok(())
+    }
+
+    // --- Mock-Dienst: Eingriffe von der Bedienseite ---
+
+    /// Zustand aller Fahrzeuge für die Bedienseite, in metrischen Einheiten.
+    fn zustand(&self) -> Value {
+        let s = self.sekunde();
+        let wagen: Vec<Value> = self
+            .wagen
+            .iter()
+            .map(|w| {
+                let v = w.verlauf();
+                let z = v.bei(s);
+                json!({
+                    "vin": w.f.vin, "name": w.f.name, "modell": w.f.modell,
+                    "version": w.f.version, "erreichbar": self.erreichbar(w),
+                    // Die Adresse gilt nur, solange das Fahrzeug dort steht.
+                    "adresse": w.f.adresse.as_ref().filter(|_| z.ort == w.f.ort),
+                    "ort_e6": [z.ort.lat_e6, z.ort.lon_e6],
+                    "start_e6": [w.f.ort.lat_e6, w.f.ort.lon_e6],
+                    "faehrt": z.gang == Gang::D, "kmh": z.kmh,
+                    "ziel": z.ziel.as_ref().map(|z| &z.0),
+                    "km_stand_m": z.km_stand_m, "ladestand_e2": z.ladestand_e2(),
+                    "reichweite_m": z.reichweite_m(), "watt": z.watt,
+                    "geladen_wh": z.geladen_wh, "ladelimit": z.bord.ladelimit,
+                    "verriegelt": z.bord.verriegelt, "waechter": z.bord.waechter,
+                    "klima": z.bord.klima, "soll_e1": z.bord.soll_e1,
+                    "innen_e1": z.bord.innen_bei(s), "aussen_e1": z.bord.aussen_e1,
+                })
+            })
+            .collect();
+        json!({"jetzt": self.uhr.jetzt().to_string(), "fahrzeuge": wagen})
+    }
+
+    /// `{"vin": …, "schritt": {"tun": "fahren", …}}`: ab jetzt fahren, laden, parken.
+    fn schritt(&self, a: &Anfrage) -> Ergebnis {
+        let j = a.json()?;
+        let w = self.wagen(j["vin"].as_str().unwrap_or_default())?;
+        let schritt: Schritt = serde_json::from_value(j["schritt"].clone())
+            .map_err(|e| fehler(400, &e.to_string()))?;
+        if !schritt.gueltig() || schritt.sekunden() > MAX_SEKUNDEN {
+            return Err(fehler(400, "Schritt mit ungültigem Wert"));
+        }
+        let s = self.sekunde();
+        laufzeit_pruefen(s)?;
+        w.aendern(|v| v.eingreifen(&w.f, s, &schritt));
+        Ok(antwort(200, &self.zustand()))
+    }
+
+    /// `{"vin": …, "name": "door_lock", "inhalt": {…}}`: wie aus der Tesla-App,
+    /// ohne Anmeldung und Tageslimit.
+    fn von_hand(&self, a: &Anfrage) -> Ergebnis {
+        let j = a.json()?;
+        let w = self.wagen(j["vin"].as_str().unwrap_or_default())?;
+        self.ausfuehren(w, j["name"].as_str().unwrap_or_default(), &j["inhalt"])?;
+        Ok(antwort(200, &self.zustand()))
+    }
+
+    /// Meldet je Fahrzeug alles, was seit `ab` neu ist, der Reihe nach.
+    /// `ab` ist die erste noch nicht gemeldete Sekunde und wird weitergestellt.
+    pub fn melden(
+        &self,
+        vin: &str,
+        ab: &mut i64,
+        melder: &mut Melder,
+        mut aus: impl FnMut(Zustellung),
+    ) {
+        let Ok(w) = self.wagen(vin) else { return };
+        // Die laufende Sekunde kann sich noch ändern.
+        let bis = self.sekunde();
+        let v = w.verlauf();
+        while *ab < bis {
+            if let Some(nachricht) = melder.sekunde(&v, *ab, self.zeit(*ab)) {
+                aus(Zustellung {
+                    um: self.uhr.jetzt(),
+                    erneut: false,
+                    neu_verbunden: false,
+                    nachricht,
+                });
+            }
+            *ab += 1;
+        }
     }
 
     // --- Telemetrie-Konfiguration ---
@@ -799,14 +961,20 @@ impl FleetApi {
     // --- Laden ---
 
     /// Beendete Sitzungen an Tesla-Superchargern, neueste zuerst.
-    fn sitzungen(&self) -> Vec<(&Wagen, &Ladevorgang, Uuid)> {
+    fn sitzungen(&self) -> Vec<(&Wagen, Ladevorgang, Uuid)> {
         let s = self.sekunde();
         let mut alle: Vec<_> = self
             .wagen
             .iter()
-            .flat_map(|w| w.v.ladevorgaenge.iter().map(move |l| (w, l)))
+            .flat_map(|w| {
+                let l = w.verlauf().ladevorgaenge.clone();
+                l.into_iter().map(move |l| (w, l))
+            })
             .filter(|(_, l)| l.ladeart == Ladeart::Supercharger && l.bis_s <= s)
-            .map(|(w, l)| (w, l, self.kennung(w, l)))
+            .map(|(w, l)| {
+                let id = self.kennung(w, &l);
+                (w, l, id)
+            })
             .collect();
         alle.sort_by_key(|(_, l, _)| std::cmp::Reverse(l.ab_s));
         alle
@@ -850,7 +1018,7 @@ impl FleetApi {
             .into_iter()
             .skip((seite - 1).saturating_mul(groesse))
             .take(groesse)
-            .map(|(w, l, id)| self.sitzung(w, l, id))
+            .map(|(w, l, id)| self.sitzung(w, &l, id))
             .collect();
         Ok(ok(json!({
             "data": daten, "totalResults": gesamt,
@@ -897,7 +1065,7 @@ impl FleetApi {
             .into_iter()
             .find(|(_, l, k)| k.to_string() == id && l.cent_je_kwh > 0)
             .ok_or_else(|| fehler(404, "not_found"))?;
-        let c = cent(l);
+        let c = cent(&l);
         // Der Betrag ist brutto; 20 % österreichische Umsatzsteuer herausgerechnet.
         let ust = (c * 2 + 6) / 12;
         let euro = |c: i64| format!("{}.{:02}", c / 100, c % 100);
@@ -940,18 +1108,19 @@ impl FleetApi {
         }
         let w = self.wagen(id)?;
         let s = self.sekunde();
-        let daten: Vec<Value> =
-            w.v.ladevorgaenge
-                .iter()
-                .filter(|l| l.ladeart == Ladeart::Wallbox && l.bis_s <= s)
-                .map(|l| {
-                    json!({
-                        "charge_start_time": {"seconds": self.zeit(l.ab_s).as_second()},
-                        "charge_duration": {"seconds": l.bis_s - l.ab_s},
-                        "energy_added_wh": l.wh,
-                    })
+        let daten: Vec<Value> = w
+            .verlauf()
+            .ladevorgaenge
+            .iter()
+            .filter(|l| l.ladeart == Ladeart::Wallbox && l.bis_s <= s)
+            .map(|l| {
+                json!({
+                    "charge_start_time": {"seconds": self.zeit(l.ab_s).as_second()},
+                    "charge_duration": {"seconds": l.bis_s - l.ab_s},
+                    "energy_added_wh": l.wh,
                 })
-                .collect();
+            })
+            .collect();
         Ok(ok(json!({"charge_history": daten})))
     }
 }
@@ -975,6 +1144,19 @@ fn zahl(a: &Anfrage, name: &str, sonst: usize) -> Result<usize, Antwort> {
             .filter(|n| *n > 0)
             .ok_or_else(|| fehler(400, &format!("invalid {name}"))),
     }
+}
+
+fn laufzeit_pruefen(sekunde: i64) -> Result<(), Antwort> {
+    if sekunde > MAX_LAUFZEIT_S {
+        return Err(fehler(409, "Simulator läuft zu lange, bitte neu starten"));
+    }
+    Ok(())
+}
+
+/// Temperatur in Zehntelgrad.
+#[allow(clippy::float_arithmetic, clippy::cast_possible_truncation)]
+fn zehntel(v: &Value) -> Option<i64> {
+    v.as_f64().map(|t| (t * 10.0).round() as i64)
 }
 
 /// Kleinste gültige PDF-Datei mit einer Seite Text (nur ASCII ohne Klammern).
@@ -1375,5 +1557,89 @@ mod tests {
     #[test]
     fn nur_lokal() {
         assert!(oeffnen("0.0.0.0:0".parse().unwrap()).is_err());
+    }
+
+    /// Alle Angaben, die am echten Fahrzeug abgelesen wurden (25.12.2026).
+    #[test]
+    fn hedwig_wie_in_der_tesla_app() {
+        let api = api("HEDWIG");
+        let (t, _) = anmelden(&api, ALLE);
+        let liste = holen(&api, &t, "/api/1/vehicles").json();
+        assert_eq!(liste["response"][0]["display_name"], "Hedwig");
+        let vin = liste["response"][0]["vin"].as_str().unwrap().to_string();
+        let url = format!(
+            "/api/1/vehicles/{vin}/vehicle_data?endpoints=location_data%3Bdrive_state%3Bvehicle_state%3Bcharge_state%3Bclimate_state"
+        );
+        let j = holen(&api, &t, &url).json()["response"].clone();
+        assert_eq!(j["charge_state"]["battery_level"], 88);
+        assert_eq!(j["drive_state"]["shift_state"], "P");
+        assert_eq!(j["climate_state"]["inside_temp"], json!(2.0));
+        assert_eq!(j["climate_state"]["outside_temp"], json!(2.0));
+        assert_eq!(j["vehicle_state"]["car_version"], "2026.44.25.2");
+        assert_eq!(
+            j["vehicle_state"]["odometer"],
+            json!(meilen_von_km(107_107))
+        );
+        let z = api.behandeln(&Anfrage::neu("GET", "/sim/zustand")).json();
+        let f = &z["fahrzeuge"][0];
+        assert_eq!(f["modell"], "Model Y Long Range");
+        assert_eq!(f["adresse"], "Sportplatzgasse 3, 7441 Pilgersdorf");
+    }
+
+    fn meilen_von_km(km: i64) -> f64 {
+        bruch(km * 1_000_000, MM_JE_MEILE)
+    }
+
+    #[test]
+    fn befehle_wirken_und_fahren_von_hand() {
+        let api = api("HEDWIG");
+        let (t, _) = anmelden(&api, ALLE);
+        let vin = "XP7YGTEST00107107";
+        let zustand =
+            || api.behandeln(&Anfrage::neu("GET", "/sim/zustand")).json()["fahrzeuge"][0].clone();
+        let befehl = |n: &str, j: Value| {
+            let url = format!("/api/1/vehicles/{vin}/command/{n}");
+            api.behandeln(&Anfrage::neu("POST", &url).mit_token(&t).mit_json(&j))
+                .status
+        };
+        vor(&api, 60);
+        assert_eq!(befehl("set_temps", json!({"driver_temp": 20.5})), 200);
+        assert_eq!(befehl("auto_conditioning_start", json!({})), 200);
+        assert_eq!(befehl("set_charge_limit", json!({"percent": 80})), 200);
+        assert_eq!(befehl("set_charge_limit", json!({"percent": 5})), 400);
+        assert_eq!(befehl("door_unlock", json!({})), 200);
+        vor(&api, 3600);
+        let z = zustand();
+        assert_eq!((&z["innen_e1"], &z["ladelimit"]), (&json!(205), &json!(80)));
+        assert_eq!(z["verriegelt"], false);
+        assert_eq!(z["erreichbar"], "online", "Klima hält wach");
+
+        let schritt = |j: Value| {
+            api.behandeln(
+                &Anfrage::neu("POST", "/sim/schritt").mit_json(&json!({"vin": vin, "schritt": j})),
+            )
+        };
+        let ort = json!({"lat_e6": 47_500_000, "lon_e6": 16_516_700});
+        let fahrt = json!({"tun": "fahren", "nach": ort, "meter": 20_000, "kmh": 60});
+        assert_eq!(schritt(fahrt).status, 200);
+        vor(&api, 600);
+        let z = zustand();
+        assert_eq!((&z["faehrt"], &z["adresse"]), (&json!(true), &Value::Null));
+        vor(&api, 600);
+        assert_eq!(zustand()["km_stand_m"], 107_127_000);
+        assert_eq!(schritt(json!({"tun": "fliegen"})).status, 400);
+        assert_eq!(schritt(json!({"tun": "parken", "sekunden": 0})).status, 400);
+
+        // Ladevorgang von Hand abbrechen: Er steht verkürzt in der Historie.
+        let laden = json!({"tun": "laden", "ladeart": "supercharger", "watt": 120_000,
+                           "wh": 20_000, "ort_name": "Test", "cent_je_kwh": 50});
+        assert_eq!(schritt(laden).status, 200);
+        vor(&api, 300);
+        assert_eq!(befehl("charge_stop", json!({})), 200);
+        let h = holen(&api, &t, "/api/1/dx/charging/history").json()["response"].clone();
+        assert_eq!(h["totalResults"], 1);
+        assert_eq!(h["data"][0]["fees"][0]["usageBase"], json!(10.0));
+        let seite = api.behandeln(&Anfrage::neu("GET", "/"));
+        assert_eq!((seite.status, seite.typ), (200, "text/html; charset=utf-8"));
     }
 }

@@ -28,6 +28,18 @@ fn puffer() -> usize {
     5000
 }
 
+fn version() -> String {
+    "2026.44.3 sim".into()
+}
+
+fn ladelimit() -> i64 {
+    80
+}
+
+fn temperatur() -> i64 {
+    85
+}
+
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Fahrzeug {
@@ -37,6 +49,22 @@ pub struct Fahrzeug {
     /// Abweichende VIN in der Nachricht (Fälschung).
     #[serde(default)]
     pub vin_im_inhalt: Option<String>,
+    /// Nur zur Anzeige.
+    #[serde(default)]
+    pub modell: Option<String>,
+    /// Nur zur Anzeige: Tesla liefert keine Adresse, nur Koordinaten.
+    #[serde(default)]
+    pub adresse: Option<String>,
+    #[serde(default = "version")]
+    pub version: String,
+    /// Ladelimit in Prozent.
+    #[serde(default = "ladelimit")]
+    pub ladelimit: i64,
+    /// Innen- und Außentemperatur in Zehntelgrad.
+    #[serde(default = "temperatur")]
+    pub innen_e1: i64,
+    #[serde(default = "temperatur")]
+    pub aussen_e1: i64,
     pub km_stand_m: i64,
     /// Ladestand in Hundertstel Prozent.
     pub ladestand_e2: i64,
@@ -107,7 +135,7 @@ pub struct Funkloch {
 pub const MAX_SEKUNDEN: i64 = 48 * 3600;
 
 /// Mitgelieferte Szenarien.
-const EINGEBAUT: [&str; 9] = [
+const EINGEBAUT: [&str; 10] = [
     include_str!("../szenarien/t-fahrt-01.json"),
     include_str!("../szenarien/t-fahrt-02.json"),
     include_str!("../szenarien/t-fahrt-03.json"),
@@ -117,6 +145,7 @@ const EINGEBAUT: [&str; 9] = [
     include_str!("../szenarien/t-laden-01.json"),
     include_str!("../szenarien/t-laden-02.json"),
     include_str!("../szenarien/t-laden-03.json"),
+    include_str!("../szenarien/hedwig.json"),
 ];
 
 impl Szenario {
@@ -152,25 +181,16 @@ impl Szenario {
             if f.ablauf.is_empty() || f.km_stand_m < 0 || !(0..=10_000).contains(&f.ladestand_e2) {
                 return falsch("Ablauf, Kilometerstand oder Ladestand ungültig");
             }
+            if !(50..=100).contains(&f.ladelimit)
+                || [f.innen_e1, f.aussen_e1]
+                    .iter()
+                    .any(|t| !(-500..=800).contains(t))
+            {
+                return falsch("Ladelimit oder Temperatur ungültig");
+            }
             let mut summe = 0i64;
             for s in &f.ablauf {
-                let gueltig = match s {
-                    Schritt::Parken { sekunden } => *sekunden > 0,
-                    Schritt::Fahren { meter, kmh, .. } => {
-                        (1..=2_000_000).contains(meter) && (1..=250).contains(kmh)
-                    }
-                    Schritt::Laden {
-                        watt,
-                        wh,
-                        cent_je_kwh,
-                        ..
-                    } => {
-                        (1..=1_000_000).contains(watt)
-                            && (1..=200_000).contains(wh)
-                            && (0..=1000).contains(cent_je_kwh)
-                    }
-                };
-                if !gueltig {
+                if !s.gueltig() {
                     return falsch("Schritt mit ungültigem Wert");
                 }
                 summe = summe.saturating_add(s.sekunden());
@@ -197,6 +217,25 @@ impl Szenario {
 }
 
 impl Schritt {
+    pub fn gueltig(&self) -> bool {
+        match self {
+            Self::Parken { sekunden } => (1..=MAX_SEKUNDEN).contains(sekunden),
+            Self::Fahren { meter, kmh, .. } => {
+                (1..=2_000_000).contains(meter) && (1..=250).contains(kmh)
+            }
+            Self::Laden {
+                watt,
+                wh,
+                cent_je_kwh,
+                ..
+            } => {
+                (1..=1_000_000).contains(watt)
+                    && (1..=200_000).contains(wh)
+                    && (0..=1000).contains(cent_je_kwh)
+            }
+        }
+    }
+
     /// Dauer in Sekunden, mindestens 1.
     pub fn sekunden(&self) -> i64 {
         match self {

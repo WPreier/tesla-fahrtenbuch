@@ -9,16 +9,19 @@ use tesla_sim::fleet_api::{self, AUDIENCE, CLIENT_GEHEIMNIS, CLIENT_ID, FleetApi
 use tesla_sim::sender::{Sender, Tempo, Ziel};
 use tesla_sim::szenario::{Szenario, eingebaute};
 use tesla_sim::telemetrie::{Takte, zustellungen};
-use tesla_sim::zertifikate;
+use tesla_sim::{mock, zertifikate};
 
 const AUFRUF: &str = "Aufruf:
   tesla-sim szenarien
   tesla-sim signale <Szenario>
   tesla-sim zertifikate <Szenario> <Servername> <neues Verzeichnis>
   tesla-sim senden <Szenario> <Host:Port> <Servername> <Zertifikate> [Zeitfaktor]
+  tesla-sim mock [Szenario [127.0.0.1:Port [Host:Port Servername Zertifikate]]]
   tesla-sim api <Szenario> <127.0.0.1:Port> <Rücksprungadresse>
 
 <Szenario> = Kennung (z. B. T-FAHRT-01) oder JSON-Datei.
+mock: Fahrzeug in echter Zeit mit Bedienseite, ohne Angabe HEDWIG auf 127.0.0.1:8600;
+mit Host, Servername und Zertifikaten sendet es auch laufend Telemetrie.
 Zeitfaktor 60 = eine Stunde in einer Minute; ohne Angabe wird ohne Pausen gesendet.";
 
 fn main() -> ExitCode {
@@ -36,6 +39,10 @@ fn main() -> ExitCode {
         ["senden", s, adresse, name, dir, faktor] => {
             senden(s, adresse, name, Path::new(dir), faktor)
         }
+        ["mock"] => mock("HEDWIG", "127.0.0.1:8600", None),
+        ["mock", s] => mock(s, "127.0.0.1:8600", None),
+        ["mock", s, adresse] => mock(s, adresse, None),
+        ["mock", s, adresse, host, name, dir] => mock(s, adresse, Some((host, name, dir))),
         ["api", s, adresse, ruecksprung] => api(s, adresse, ruecksprung),
         _ => {
             eprintln!("{AUFRUF}");
@@ -88,12 +95,7 @@ fn senden(name: &str, adresse: &str, server: &str, dir: &Path, faktor: &str) -> 
     let faktor = faktor
         .parse()
         .map_err(|_| format!("Zeitfaktor „{faktor}“ ist keine ganze Zahl"))?;
-    let ca = dir.join("server-ca.pem");
-    let ziel = Ziel {
-        adresse: adresse.into(),
-        servername: server.into(),
-        ca: std::fs::read_to_string(&ca).map_err(|e| format!("{}: {e}", ca.display()))?,
-    };
+    let ziel = ziel(adresse, server, dir)?;
     let tempo = Tempo {
         faktor,
         versuche: 8,
@@ -126,12 +128,55 @@ fn senden(name: &str, adresse: &str, server: &str, dir: &Path, faktor: &str) -> 
     ergebnisse.into_iter().collect()
 }
 
-fn api(name: &str, adresse: &str, ruecksprung: &str) -> Result<(), String> {
-    let s = Szenario::laden(name)?;
-    let adresse = adresse
+fn ziel(adresse: &str, server: &str, dir: &Path) -> Result<Ziel, String> {
+    let ca = dir.join("server-ca.pem");
+    Ok(Ziel {
+        adresse: adresse.into(),
+        servername: server.into(),
+        ca: std::fs::read_to_string(&ca).map_err(|e| format!("{}: {e}", ca.display()))?,
+    })
+}
+
+fn mock(name: &str, adresse: &str, telemetrie: Option<(&str, &str, &str)>) -> Result<(), String> {
+    let mut s = Szenario::laden(name)?;
+    mock::ab_jetzt(&mut s);
+    let server = oeffnen(adresse)?;
+    let ruecksprung = "http://127.0.0.1:8080/anmeldung/tesla";
+    let api = Arc::new(FleetApi::neu(&s, ruecksprung));
+    if let Some((host, server, dir)) = telemetrie {
+        let dir = Path::new(dir);
+        let ziel = ziel(host, server, dir)?;
+        let tempo = Tempo {
+            faktor: 0,
+            versuche: u32::MAX,
+        };
+        for f in &s.fahrzeuge {
+            let paar = zertifikate::paar_lesen(dir, &f.vin)?;
+            let sender = Sender::neu(&f.vin, None, &paar, ziel.clone(), tempo)?;
+            mock::telemetrie_starten(api.clone(), f.vin.clone(), Takte::projekt()?, sender);
+        }
+    }
+    mock::uhr_starten(api.clone(), 1);
+    println!(
+        "Bedienseite und Fleet API auf http://{}",
+        server.server_addr()
+    );
+    println!("client_id {CLIENT_ID}, client_secret {CLIENT_GEHEIMNIS}, audience {AUDIENCE}");
+    println!("Rücksprungadresse {ruecksprung}. Beenden mit Strg+C.");
+    fleet_api::bedienen(&api, &server);
+    Ok(())
+}
+
+fn oeffnen(adresse: &str) -> Result<tiny_http::Server, String> {
+    let a = adresse
         .parse()
         .map_err(|_| format!("„{adresse}“ ist keine Adresse wie 127.0.0.1:8600"))?;
-    let server = fleet_api::oeffnen(adresse)?;
+    fleet_api::oeffnen(a)
+}
+
+fn api(name: &str, adresse: &str, ruecksprung: &str) -> Result<(), String> {
+    let s = Szenario::laden(name)?;
+    let server = oeffnen(adresse)?;
     println!("Fleet API auf http://{}", server.server_addr());
     println!("client_id {CLIENT_ID}, client_secret {CLIENT_GEHEIMNIS}, audience {AUDIENCE}");
     fleet_api::bedienen(&Arc::new(FleetApi::neu(&s, ruecksprung)), &server);
