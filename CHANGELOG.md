@@ -8,7 +8,7 @@ Jede Fassung ist ein Commit auf `main`. Tags `vX.Y.Z` werden auf diese Commits g
 
 | Fassung | Commit | Inhalt |
 |---|---|---|
-| 0.11.0 | `HASH` | Monats-Fahrtenbuch als PDF und CSV |
+| 0.11.0 | `f07ff7b` | Monats-Fahrtenbuch als PDF und CSV |
 | 0.10.0 | `a71a8c7` | Weboberfläche mit Fahrer-Check-in |
 | 0.9.0 | `68e4881` | Mock-Tesla-Dienst mit „Hedwig“ |
 | 0.8.0 | `51db7f0` | Empfangsdienst für die Fahrzeugdaten |
