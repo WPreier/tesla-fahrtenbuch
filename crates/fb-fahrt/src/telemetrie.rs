@@ -5,6 +5,7 @@
 
 use jiff::Timestamp;
 use prost::Message;
+use prost::encoding::{DecodeContext, decode_key, skip_field};
 use serde::{Deserialize, Serialize};
 
 /// Ort in Millionstel Grad.
@@ -176,6 +177,28 @@ pub fn lesen(protobuf: &[u8]) -> Option<Meldung> {
     })
 }
 
+/// Die Nachricht ohne den Vermerk `is_resend` (Feld 4). Sendet das Fahrzeug
+/// eine unbestätigte Nachricht noch einmal, unterscheidet sie sich nur darin.
+pub fn ohne_wiederholung(protobuf: &[u8]) -> Vec<u8> {
+    let mut rest = protobuf;
+    let mut aus = Vec::with_capacity(rest.len());
+    while !rest.is_empty() {
+        let vorher = rest;
+        let Ok((feld, art)) = decode_key(&mut rest) else {
+            aus.extend(vorher);
+            break;
+        };
+        if skip_field(art, feld, &mut rest, DecodeContext::default()).is_err() {
+            aus.extend(vorher);
+            break;
+        }
+        if feld != 4 {
+            aus.extend(&vorher[..vorher.len() - rest.len()]);
+        }
+    }
+    aus
+}
+
 /// Rechnet `wert · faktor` auf ganze Zahlen von 0 bis `max` um.
 #[allow(
     clippy::float_arithmetic,
@@ -264,11 +287,23 @@ mod tests {
         );
         for i in 0..n.len() {
             let _ = lesen(&n[..i]);
+            let _ = ohne_wiederholung(&n[..i]);
             for wert in [0, 0x7f, 0xff] {
                 let mut k = n.clone();
                 k[i] = wert;
                 let _ = lesen(&k);
             }
         }
+    }
+
+    #[test]
+    fn wiederholung_ist_dieselbe_nachricht() {
+        let n = nachricht(5, Wert::Zahl(100.0));
+        let wiederholt = [n.as_slice(), &[4 << 3, 1]].concat();
+        assert_ne!(wiederholt, n);
+        assert_eq!(ohne_wiederholung(&wiederholt), n);
+        assert_eq!(ohne_wiederholung(&n), n);
+        // Unlesbares bleibt, wie es ist.
+        assert_eq!(ohne_wiederholung(b"\xff\xff"), b"\xff\xff");
     }
 }

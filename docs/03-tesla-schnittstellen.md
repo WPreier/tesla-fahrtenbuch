@@ -85,7 +85,7 @@ Region für Österreich: `https://fleet-api.prd.eu.vn.cloud.tesla.com`. Token-Au
 | Typen | Alle Werte kommen typisiert; die frühere Option `prefer_typed` gibt es nicht mehr |
 | Gleichzeitig | bis zu fünf Drittanbieter-Apps je Fahrzeug |
 | Standort | braucht Scope `vehicle_location`; bei geteiltem Zugriff mit `hide_private` liefert Tesla 403 |
-| Server-Software | Teslas `fleet-telemetry` (Go, Apache-2.0), weiter über MQTT oder ZeroMQ an `fb-ingest` ([04](04-architektur.md)) |
+| Server-Software | Teslas `fleet-telemetry` (Go, Apache-2.0), weiter über den Redis-Ausgang und einen Unix-Socket an `fb-ingest`; bestätigt wird dem Fahrzeug erst nach dem Speichern ([ADR-022](../adr/README.md#adr-022-direkte-annahme-ohne-bus)) |
 
 Tesla verlangt im Repository von fleet-telemetry: Konfigurations-Schlüssel offline oder im HSM halten, eingehende Daten bereinigen, mit gefälschten Daten rechnen, VINs per Positivliste filtern und nur die nötigen Daten in nötiger Frequenz sammeln. Der Anbieter trägt die volle Verantwortung für Datenschutzrisiken, sobald die Daten das Fahrzeug verlassen.
 

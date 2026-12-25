@@ -29,7 +29,7 @@ digraph netz {
   sedat -> tel;
   sedat -> seda;
   sedat -> dienste [label="/api"];
-  tel -> dienste [label="MQTT lokal"];
+  tel -> dienste [label="Unix-Socket"];
   dienste -> pg;
   pg -> wg -> pg2;
   wg -> worm2;

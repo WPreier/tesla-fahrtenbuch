@@ -3,7 +3,7 @@
 //! Rückgabewert 0 = in Ordnung, 1 = Fehler, 2 = falscher Aufruf.
 
 use std::io::{BufRead, Write};
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::process::ExitCode;
 
 use fb_ledger::journal::{self, Antrag};
@@ -50,18 +50,6 @@ fn umgebung(name: &str) -> Result<String, String> {
 
 fn datenbank() -> Result<postgres::Client, String> {
     verbindung::verbinden(&umgebung("FB_DATABASE_URL")?)
-}
-
-fn hauptschluessel() -> Result<Hauptschluessel, String> {
-    let pfad = match std::env::var("FB_HAUPTSCHLUESSEL") {
-        Ok(p) => PathBuf::from(p),
-        // systemd: LoadCredentialEncrypted=hauptschluessel:… (docs/21)
-        Err(_) => match std::env::var("CREDENTIALS_DIRECTORY") {
-            Ok(d) => Path::new(&d).join("hauptschluessel"),
-            Err(_) => return Err(text("ledger.umgebung", &[("name", &"FB_HAUPTSCHLUESSEL")])),
-        },
-    };
-    Hauptschluessel::aus_datei(&pfad)
 }
 
 fn migrieren() -> Result<(), String> {
@@ -115,7 +103,7 @@ fn hauptschluessel_anlegen(pfad: &Path) -> Result<(), String> {
 
 /// Bucht alle Anträge der Standardeingabe in einer Transaktion: alle oder keiner.
 fn buchen() -> Result<(), String> {
-    let haupt = hauptschluessel()?;
+    let haupt = Hauptschluessel::aus_umgebung()?;
     let mut c = datenbank()?;
     let mut tx = c.transaction().map_err(|e| e.to_string())?;
     let (mut neu, mut alt) = (0u64, 0u64);
@@ -159,7 +147,7 @@ fn vernichten(mandant: &str, jahr: &str, monat: &str, grund: &str) -> Result<(),
         .map_err(|_| text("ledger.form", &[("feld", &"jahr")]))?;
     let g = journal::schluessel_vernichten(
         &mut datenbank()?,
-        &hauptschluessel()?,
+        &Hauptschluessel::aus_umgebung()?,
         mandant,
         jahr,
         monat,

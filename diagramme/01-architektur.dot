@@ -1,6 +1,6 @@
 digraph architektur {
   graph [rankdir=LR, fontname="Helvetica", fontsize=12, nodesep=0.3, ranksep=0.55, labelloc=t, newrank=true,
-         label="Architektur 0.4.0: Client in seda, Dienste hinter sedat, Nachweise lokal"];
+         label="Architektur 0.8.0: Client in seda, Dienste hinter sedat, Nachweise lokal"];
   node  [shape=box, style="rounded,filled", fillcolor="#ffffff", fontname="Helvetica", fontsize=10, color="#666666", width=1.6];
   edge  [fontname="Helvetica", fontsize=9, color="#555555"];
 
@@ -25,7 +25,6 @@ digraph architektur {
     api    [label="fb-api\nPasskeys, Check-in"];
     befehl [label="fb-befehl\nRechtestufen"];
     proxy  [label="Command-Proxy\n(Go, Tesla)", fillcolor="#eef3f8"];
-    mqtt   [label="MQTT lokal"];
     ingest [label="fb-ingest"];
     fleet  [label="fb-fleet"];
     belege [label="fb-belege"];
@@ -56,7 +55,7 @@ digraph architektur {
   clockify -> integ;
   fleetapi -> fleet;
   mail -> belege;
-  telemetry -> mqtt -> ingest;
+  telemetry -> ingest;
   api -> befehl;
   proxy -> befehl [dir=back];
   fleetapi -> proxy [dir=back, label="Befehle"];
