@@ -8,7 +8,7 @@ Jede Fassung ist ein Commit auf `main`. Tags `vX.Y.Z` werden auf diese Commits g
 
 | Fassung | Commit | Inhalt |
 |---|---|---|
-| 0.16.1 | `HASH` | Testfahrzeug behält den Kilometerstand, Rückweg beschrieben |
+| 0.16.1 | `8f488a8` | Testfahrzeug behält den Kilometerstand, Rückweg beschrieben |
 | 0.16.0 | `f63d848` | Sprachauswahl in der App, Personen löschen |
 | 0.15.0 | `33c6bbd` | Ladekosten und Kilometergeld |
 | 0.14.0 | `d89f983` | Vorschläge und Hinweise auf fehlende Angaben |
