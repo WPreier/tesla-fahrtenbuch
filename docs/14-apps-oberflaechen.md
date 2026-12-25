@@ -54,7 +54,7 @@ Regeln: keine Analyse-SDKs, keine Werbe-ID, Push ohne Personendaten, Daten nur i
 
 ## Sprachen
 
-Web-Client, Fahrzeug-Seite und Apps verwenden die Sprachliste aus [texte/sprachen.json](../texte/sprachen.json) und legen ihre Texte wie die Website in `texte/` ab, nie im Programmcode. Deutsch und Englisch sind Pflicht für jedes Release; fehlt ein Text in einer anderen Sprache, erscheint Englisch. Nach der Anmeldung gilt die Sprache aus dem Benutzerprofil, davor die Browsersprache. Exporte für Finanzamt und KMB bleiben deutsch. Details in [Kapitel 26](26-sprachen.md).
+Web-Client, Fahrzeug-Seite und Apps verwenden die Sprachliste aus [texte/sprachen.json](../texte/sprachen.json) und legen ihre Texte wie die Website in `texte/` ab, nie im Programmcode. Deutsch und Englisch sind Pflicht für jedes Release; fehlt ein Text in einer anderen Sprache, erscheint Englisch. Im Web-Client wählt man sie rechts oben; ohne Wahl gilt die Sprache des Geräts. Exporte für Finanzamt und KMB bleiben deutsch. Details in [Kapitel 26](26-sprachen.md).
 
 ## Barrierefreiheit
 

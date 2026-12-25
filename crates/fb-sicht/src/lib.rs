@@ -250,6 +250,9 @@ pub struct Sicht {
     /// Privater Halter je Fahrzeug, mit dem Ereignis, seit dem er gilt.
     halter: BTreeMap<String, Vec<(u64, Option<Uuid>)>>,
     anmeldungen: BTreeMap<String, Anmeldung>,
+    /// Personen, die in einem Ereignis vorkommen, das nicht nur ihren eigenen
+    /// Zugang betrifft.
+    verwendet: BTreeSet<Uuid>,
 }
 
 fn wort(v: &Value) -> String {
@@ -300,11 +303,42 @@ impl Sicht {
     /// Wendet das nächste Ereignis an. Was nicht zu lesen ist, wird vermerkt
     /// und ausgelassen: Ein einzelner Fehler darf das Fahrtenbuch nicht sperren.
     pub fn anwenden(&mut self, k: &Kopf, v: &Value) {
+        self.vermerken(&k.typ, v);
         if self.eins(k, v).is_none() {
             self.unlesbar.insert(k.seq);
         }
         self.seq = k.seq;
         self.hash.clone_from(&k.hash);
+    }
+
+    /// Kommt die Person irgendwo im Fahrtenbuch vor, etwa als Fahrer, als
+    /// Stammfahrer, als Besitzer eines Autos oder weil sie etwas geändert hat?
+    pub fn verwendet(&self, person: Uuid) -> bool {
+        self.verwendet.contains(&person)
+    }
+
+    fn vermerken(&mut self, typ: &str, v: &Value) {
+        // Name und Zugang einer Person sagen noch nichts über ihre Tätigkeit.
+        let selbst = match typ {
+            "STAMMDATEN_GEAENDERT" if v["tabelle"] == "person" => kennung(&v["schluessel"]),
+            "ZUGANG_GEAENDERT" => kennung(&v["person"]),
+            _ => None,
+        };
+        let mut offen = vec![v];
+        while let Some(v) = offen.pop() {
+            match v {
+                Value::Array(l) => offen.extend(l),
+                Value::Object(o) => offen.extend(o.values()),
+                _ => {
+                    if let Some(p) = kennung(v)
+                        && Some(p) != selbst
+                        && self.personen.contains_key(&p)
+                    {
+                        self.verwendet.insert(p);
+                    }
+                }
+            }
+        }
     }
 
     fn eins(&mut self, k: &Kopf, v: &Value) -> Option<()> {
@@ -453,6 +487,9 @@ impl Sicht {
                     // Von einer neueren Programmversion.
                     _ => {}
                 }
+            }
+            "ZUGANG_GEAENDERT" if v["was"] == "geloescht" => {
+                self.personen.remove(&kennung(&v["person"])?);
             }
             "MONAT_ABGESCHLOSSEN" => {
                 self.abgeschlossen.insert(

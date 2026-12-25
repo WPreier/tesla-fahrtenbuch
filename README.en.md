@@ -4,7 +4,7 @@
 
 An electronic vehicle logbook (German: *Fahrtenbuch*) for Tesla vehicles. It obtains its data through the official **Tesla Fleet API** and **Fleet Telemetry**, records every trip and every charging session immutably, and produces auditable documents for the Austrian tax office and the tax adviser. Open source under the [Apache License 2.0](LICENSE).
 
-**Status: preliminary plan, version [0.15.0](VERSION) of 25 December 2026.** The website, the language support, the verification and signing programs, the database with its encrypted journal, a Tesla simulator, trip detection, the service that receives and stores vehicle data, the monthly logbook as PDF and CSV ([fb-export](crates/fb-export/README.md)), the connection to the Tesla account ([fb-fleet](crates/fb-fleet/README.md)), and the web interface with driver check-in ([fb-api](crates/fb-api/README.md), try it with `deploy/probe.sh`, server installation in [docs/installation.md](docs/installation.md)) exist, so far tested with the simulator only; Tesla's approval, the seals and the certificate authority have not been built yet. The German documentation is authoritative; the chapters linked below are in German.
+**Status: preliminary plan, version [0.16.0](VERSION) of 25 December 2026.** The website, the language support, the verification and signing programs, the database with its encrypted journal, a Tesla simulator, trip detection, the service that receives and stores vehicle data, the monthly logbook as PDF and CSV ([fb-export](crates/fb-export/README.md)), the connection to the Tesla account ([fb-fleet](crates/fb-fleet/README.md)), and the web interface with driver check-in ([fb-api](crates/fb-api/README.md), try it with `deploy/probe.sh`, server installation in [docs/installation.md](docs/installation.md)) exist, so far tested with the simulator only; Tesla's approval, the seals and the certificate authority have not been built yet. The German documentation is authoritative; the chapters linked below are in German.
 
 **Product:** PPC Fahrtenbuch – for Tesla vehicles, at `tfb.ppc.at`. **Manufacturer:** Ing. Wolfgang Preier (sole proprietorship PPC, Pilgersdorf, Austria); co-author: Claude (Anthropic), see [AUTHORS.md](AUTHORS.md).
 
@@ -26,7 +26,7 @@ These are the planned functions; see the [implementation plan](docs/22-umsetzung
 
 ## Languages
 
-Everything users see is prepared for 22 languages: German and English in full; Catalan, Croatian, Czech, Danish, Dutch, Estonian, Finnish, French, Galician, Hungarian, Italian, Latvian, Lithuanian, Polish, Portuguese, Romanian, Slovak, Slovene, Spanish and Swedish for the website, with the privacy policy shown in English for now. The translations were written by Claude and have not been reviewed by native speakers or lawyers; the German version of legal texts is authoritative. Details: [chapter 26](docs/26-sprachen.md).
+Everything users see is prepared for 22 languages: German and English in full; Catalan, Croatian, Czech, Danish, Dutch, Estonian, Finnish, French, Galician, Hungarian, Italian, Latvian, Lithuanian, Polish, Portuguese, Romanian, Slovak, Slovene, Spanish and Swedish for the website and the web app (language menu at the top right), with the privacy policy shown in English for now. The translations were written by Claude and have not been reviewed by native speakers or lawyers; the German version of legal texts is authoritative. Details: [chapter 26](docs/26-sprachen.md).
 
 | Task | Command |
 |---|---|

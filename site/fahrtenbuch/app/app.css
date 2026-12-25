@@ -19,6 +19,8 @@ body {
 header, main { max-width: 56rem; margin: 0 auto; padding: 0 max(1rem, env(safe-area-inset-left)); }
 header { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem 1.25rem; padding-top: .9rem; }
 .marke { font-weight: 650; margin-right: auto; }
+.sprache { width: auto; min-height: 2.25rem; padding: .25rem .5rem; font-size: .88rem; }
+@media (max-width: 32rem) { header .leise { order: 2; width: 100%; } }
 nav { display: flex; gap: 1.1rem; overflow-x: auto; order: 3; width: 100%; border-bottom: 1px solid var(--linie); }
 nav a { padding: .7rem 0; color: var(--leise); text-decoration: none; white-space: nowrap; border-bottom: 3px solid transparent; }
 nav a[aria-current] { color: var(--text); font-weight: 600; border-color: var(--akzent); }

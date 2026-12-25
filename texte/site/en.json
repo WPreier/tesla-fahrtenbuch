@@ -86,7 +86,7 @@
   "ds.4.2.g": "Art. 6(1)(b) GDPR",
   "ds.4.3": "Security of the service, prevention of misuse, logs of visits to the website",
   "ds.4.3.g": "Art. 6(1)(f) GDPR (legitimate interest in secure operation)",
-  "ds.4.p": "There is no automated decision-making and no profiling. This website sets no cookies and loads no third-party content; the signed-in area uses only a technically necessary session cookie.",
+  "ds.4.p": "There is no automated decision-making and no profiling. This website sets no cookies and loads no third-party content; the signed-in area uses only a technically necessary session cookie and remembers the chosen language in the browser.",
   "ds.5.h": "5. Who can see the data?",
   "ds.5.p1": "Drivers see their own trips. Only the administration sees the complete history of a vehicle; every such access is logged and can be viewed by the people concerned. Anyone taking over a vehicle does not see the trips of the previous driver.",
   "ds.5.p2": "Recipients: the tax adviser KMB Steuerberatung GmbH (exports and receipts), the tax authority in the course of an audit, and Malama IT GmbH as processor for server operation (contract pursuant to Art. 28 GDPR). Data is not passed on for advertising purposes. We ourselves do not transfer any data to countries outside the EU.",

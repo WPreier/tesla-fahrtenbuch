@@ -547,6 +547,12 @@ impl Lauf<'_> {
                 verwaltung()?;
                 self.person_aendern(ich, id, a)
             }
+            (true, ["personen", id, "loeschen"]) => {
+                verwaltung()?;
+                let e: Bestaetigt<Value> = a.lesen()?;
+                self.bestaetigt(ich, &e.nachweis)?;
+                self.person_loeschen(ich, id.parse().map_err(|_| FEHLT)?)
+            }
             (true, ["personen", id, "einladung"]) => {
                 verwaltung()?;
                 let e: Bestaetigt<Value> = a.lesen()?;
@@ -716,6 +722,39 @@ impl Lauf<'_> {
                            "durch": durch(Some(ich.id))});
             buchen(&mut tx, self.a, self.jetzt, "ZUGANG_GEAENDERT", None, i)?;
         }
+        tx.commit()?;
+        Ok(json!({}).into())
+    }
+
+    /// Löscht eine gesperrte Person, die nirgends vorkommt. Alle anderen
+    /// bleiben, damit das Fahrtenbuch vollständig ist.
+    fn person_loeschen(&mut self, ich: Person, id: Uuid) -> Result<Antwort, Nein> {
+        let p = zugang::person(self.db, id)?.ok_or(FEHLT)?;
+        if p.aktiv {
+            return Err(Nein::neu(409, "person_aktiv"));
+        }
+        let mut tx = self.db.transaction()?;
+        let vermerkt: bool = tx
+            .query_one(
+                "SELECT EXISTS (SELECT 1 FROM protokoll.zugriff WHERE wer = $1 OR wessen = $1)",
+                &[&id],
+            )?
+            .get(0);
+        if vermerkt || self.sicht.verwendet(id) {
+            return Err(Nein::neu(409, "person_verwendet"));
+        }
+        for tabelle in [
+            "zugang.sitzung",
+            "zugang.passkey",
+            "zugang.einladung",
+            "fleet.versuch",
+        ] {
+            tx.execute(&format!("DELETE FROM {tabelle} WHERE person = $1"), &[&id])?;
+        }
+        tx.execute("DELETE FROM zugang.person WHERE id = $1", &[&id])?;
+        let i = json!({"person": id, "was": "geloescht", "rolle": p.rolle, "aktiv": false,
+                       "durch": durch(Some(ich.id))});
+        buchen(&mut tx, self.a, self.jetzt, "ZUGANG_GEAENDERT", None, i)?;
         tx.commit()?;
         Ok(json!({}).into())
     }

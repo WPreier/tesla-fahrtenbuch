@@ -80,6 +80,19 @@ Der Fahrzeug-Browser hat keinen Passkey-Speicher. Deshalb:
 6. Fahrer-Check-in auf der Seite mit persönlicher PIN ([oben](#fahrer-check-in)).
 7. Bei Fahrzeugverkauf oder Wechsel des Tesla-Kontos werden alle Gerätezeichen ungültig.
 
+## Personen sperren und löschen
+
+| Schritt | Wo | Wirkung |
+|---|---|---|
+| **Sperren** | Verwaltung, bei der Person „Bearbeiten“, Zugang auf „gesperrt“ | Passkeys, Sitzungen und offene Einladungen sind sofort weg; die Fahrten bleiben unverändert |
+| **Löschen** | Verwaltung, Knopf „Löschen“ bei einer gesperrten Person | die Person verschwindet aus der Verwaltung und aus allen Auswahllisten |
+
+Beides bestätigt man mit dem eigenen Passkey, Löschen zusätzlich mit einem zweiten Klick.
+
+Löschen geht nur, solange die Person nirgends vorkommt: weder als Fahrer, Stammfahrer oder Besitzer eines Autos noch mit einer Änderung oder Ladung noch im Zugriffsprotokoll. Gedacht ist es für versehentlich angelegte Personen. Alle anderen bleiben gesperrt stehen, weil das Fahrtenbuch sonst nicht mehr sagen könnte, wer gefahren ist. Hat jemand nur im Zugriffsprotokoll gestanden, geht es nach zwei Jahren.
+
+Das Journal behält in jedem Fall die verschlüsselten Einträge „angelegt“ und „gelöscht“ samt Namen, bis der Jahresschlüssel vernichtet wird ([05](05-datenmodell-journal.md)); daran ändert auch das Löschen nichts.
+
 ## Protokoll und Transparenz
 
 - Jeder Zugriff auf Positionen, Fahrten anderer Personen und das Lagebild wird in `protokoll.zugriff` geschrieben.

@@ -236,5 +236,11 @@
   "privat_von.firma": "the company",
   "privat_von.text": "If the car privately belongs to a person, that person gets a mileage allowance for business trips.",
   "zugriffe.geld": "{zeit}: {wer}, downloaded mileage allowance {monat}",
-  "f.ladung": "Please check start, energy and amount."
+  "f.ladung": "Please check start, energy and amount.",
+  "sprache": "Language",
+  "person.loeschen": "Delete",
+  "person.sicher": "Delete for good?",
+  "person.geloescht": "Person deleted",
+  "f.person_aktiv": "Block the person first, then they can be deleted.",
+  "f.person_verwendet": "This person appears in the logbook or in the access log. They stay blocked and cannot be deleted."
 }

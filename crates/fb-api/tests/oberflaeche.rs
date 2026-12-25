@@ -734,6 +734,68 @@ fn einladung_zurueckziehen() {
 }
 
 #[test]
+fn personen_loeschen() {
+    let Some(u) = Umgebung::neu(&Timestamp::now().to_string()) else {
+        return;
+    };
+    let neu = |u: &Umgebung, name: &str, rolle| {
+        u.einrichten(&u.dienst.person_anlegen(name, rolle).unwrap())
+    };
+    let mut chef = neu(&u, "Anna Chef", Rolle::Verwaltung);
+    let mut bert = neu(&u, "Bert", Rolle::Fahrer);
+    let versehen = u.dienst.person_anlegen("Versehen", Rolle::Fahrer).unwrap();
+    u.dienst.einladung_zurueckziehen(&versehen).unwrap();
+    let zora = u.dienst.person_anlegen("Zora", Rolle::Fahrer).unwrap();
+    let id = |u: &Umgebung, chef: &Nutzer, name: &str| -> Option<String> {
+        let l = u.holen(chef, "personen");
+        let l = l["personen"].as_array().unwrap();
+        let p = l.iter().find(|p| p["name"] == name)?;
+        Some(p["id"].as_str().unwrap().into())
+    };
+    let weg = |id: &str| format!("personen/{id}/loeschen");
+    let versehen = id(&u, &chef, "Versehen").unwrap();
+    let zora_id = id(&u, &chef, "Zora").unwrap();
+
+    // Nur die Verwaltung, nur mit Passkey, nur gesperrte Personen.
+    assert_eq!(
+        u.bestaetigen(&mut bert, &weg(&versehen), json!({})).status,
+        403
+    );
+    assert_eq!(u.nein(&chef, &weg(&versehen), json!({})), "form");
+    let a = u.bestaetigen(&mut chef, &weg(&zora_id), json!({}));
+    assert_eq!(a.inhalt["fehler"], "person_aktiv");
+    let a = u.bestaetigen(&mut chef, &weg(&versehen), json!({}));
+    assert_eq!(a.status, 200);
+    assert_eq!(id(&u, &chef, "Versehen"), None);
+    let a = u.bestaetigen(&mut chef, &weg(&versehen), json!({}));
+    assert_eq!(a.status, 404);
+
+    // Bert ist Stammfahrer gewesen, Zora hat nur ihren Zugang angelegt.
+    let auto = u.senden(
+        &chef,
+        "fahrzeuge",
+        json!({"vin": "XP7YGTEST00000001", "name": "A"}),
+    );
+    let stamm = format!("fahrzeuge/{}/stammfahrer", auto["id"].as_str().unwrap());
+    u.senden(&chef, &stamm, json!({"person": bert.id}));
+    u.senden(&chef, &stamm, json!({"person": null}));
+    u.einrichten(&zora);
+    for (name, id) in [("Bert", bert.id.to_string()), ("Zora", zora_id)] {
+        let zu = json!({"name": name, "rolle": "fahrer", "aktiv": false});
+        let a = u.bestaetigen(&mut chef, &format!("personen/{id}"), zu);
+        assert_eq!(a.status, 200);
+        let a = u.bestaetigen(&mut chef, &weg(&id), json!({}));
+        if name == "Bert" {
+            assert_eq!(a.inhalt["fehler"], "person_verwendet");
+        } else {
+            assert_eq!(a.status, 200);
+        }
+    }
+    let l = u.holen(&chef, "personen");
+    assert_eq!(l["personen"].as_array().unwrap().len(), 2);
+}
+
+#[test]
 fn tesla_konto_verbinden() {
     let Some(mut u) = Umgebung::neu(&Timestamp::now().to_string()) else {
         return;

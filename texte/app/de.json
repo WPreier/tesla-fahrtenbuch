@@ -236,5 +236,11 @@
   "privat_von.firma": "dem Unternehmen",
   "privat_von.text": "Gehört das Auto einer Person privat, bekommt sie für Dienstfahrten Kilometergeld.",
   "zugriffe.geld": "{zeit}: {wer}, Kilometergeld {monat} heruntergeladen",
-  "f.ladung": "Bitte prüfe Beginn, Energie und Betrag."
+  "f.ladung": "Bitte prüfe Beginn, Energie und Betrag.",
+  "sprache": "Sprache",
+  "person.loeschen": "Löschen",
+  "person.sicher": "Endgültig löschen?",
+  "person.geloescht": "Person gelöscht",
+  "f.person_aktiv": "Sperre die Person zuerst, dann lässt sie sich löschen.",
+  "f.person_verwendet": "Diese Person kommt im Fahrtenbuch oder im Zugriffsprotokoll vor. Sie bleibt gesperrt und lässt sich nicht löschen."
 }

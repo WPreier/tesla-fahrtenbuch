@@ -6,6 +6,7 @@ import { anlegen, nachweisen } from "./passkey.js";
 const ZONE = "Europe/Vienna";
 let T = {};
 let sprache = "de";
+let sprachen = [];
 let ich = null;
 let fahrzeuge = [];
 let personen = [];
@@ -27,7 +28,8 @@ function h(name, attribute = {}, ...kinder) {
   return e;
 }
 
-const land = () => (sprache === "de" ? "de-AT" : "en-GB");
+/** Schreibweise für Datum und Zahl. Chrome kennt kein Galicisch, dann Spanisch. */
+const land = () => ({ de: "de-AT", en: "en-GB", gl: ["gl", "es"] })[sprache] ?? sprache;
 const datum = (iso, form) =>
   new Intl.DateTimeFormat(land(), { timeZone: ZONE, ...form }).format(new Date(iso));
 const uhr = (iso) => datum(iso, { hour: "2-digit", minute: "2-digit" });
@@ -135,12 +137,21 @@ function teile() {
   return location.hash.slice(1).split("/").filter(Boolean);
 }
 
+/** Kopfzeile mit der Sprachauswahl; sie steht auch vor der Anmeldung da. */
+function kopfzeile(...mehr) {
+  document.getElementById("kopf").replaceChildren(
+    h("span", { class: "marke" }, "PPC Fahrtenbuch"),
+    ...mehr,
+    h("select", { class: "sprache", "aria-label": t("sprache"), onchange: spracheWechseln },
+      sprachen.map((s) => h("option", { value: s.code, lang: s.code, selected: s.code === sprache }, s.name))),
+  );
+}
+
 async function zeigen() {
   const haupt = document.getElementById("haupt");
-  const kopf = document.getElementById("kopf");
   const [seite, ...rest] = teile();
   if (seite === "einladung") {
-    kopf.replaceChildren(h("span", { class: "marke" }, "PPC Fahrtenbuch"));
+    kopfzeile();
     haupt.replaceChildren(einladungSeite(rest[0] ?? ""));
     return;
   }
@@ -152,7 +163,7 @@ async function zeigen() {
     }
   }
   if (!ich) {
-    kopf.replaceChildren(h("span", { class: "marke" }, "PPC Fahrtenbuch"));
+    kopfzeile();
     haupt.replaceChildren(anmeldeSeite());
     return;
   }
@@ -168,8 +179,7 @@ async function zeigen() {
   }
   const alle = seiten();
   const [name, bauen] = alle.find(([n]) => n === seite) ?? alle[0];
-  kopf.replaceChildren(
-    h("span", { class: "marke" }, "PPC Fahrtenbuch"),
+  kopfzeile(
     h("span", { class: "leise klein" }, ich.name),
     h("nav", { "aria-label": t("nav") }, alle.map(([n]) =>
       h("a", { href: `#${n}`, "aria-current": n === name ? "page" : null }, t(`nav.${n}`)))),
@@ -707,6 +717,14 @@ function personKarte(p, neu) {
     p.aktiv && h("button", {
       onclick: (e) => tun(e, async () => einladungZeigen((await bestaetigt(`personen/${p.id}/einladung`, {})).einladung)),
     }, t("person.einladen")),
+    !p.aktiv && h("button", {
+      onclick: (e) => tun(e, async () => {
+        if (!frage(e.currentTarget, t("person.sicher"))) return;
+        await bestaetigt(`personen/${p.id}/loeschen`, {});
+        melden(t("person.geloescht"));
+        neu();
+      }),
+    }, t("person.loeschen")),
     h("details", {}, h("summary", {}, t("bearbeiten")), personForm(p, neu)));
 }
 
@@ -772,13 +790,33 @@ async function datenSeite() {
 
 // ---- Start ----
 
-async function start() {
-  const { sprachen } = await (await fetch("texte/index.json")).json();
-  const wunsch = navigator.languages.map((l) => l.split("-")[0].toLowerCase());
-  sprache = wunsch.find((l) => sprachen.includes(l)) ?? "en";
+const SPRACHE = "fb-sprache";
+
+/** Lädt die Texte einer Sprache; was darin fehlt, bleibt Englisch. */
+async function spracheLaden(code) {
   const laden = async (l) => (await fetch(`texte/${l}.json`)).json();
-  T = sprache === "en" ? await laden("en") : { ...await laden("en"), ...await laden(sprache) };
-  document.documentElement.lang = sprache;
+  T = code === "en" ? await laden("en") : { ...await laden("en"), ...await laden(code) };
+  sprache = code;
+  document.documentElement.lang = code;
+}
+
+function spracheWechseln(e) {
+  const code = e.target.value;
+  return tun(null, async () => {
+    await spracheLaden(code);
+    try { localStorage.setItem(SPRACHE, code); } catch { /* Speicher gesperrt: gilt nur bis zum Neuladen */ }
+    await zeigen();
+    document.querySelector("#kopf .sprache").focus();
+  });
+}
+
+/** Zuletzt gewählte Sprache, sonst die des Geräts, sonst Englisch. */
+async function start() {
+  ({ sprachen } = await (await fetch("texte/index.json")).json());
+  let gewaehlt = null;
+  try { gewaehlt = localStorage.getItem(SPRACHE); } catch { /* Speicher gesperrt */ }
+  const wunsch = [gewaehlt, ...navigator.languages.map((l) => l.split("-")[0].toLowerCase())];
+  await spracheLaden(wunsch.find((l) => sprachen.some((s) => s.code === l)) ?? "en");
   addEventListener("hashchange", zeigen);
   document.addEventListener("visibilitychange", auffrischen);
   setInterval(auffrischen, 30_000);

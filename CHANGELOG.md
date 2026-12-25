@@ -8,6 +8,7 @@ Jede Fassung ist ein Commit auf `main`. Tags `vX.Y.Z` werden auf diese Commits g
 
 | Fassung | Commit | Inhalt |
 |---|---|---|
+| 0.16.0 | `HASH` | Sprachauswahl in der App, Personen löschen |
 | 0.15.0 | `33c6bbd` | Ladekosten und Kilometergeld |
 | 0.14.0 | `d89f983` | Vorschläge und Hinweise auf fehlende Angaben |
 | 0.13.0 | `3c2868d` | Anmeldung am Tesla-Konto, bisher am Simulator |
@@ -28,6 +29,12 @@ Jede Fassung ist ein Commit auf `main`. Tags `vX.Y.Z` werden auf diese Commits g
 | 0.2.1 | `f77a1ea` | Malama, Betriebsrat, Rechtsform, Auftrag an sedat |
 | 0.2.0 | `5242a63` | Code kopiert statt eingebunden, CRA von Anfang an |
 | 0.1.0 | `982aebf` | Vorab-Plan |
+
+## [0.16.0] – 2026-12-25
+
+- **Sprachauswahl in der App** mit allen 22 Sprachen, rechts oben und schon vor der Anmeldung. Ohne eigene Wahl gilt die Sprache des Geräts; die Wahl merkt sich der Browser. Datum, Zahlen und Beträge folgen der Sprache ([Kapitel 26](docs/26-sprachen.md#sprachauswahl-in-der-app)).
+- Die 20 neuen Übersetzungen der App stammen von Claude und sind nicht von Muttersprachlern geprüft. Fahrtenbuch, Ladekosten und Kilometergeld als PDF und CSV bleiben deutsch.
+- **Personen löschen**: gesperrte Personen, die nirgends im Fahrtenbuch oder im Zugriffsprotokoll vorkommen, lassen sich in der Verwaltung löschen, bestätigt mit dem Passkey. Alle anderen bleiben gesperrt ([Kapitel 09](docs/09-anmeldung-zugriffsschutz.md#personen-sperren-und-löschen)). Migration 0007.
 
 ## [0.15.0] – 2026-12-25
 

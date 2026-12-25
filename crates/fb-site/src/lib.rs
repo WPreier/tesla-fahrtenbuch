@@ -132,14 +132,16 @@ fn ordner(p: &Path) -> Result<Vec<(String, String)>, String> {
     Ok(l)
 }
 
-fn app_laden(wurzel: &Path) -> Result<Vec<(String, String)>, String> {
+fn app_laden(wurzel: &Path, sprachen: &[Sprache]) -> Result<Vec<(String, String)>, String> {
     let mut app = ordner(&wurzel.join("client"))?;
     let texte = ordner(&wurzel.join("texte/app"))?;
-    let codes: Vec<&str> = texte
+    // Reihenfolge und Namen wie in der Sprachauswahl der Website.
+    let auswahl: Vec<_> = sprachen
         .iter()
-        .map(|(n, _)| n.trim_end_matches(".json"))
+        .filter(|s| texte.iter().any(|(n, _)| *n == format!("{}.json", s.code)))
+        .map(|s| serde_json::json!({"code": s.code, "name": s.name}))
         .collect();
-    let liste = serde_json::json!({ "sprachen": codes });
+    let liste = serde_json::json!({ "sprachen": auswahl });
     app.push(("texte/index.json".into(), format!("{liste}\n")));
     app.extend(texte.into_iter().map(|(n, t)| (format!("texte/{n}"), t)));
     Ok(app)
@@ -160,11 +162,11 @@ impl Quellen {
             vorlagen.insert(s.name.to_string(), lesen(&datei)?);
         }
         Ok(Self {
+            app: app_laden(wurzel, &sprachen)?,
             sprachen,
             texte,
             angaben: json(&t.join("angaben.json"))?,
             vorlagen,
-            app: app_laden(wurzel)?,
         })
     }
 

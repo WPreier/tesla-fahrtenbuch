@@ -156,9 +156,21 @@ fn oberflaeche_ist_uebersetzt() {
             .collect()
     };
     let (de, en) = (texte("de"), texte("en"));
-    assert!(de.keys().eq(en.keys()));
-    for (k, t) in &de {
-        assert_eq!(werte(t), werte(&en[k]), "{k}");
+    // Die Auswahl in der App bietet jede Sprache an, und jede ist vollständig.
+    let auswahl: serde_json::Value = serde_json::from_str(datei("texte/index.json")).unwrap();
+    let auswahl = auswahl["sprachen"].as_array().unwrap();
+    assert_eq!(auswahl.len(), q.sprachen.len());
+    for (a, s) in auswahl.iter().zip(&q.sprachen) {
+        assert_eq!(
+            (&a["code"], &a["name"]),
+            (&s.code.as_str().into(), &s.name.as_str().into())
+        );
+        let texte = texte(&s.code);
+        assert!(texte.keys().eq(en.keys()), "{}", s.code);
+        for (k, t) in &texte {
+            assert_eq!(werte(t), werte(&en[k]), "{}: {k}", s.code);
+            assert!(!t.trim().is_empty(), "{}: {k}", s.code);
+        }
     }
     let js = datei("app.js");
     for teil in js.split("(t(\"").chain(js.split(" t(\"").skip(1)).skip(1) {

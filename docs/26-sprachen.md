@@ -29,7 +29,8 @@ Zahlen: [Liste der Sprachen Europas nach Sprecherzahl](https://en.wikipedia.org/
 | `ca.tfb.ppc.at` | vollständig | vollständig |
 | `tfb.ppc.at` Datenschutzerklärung | vollständig | Rahmen und Hinweis übersetzt, Inhalt auf Englisch mit Verweis auf die deutsche Fassung |
 | Meldungen von `fb-verify`, `fb-signer` und `fb-ledger` | vollständig | Englisch |
-| Web-Client ([client/](../client/), seit 0.10.0) | vollständig | Englisch |
+| Web-Client ([client/](../client/), alle Sprachen seit 0.16.0) | vollständig | vollständig |
+| Ladekosten und Kilometergeld als PDF und CSV | nur Deutsch, wie das Fahrtenbuch | – |
 | Fahrtenbuch-Export ([fb-export](../crates/fb-export/README.md)) | nur Deutsch, weil er für österreichische Behörden bestimmt ist | – |
 | Fahrzeug-Seite, Apps ([14](14-apps-oberflaechen.md)) | gibt es noch nicht; sie verwenden dieselbe Sprachliste und dieselbe Ablage | wie links |
 
@@ -44,7 +45,7 @@ Deutsch bleiben: die Projektdokumentation in `docs/`, `adr/`, `cra/`, die Vorlag
 | [texte/sprachen.json](../texte/sprachen.json) | Sprachen und Reihenfolge der Sprachauswahl |
 | `texte/site/<code>.json` | Texte der Webseiten, z. B. [de](../texte/site/de.json), [en](../texte/site/en.json) |
 | `texte/cli/<code>.json` | Meldungen der Programme: [de](../texte/cli/de.json), [en](../texte/cli/en.json) |
-| `texte/app/<code>.json` | Texte der Weboberfläche: [de](../texte/app/de.json), [en](../texte/app/en.json); eine neue Datei genügt für eine weitere Sprache |
+| `texte/app/<code>.json` | Texte der Weboberfläche: [de](../texte/app/de.json), [en](../texte/app/en.json); eine neue Datei genügt für eine weitere Sprache, wenn sie in `sprachen.json` steht |
 | [texte/vorlagen/](../texte/vorlagen/) | Aufbau der Seiten mit `{{schluessel}}` |
 | [texte/angaben.json](../texte/angaben.json) | Betreiberangaben (E-Mail, UID, Gewerbe …), einmal für alle Sprachen |
 | `site/` | **erzeugt**, nicht von Hand ändern |
@@ -54,6 +55,12 @@ In den Texten sind nur `` `code` `` und Verweise wie `[[repo]]` oder `[[de|Text]
 ## Adressen und Verlinkung
 
 Deutsch bleibt unter den bisherigen Adressen (`/`, `/impressum/`, `/datenschutz/`), weil sie im Antrag bei Tesla stehen ([deploy/](../deploy/README.md)). Jede andere Sprache liegt unter ihrem Kürzel, z. B. `/en/impressum/`. Jede Seite hat eine Sprachauswahl, die auf dieselbe Seite in allen Sprachen führt und ohne JavaScript und Cookies auskommt, dazu `hreflang`-Verweise für Suchmaschinen. Eine automatische Umleitung nach Browsersprache gibt es nicht, weil seda nur Dateien ausliefert.
+
+## Sprachauswahl in der App
+
+Die Auswahl steht rechts oben, auch vor der Anmeldung und auf der Seite einer Einladung. Beim ersten Aufruf nimmt die App die Sprache des Geräts, sonst Englisch. Eine eigene Wahl merkt sie sich im Browser dieses Geräts (`localStorage`, Schlüssel `fb-sprache`); an den Server geht sie nicht, und am nächsten Gerät wählt man neu.
+
+`fb-site` schreibt die angebotenen Sprachen mit ihren Namen nach `texte/index.json`, in der Reihenfolge von `sprachen.json`. Datum, Zahlen und Beträge richten sich nach der gewählten Sprache; Chrome kennt kein Galicisch und zeigt Monatsnamen dort spanisch. Was jemand selbst einträgt, etwa Zweck oder Kunde, wird nicht übersetzt.
 
 ## Arbeiten mit den Texten
 
@@ -66,7 +73,7 @@ cargo test -p fb-site -p fb-texte
 
 - **Text ändern:** `texte/site/de.json` ändern, die anderen Sprachen nachziehen, `bauen`, beides einchecken.
 - **Datenschutzerklärung übersetzen:** alle Schlüssel `ds.*` aus `en.json` in die Sprachdatei übernehmen und übersetzen. Sobald alle da sind, verschwindet der englische Ersatz von selbst.
-- **Neue Sprache:** Zeile in `sprachen.json`, neue Datei in `texte/site/`, `bauen`. Für die Programme eine Datei in `texte/cli/` und ein Eintrag in `crates/fb-texte/src/lib.rs`.
+- **Neue Sprache:** Zeile in `sprachen.json`, neue Dateien in `texte/site/` und `texte/app/`, `bauen`. Für die Programme eine Datei in `texte/cli/` und ein Eintrag in `crates/fb-texte/src/lib.rs`.
 
 ## Sprache der Programme
 
@@ -86,4 +93,4 @@ Rückgabewerte sind in allen Sprachen gleich; Skripte werten nur sie aus, nie de
 | T-SPR-02 | jede Sprache hat alle Pflichttexte, gleiche Verweise und Platzhalter |
 | T-SPR-03 | jeder interne Verweis jeder Seite führt auf eine vorhandene Datei |
 | T-SPR-04 | ein Übersetzungstext kann kein HTML einschleusen |
-| T-SPR-05 | Weboberfläche: gleiche Schlüssel in allen Sprachen, jeder benutzte Text und jede Fehlermeldung vorhanden |
+| T-SPR-05 | Weboberfläche: gleiche Schlüssel und Platzhalter in allen 22 Sprachen, alle in der Auswahl, jeder benutzte Text und jede Fehlermeldung vorhanden |

@@ -63,7 +63,7 @@ Eine systematische Erfassung von Standortdaten Beschäftigter erfordert nach uns
 | Ladeleistung im Zeitverlauf | 2 Jahre | Partition löschen |
 | Fahrten, Ladevorgänge, Zweck, Belege, Exporte | 7 Jahre ab Ende des Kalenderjahres (§ 132 BAO), länger bei offenem Abgaben- oder Gerichtsverfahren | Jahresschlüssel vernichten, WORM-Frist läuft ab |
 | Zugriffsprotokoll | 2 Jahre | Partition löschen |
-| Benutzer und Passkeys | Austritt + 30 Tage | löschen, Journal behält Pseudonym |
+| Benutzer und Passkeys | Austritt + 30 Tage | sperren löscht Passkeys und Sitzungen sofort; ganz löschen geht nur ohne Fahrten und Zugriffe ([09](09-anmeldung-zugriffsschutz.md#personen-sperren-und-löschen)), sonst bleibt der Name bis zum Ende der Aufbewahrung |
 | Mail-Postfach Belege | nach Import und Prüfung 30 Tage | löschen |
 
 ## Rechte der Betroffenen
