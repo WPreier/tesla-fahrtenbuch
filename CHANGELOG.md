@@ -8,7 +8,7 @@ Jede Fassung ist ein Commit auf `main`. Tags `vX.Y.Z` werden auf diese Commits g
 
 | Fassung | Commit | Inhalt |
 |---|---|---|
-| 0.9.0 | `HASH` | Mock-Tesla-Dienst mit „Hedwig“ |
+| 0.9.0 | `68e4881` | Mock-Tesla-Dienst mit „Hedwig“ |
 | 0.8.0 | `51db7f0` | Empfangsdienst für die Fahrzeugdaten |
 | 0.7.1 | `c15f4c2` | Anleitung zur Fahrterkennung |
 | 0.7.0 | `cff71ab` | Fahrterkennung mit Lückenfahrten |
